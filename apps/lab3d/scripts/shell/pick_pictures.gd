@@ -8,7 +8,7 @@
 ## or a strong sun (#91), a humid or a dry day's air (#92), a cold, warm or very warm sea (#94), rock or
 ## sand ground and the block house without or with its brace (#97), runny, normal or sticky magma (#98),
 ## a glass of cold or hot water (#156), chocolate or an egg (#158), an empty, sand or sand-and-charcoal filter
-## column (#160).
+## column (#160), a cup of vinegar or of a sour drink and an eggshell bare or with toothpaste (#163).
 ## `size` (0..1) and `count` say how much the drawing shows (kid.picks entries). The words under the
 ## picture say the same thing.
 ## A mass's picture (a ball, a box, a weight) is drawn like the lab draws the body (2026-10-28,
@@ -30,7 +30,9 @@ const KINDS := ["earth", "moon", "jupiter", "box", "slide_steel", "slide_wood", 
 	# #160 (깨끗한 물 만들기): what does a filter hold: nothing, sand, or sand and charcoal?
 	"filter_empty", "filter_sand", "filter_charcoal",
 	# #162 (신 것과 미끈한 것): the four things to drop in the cabbage water: vinegar, lemon, soapy water, baking soda
-	"sub_vinegar", "sub_lemon", "sub_soap", "sub_soda"]
+	"sub_vinegar", "sub_lemon", "sub_soap", "sub_soda",
+	# #163 (이 지키기): the cup (vinegar / a sour drink) and the toothpaste (none / fluoride)
+	"tooth_vinegar", "tooth_drink", "tooth_bare", "tooth_paste"]
 const OUTLINE := Color("8a6a46")   # PredictPictures.GROUND: the brown of the storybook lines
 const STEEL := ArtPalette.STEEL
 const COLD_WATER := Color("6fb7ea")   # the glasses of #156's water buttons (the mockup's)
@@ -157,6 +159,10 @@ static func draw(canvas: Control, kind: String, size := 0.5, count := 1) -> void
 			CleanWaterPictures.column(canvas, r, ["filter_empty", "filter_sand", "filter_charcoal"].find(kind))
 		"sub_vinegar", "sub_lemon", "sub_soap", "sub_soda":   # #162 (신 것과 미끈한 것): the thing to drop in
 			CabbagePictures.thing(canvas, r, ["sub_vinegar", "sub_lemon", "sub_soap", "sub_soda"].find(kind))
+		"tooth_vinegar", "tooth_drink":   # #163 (이 지키기): a bubbling glass of vinegar or of a sour drink
+			ToothPictures.cup_button(canvas, r, kind == "tooth_drink")
+		"tooth_bare", "tooth_paste":   # #163 (이 지키기): an eggshell bare or in a white toothpaste coat
+			ToothPictures.paste_button(canvas, r, kind == "tooth_paste")
 		"item_choc", "item_egg":   # #158 (되돌릴 수 있을까?): a bar of chocolate or an egg
 			MeltCookPictures.item(canvas, r, kind == "item_egg")
 		"dough_yeast", "dough_plain":   # #159 (빵 반죽 부풀리기): a bowl of dough with yeast (puffy, bubbles) or without (flat)
