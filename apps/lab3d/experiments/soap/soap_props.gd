@@ -2,12 +2,15 @@
 ## only, posed from the model by SoapLab._redraw(). Not the kitchen (no KitchenSet): the spring village's
 ## washing place, seen from the front and a little low (ArtKit.add_world):
 ## - in the middle a stone wash basin with water in it, a wooden spout on the left pouring a thin stream;
-## - over the basin a pair of hands: the lower one (palm up, its fingers to the left, its sleeve on the
-##   right) stays, the upper one (palm down, its fingers to the right, its sleeve on the left) is what the
-##   child rubs left and right with one finger; a faint blue double arrow under them shows the way until
-##   the first rub;
-## - on the hands what the stage put there: brown soil spots (stage 1), yellow butter smears (stage 2),
-##   nothing to see (stage 3: the germs are too small); they shrink and go as the dirt comes off;
+## - over the basin a pair of front paws, 야옹이's (the curie island's keeper, #156; the app's cast are all
+##   animals, 2026-12-01 user: "손을 왜 사람손으로 했어"): round white fur paws with pink pads and toe
+##   beans, a brown outline, in pink sleeves. The lower one (pads up, tipped a little to the camera, its
+##   toes to the left, its sleeve on the right) stays, the upper one (pads down on it, its toes to the
+##   right, its sleeve on the left) is what the child rubs left and right with one finger; a faint blue
+##   double arrow under them shows the way until the first rub;
+## - on the paws what the stage put there: dark brown soil clumps on the fur (stage 1), a shiny yellow
+##   butter layer (stage 2), nothing to see (stage 3: the germs are too small); they shrink and go as the
+##   dirt comes off;
 ## - the soap on a wooden dish at the basin's right end (bubbles on it when 비누 is picked), white lather
 ##   on the hands while washing with soap, small bubbles rising while rubbing;
 ## - stage 3: the magnifier window over the hands (the germs: small faceless green rods and lilac balls,
@@ -32,19 +35,35 @@ const WOOD_LIGHT := Color("b07a48")
 const LOWER_AT := Vector3(0.0, 1.45, 0.25)
 const UPPER_AT := Vector3(0.0, 1.66, 0.32)
 const RUB_HALF := 0.9
-const SKIN := Color("f2c8a0")
-const SKIN_TOP := Color("f7d6b4")
-const SLEEVE_UP := Color("4d8fe0")
-const SLEEVE_LOW := Color("e8577f")
-const PALM := Vector3(0.42, 0.12, 0.34)
-## What is on the hands: soil, butter.
-const SOIL := Color("7a5230")
+## A paw (local: x along the toes, z across, y up; art_src/characters/yaongi.py's palette): the paw's
+## round body (its middle, its radii), the four toes along its front (their middle's x, their radius),
+## the furry wrist behind it, the sleeve's turned-back cuff and the sleeve (middle, radii).
+const PAW_X := 0.08
+const PAW := Vector3(0.34, 0.13, 0.27)
+const TOE_X := 0.36
+const TOE_R := 0.095
+const WRIST := [Vector3(-0.32, 0.0, 0.0), Vector3(0.28, 0.125, 0.2)]
+const CUFF := [Vector3(-0.52, 0.0, 0.0), Vector3(0.08, 0.18, 0.24)]
+const SLEEVE_AT := [Vector3(-0.88, 0.0, 0.0), Vector3(0.4, 0.165, 0.215)]
+## The lower paw tipped towards the camera (rad) so its pads show.
+const LOWER_TIP := 0.2
+const FUR := Color("f7f4ee")
+const FUR_SHADE := Color("e6e0d6")
+const PAD := Color("ff8fa3")
+const SLEEVE := Color("ffb3ae")
+const SLEEVE_CUFF := Color("ffc9c4")
+## The outline hull's growth (m) round the fur and the sleeve (StarArt.outline_material: ArtPalette.OUTLINE).
+const OUTLINE_W := 0.018
+## What is on the paws: soil (dark clumps on a brownish smudge of the fur), butter (a layer and its shine).
+const SOIL := Color("5e3d22")
+const SOIL_DARK := Color("432a16")
+const SOIL_SMUDGE := Color("c9b397")
 const BUTTER := Color("ffd84a")
 const BUTTER_SHINE := Color("fff3b0")
-## Spots on the hands (local to each hand: x along the fingers, z across), their radius at full dirt.
-const SPOTS := [Vector3(-0.15, 0.0, -0.12), Vector3(0.12, 0.0, 0.1), Vector3(0.5, 0.0, -0.07), Vector3(0.45, 0.0, 0.2),
-	Vector3(-0.05, 0.0, 0.2), Vector3(0.62, 0.0, -0.21), Vector3(0.25, 0.0, -0.2)]
-const SPOT_R := 0.1
+## Spots on the paws (local to each paw: x along the toes, z across), their radius at full dirt.
+const SPOTS := [Vector3(-0.2, 0.0, -0.1), Vector3(0.05, 0.0, 0.1), Vector3(0.28, 0.0, -0.06), Vector3(0.22, 0.0, 0.17),
+	Vector3(-0.05, 0.0, -0.16), Vector3(0.36, 0.0, 0.12), Vector3(-0.38, 0.0, 0.08)]
+const SPOT_R := 0.09
 ## The spout (its pipe's tip, world), the stream from it onto the hands.
 const SPOUT_TIP := Vector3(-0.75, 2.45, 0.25)
 const SPOUT_FROM := Vector3(-2.1, 2.45, 0.25)
@@ -103,9 +122,9 @@ func build(lab: Node3D) -> void:
 	lower = Node3D.new()
 	lower.name = "LowerHand"
 	lower.position = LOWER_AT
-	lower.rotation.y = PI
+	lower.rotation = Vector3(-LOWER_TIP, PI, 0.0)   # (YXZ: tipped, then turned: its top leans to +z)
 	lab.add_child(lower)
-	lower.add_child(ArtKit.instance(_hand_mesh(SLEEVE_LOW)))
+	_add_paw(lower, true)
 	lower_spots = ArtKit.instance(ArrayMesh.new())
 	lower_spots.name = "Spots"
 	lower.add_child(lower_spots)
@@ -113,7 +132,7 @@ func build(lab: Node3D) -> void:
 	upper.name = "UpperHand"
 	upper.position = UPPER_AT
 	lab.add_child(upper)
-	upper.add_child(ArtKit.instance(_hand_mesh(SLEEVE_UP)))
+	_add_paw(upper, false)
 	upper_spots = ArtKit.instance(ArrayMesh.new())
 	upper_spots.name = "Spots"
 	upper.add_child(upper_spots)
@@ -122,7 +141,7 @@ func build(lab: Node3D) -> void:
 		var ball := ArtKit.instance(foam_mesh)
 		ball.name = "Foam%d" % i
 		var a := TAU * i / FOAM
-		ball.position = Vector3(cos(a) * 0.45 + 0.15, PALM.y * 0.8 + 0.04 * (i % 3), sin(a) * 0.3)
+		ball.position = Vector3(cos(a) * 0.45 + 0.1, PAW.y * 0.8 + 0.04 * (i % 3), sin(a) * 0.3)
 		ball.scale = Vector3.ONE * (0.09 + 0.03 * (i % 3))
 		ball.visible = false
 		upper.add_child(ball)
@@ -256,31 +275,103 @@ static func _still_mesh() -> Mesh:
 	return b.commit()
 
 
-## A hand (local: its palm at the origin, the fingers along +x, the thumb towards +z, the sleeve along -x).
-static func _hand_mesh(sleeve: Color) -> Mesh:
+## Adds a paw's drawn nodes under `hand` (its paw at the origin): the paw and the sleeve ("Paw") and its
+## brown outline hull ("Outline"); `pads_up`: the pads on its top (the lower paw) or under it (the upper).
+static func _add_paw(hand: Node3D, pads_up: bool) -> void:
+	var paw := ArtKit.instance(_paw_mesh(pads_up, 0.0))
+	paw.name = "Paw"
+	hand.add_child(paw)
+	var outline := ArtKit.instance(_paw_mesh(pads_up, OUTLINE_W), StarArt.outline_material())
+	outline.name = "Outline"
+	hand.add_child(outline)
+
+
+## The four toes' middles (local), the outer two set a little back.
+static func _toes() -> Array[Vector3]:
+	var toes: Array[Vector3] = []
+	for z: float in [-0.18, -0.06, 0.06, 0.18]:
+		toes.append(Vector3(TOE_X - 0.05 * pow(z / 0.18, 2.0), 0.015, z))
+	return toes
+
+
+## A front paw in its sleeve (local: the paw's middle at the origin, the toes along +x, the sleeve along
+## -x), smooth and round: the white fur paw with four toes, the furry wrist, the sleeve's cuff and the
+## sleeve; the pink pad and toe beans on its top (`pads_up`) or under it. `grow` > 0: the outline hull
+## instead (the same fur and sleeve, every radius `grow` bigger, no pads).
+static func _paw_mesh(pads_up: bool, grow: float) -> Mesh:
 	var b := ArtKit.builder()
+	b.flat = false
 	b.ao_min = 0.9
-	b.ao_height = PALM.y * 2.0
-	b.add_sphere(Transform3D(Basis.from_scale(PALM), Vector3.ZERO), 1.0, 4, 12, SKIN)
+	b.ao_height = PAW.y * 2.0
+	var g := Vector3.ONE * grow
+	b.add_sphere(Transform3D(Basis.from_scale(PAW + g), Vector3(PAW_X, 0.0, 0.0)), 1.0, 8, 16, FUR)
+	for toe in _toes():
+		b.add_sphere(Transform3D(Basis.from_scale(Vector3(TOE_R, TOE_R * 0.85, TOE_R) + g), toe), 1.0, 5, 10, FUR)
+	b.add_sphere(Transform3D(Basis.from_scale(WRIST[1] + g), WRIST[0]), 1.0, 6, 14, FUR_SHADE.lerp(FUR, 0.5))
+	b.add_sphere(Transform3D(Basis.from_scale(CUFF[1] + g), CUFF[0]), 1.0, 6, 14, SLEEVE_CUFF)
+	b.add_sphere(Transform3D(Basis.from_scale(SLEEVE_AT[1] + g), SLEEVE_AT[0]), 1.0, 7, 14, SLEEVE)
+	if grow > 0.0:
+		return b.commit()
+	# The pads: a wide main pad with two lobes behind it, a bean on each toe, a little raised.
 	b.ao_min = 1.0
-	for k in 4:
-		var z := -0.2 + k * 0.133
-		var length := 0.36 if k == 0 else (0.44 if k == 2 else 0.4)
-		b.add_rounded_box(Transform3D(Basis(), Vector3(PALM.x * 0.75 + length * 0.5, 0.0, z)), Vector3(length, 0.1, 0.11), 0.045, 2, SKIN, SKIN_TOP)
-	b.add_rounded_box(Transform3D(Basis(Vector3.UP, deg_to_rad(-40.0)), Vector3(0.12, 0.0, PALM.z + 0.06)), Vector3(0.3, 0.1, 0.12), 0.045, 2, SKIN, SKIN_TOP)
-	# The wrist and the sleeve.
-	b.add_cylinder(Transform3D(Basis(Vector3.BACK, PI * 0.5), Vector3(-PALM.x - 0.05, 0.0, 0.0)), 0.16, 0.16, 0.2, 12, SKIN, true, SKIN_TOP)
-	b.add_cylinder(Transform3D(Basis(Vector3.BACK, PI * 0.5), Vector3(-PALM.x - 0.2, 0.0, 0.0)), 0.21, 0.23, 0.75, 12, sleeve, true, sleeve.lightened(0.15))
+	var s := 1.0 if pads_up else -1.0
+	var main := Vector3(PAW_X - 0.02, 0.0, 0.0)
+	b.add_sphere(Transform3D(Basis.from_scale(Vector3(0.11, 0.04, 0.14)), main + Vector3(0.0, s * (_paw_height(main.x, 0.0) - 0.014), 0.0)), 1.0, 4, 12, PAD)
+	for z: float in [-0.065, 0.065]:
+		var lobe := Vector3(PAW_X - 0.12, 0.0, z)
+		b.add_sphere(Transform3D(Basis.from_scale(Vector3(0.06, 0.035, 0.06)), lobe + Vector3(0.0, s * (_paw_height(lobe.x, z) - 0.012), 0.0)), 1.0, 3, 10, PAD)
+	for toe in _toes():
+		b.add_sphere(Transform3D(Basis.from_scale(Vector3(0.045, 0.028, 0.04)), toe + Vector3(0.015, s * (TOE_R * 0.85 - 0.012), 0.0)), 1.0, 3, 10, PAD)
 	return b.commit()
 
 
-## The dirt on a hand (local to it) at share `share` (1 all .. 0 gone): soil spots or butter smears, the
-## smaller and the fewer the less is left; `turn` shifts which spots a hand has (the two hands differ).
+## How high the paw's round body is over its middle at (x, z) (local, 0 off it).
+static func _paw_height(x: float, z: float) -> float:
+	var t := 1.0 - pow((x - PAW_X) / PAW.x, 2.0) - pow(z / PAW.z, 2.0)
+	return PAW.y * sqrt(t) if t > 0.0 else 0.0
+
+
+## The point on the paw's top over (x, z) (local) and the fur's normal there: the highest of its body,
+## its toes and its wrist ([point, normal]; the plane y = 0 off them).
+static func _top(x: float, z: float) -> Array:
+	var best := [Vector3(x, 0.0, z), Vector3.UP]
+	var shapes: Array = [[Vector3(PAW_X, 0.0, 0.0), PAW], WRIST]
+	for toe in _toes():
+		shapes.append([toe, Vector3(TOE_R, TOE_R * 0.85, TOE_R)])
+	for shape: Array in shapes:
+		var c: Vector3 = shape[0]
+		var r: Vector3 = shape[1]
+		var t := 1.0 - pow((x - c.x) / r.x, 2.0) - pow((z - c.z) / r.z, 2.0)
+		if t <= 0.0:
+			continue
+		var p := Vector3(x, c.y + r.y * sqrt(t), z)
+		if p.y > (best[0] as Vector3).y:
+			var d := p - c
+			best = [p, Vector3(d.x / (r.x * r.x), d.y / (r.y * r.y), d.z / (r.z * r.z)).normalized()]
+	return best
+
+
+## A small blob lying on the paw's top at (x, z) (local): radii `r` (x along `turn`, y along the fur's
+## normal), its middle `lift` of its height above the fur.
+static func _blob(b: ArtMeshBuilder, x: float, z: float, r: Vector3, turn: float, lift: float, color: Color) -> void:
+	var top: Array = _top(x, z)
+	var n: Vector3 = top[1]
+	var along := Vector3(cos(turn), 0.0, sin(turn))
+	along = (along - n * along.dot(n)).normalized()
+	var across := along.cross(n)
+	b.add_sphere(Transform3D(Basis(along * r.x, n * r.y, across * r.z), (top[0] as Vector3) + n * r.y * lift), 1.0, 3, 9, color)
+
+
+## The dirt on a paw (local to it) at share `share` (1 all .. 0 gone): soil clumps or a butter layer,
+## the smaller and the fewer the less is left; `turn` shifts which spots a paw has (the two paws differ).
+## Soil: on a brownish smudge of the fur, two to four uneven dark clumps (no round chips); butter: wide
+## flat yellow smears that run together, each with a pale shine.
 static func _spots_mesh(kind: float, share: float, turn: float) -> Mesh:
 	var b := ArtKit.builder()
+	b.flat = false
 	b.ao_min = 1.0
 	if share <= 0.0 or kind == SoapModel.GERMS:
-		ArtKit.flat_disc(b, Vector3(0.0, -1.0, 0.0), 0.001, SKIN, 3)
+		ArtKit.flat_disc(b, Vector3(0.0, -1.0, 0.0), 0.001, FUR, 3)
 		return b.commit()
 	var n := SPOTS.size()
 	for i in n:
@@ -289,12 +380,18 @@ static func _spots_mesh(kind: float, share: float, turn: float) -> Mesh:
 			continue
 		var at: Vector3 = SPOTS[(i + int(turn)) % n]
 		var r := SPOT_R * (0.5 + 0.5 * sqrt(share)) * (0.8 + 0.1 * (i % 3))
-		var top := Vector3(at.x, PALM.y * 0.82 if at.x < PALM.x * 0.8 else 0.055, at.z)
+		var a := (i + turn) * 2.39996
 		if kind == SoapModel.BUTTER:
-			b.add_sphere(Transform3D(Basis.from_scale(Vector3(r * 1.5, r * 0.45, r)), top), 1.0, 3, 10, BUTTER)
-			b.add_sphere(Transform3D(Basis.from_scale(Vector3(r * 0.5, r * 0.2, r * 0.35)), top + Vector3(-r * 0.3, r * 0.3, -r * 0.2)), 1.0, 2, 6, BUTTER_SHINE)
-		else:
-			b.add_sphere(Transform3D(Basis.from_scale(Vector3(r, r * 0.35, r * 0.85)), top), 1.0, 3, 8, SOIL)
+			_blob(b, at.x, at.z, Vector3(r * 1.9, 0.02, r * 1.3), a, 0.2, BUTTER)
+			_blob(b, at.x + cos(a + 0.6) * r * 0.4, at.z + sin(a + 0.6) * r * 0.4, Vector3(r * 0.8, 0.012, r * 0.2), a, 1.6, BUTTER_SHINE)
+			continue
+		_blob(b, at.x, at.z, Vector3(r * 1.35, 0.01, r), a, 0.0, SOIL_SMUDGE)
+		for k in 3 + i % 2:
+			var d := 0.0 if k == 0 else r * 0.5 * (0.8 + 0.2 * k)
+			var ak := a + k * 2.1
+			var rk: float = r * [0.62, 0.42, 0.34, 0.28][k]
+			_blob(b, at.x + cos(ak) * d, at.z + sin(ak) * d, Vector3(rk * (1.3 - 0.15 * k), rk * 0.4, rk * 0.8), ak + 0.7 * k, 0.15,
+				SOIL if k % 2 == 0 else SOIL_DARK)
 	return b.commit()
 
 
