@@ -172,10 +172,35 @@ func observations() -> Dictionary:
 	elif slippery:
 		added = Locale.t("cabbage.added.slippery")
 	return {
-		"water": Locale.t("cabbage.water." + CabbageModel.band_of(m.ph_shown())),
+		"water": water_word(CabbageModel.band_of(m.ph_shown())),
 		"added": added,
-		"pick": Locale.t("cabbage.pick." + str(CabbageModel.IDS[int(m.substance())])),
+		"pick": pick_word(str(CabbageModel.IDS[int(m.substance())])),
 	}
+
+
+## The card's words (ui.json) for the water's colour name ("red" .. "green") and for the picked thing's id.
+static func water_word(band: String) -> String:
+	match band:
+		"red":
+			return Locale.t("cabbage.water.red")
+		"pink":
+			return Locale.t("cabbage.water.pink")
+		"blue":
+			return Locale.t("cabbage.water.blue")
+		"green":
+			return Locale.t("cabbage.water.green")
+	return Locale.t("cabbage.water.purple")
+
+
+static func pick_word(thing: String) -> String:
+	match thing:
+		"lemon":
+			return Locale.t("cabbage.pick.lemon")
+		"soap":
+			return Locale.t("cabbage.pick.soap")
+		"soda":
+			return Locale.t("cabbage.pick.soda")
+	return Locale.t("cabbage.pick.vinegar")
 
 
 ## The water's pH against the play time (자세히: the units are only there), the neutral line, and where the run is now.

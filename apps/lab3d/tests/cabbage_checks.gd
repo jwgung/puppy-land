@@ -687,8 +687,8 @@ func check_no_numbers() -> void:
 				if not value is String or str(value) == "" or digits.search(str(value)) != null:
 					problems.append("%s at %.1f s: %s" % [key, t, str(value)])
 	for band: String in ["red", "pink", "purple", "blue", "green"]:
-		var word := Locale.t("cabbage.water." + band)
-		if word == "" or word == "cabbage.water." + band or digits.search(word) != null:
+		var word := CabbageLab.water_word(band)
+		if word == "" or word.begins_with("cabbage.") or digits.search(word) != null:
 			problems.append("the %s word '%s'" % [band, word])
 	if seen.size() < 6:
 		problems.append("only %d different words" % seen.size())
