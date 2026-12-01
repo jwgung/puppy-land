@@ -1,0 +1,183 @@
+{
+  "title": "What makes cabbage water change colour?",
+  "category": "Matter and change",
+  "question": "What colour does purple cabbage water turn when you drop in vinegar, lemon, soapy water or baking soda?",
+  "steps": [
+    "Pick what to drop with the buttons at the bottom left: vinegar, lemon, soapy water or baking soda.",
+    "Tap the dropper's red bulb to drop one drop of it into the purple cabbage water.",
+    "Watch what colour the water turns. You can drop more into the water that has already changed.",
+    "To begin again, press Start over."
+  ],
+  "observe": "Purple cabbage water turns red when it meets something sour (an acid) and green when it meets something slippery (the opposite of an acid). Mix the two the right way and they weaken each other, so it turns purple again.",
+  "terms": [
+    {
+      "name": "Acid",
+      "description": "Something sour like vinegar or lemon. It turns cabbage water red. Slippery things like soap or baking soda are the opposite of an acid."
+    }
+  ],
+  "law": {
+    "equation": "acid = red, the opposite = green, mixed just right = purple",
+    "title": "Acids and their opposite",
+    "description": "Cabbage water turns red with an acid and green with the opposite of an acid. Add a little of the other kind at a time and they weaken each other; when it is just right the water turns purple again."
+  },
+  "tip": "Tap the dropper's red bulb and one drop of what you picked falls in. It stays in the water, so add one drop at a time. To begin again, press Start over.",
+  "tip_short": "Tap the dropper to drop some in",
+  "controls": [
+    {
+      "label": "Drop in",
+      "options": [
+        {
+          "label": "Vinegar"
+        },
+        {
+          "label": "Lemon"
+        },
+        {
+          "label": "Soapy water"
+        },
+        {
+          "label": "Baking soda"
+        }
+      ]
+    }
+  ],
+  "actions": [
+    {
+      "label": "Start over"
+    }
+  ],
+  "predict": {
+    "question": "What happens when you add vinegar to purple cabbage water?",
+    "choices": [
+      {
+        "label": "It turns red",
+        "guess": "I think it turns red!"
+      },
+      {
+        "label": "It turns green",
+        "guess": "I think it turns green!"
+      }
+    ],
+    "reason": "Cabbage water turns red when it meets something sour and green when it meets something slippery.",
+    "bridge": "Let's drop some in and see!"
+  },
+  "missions": {
+    "stages": [
+      {
+        "text": "Turn the cabbage water red!",
+        "say": "Vinegar and lemon are acids, so they turn cabbage water red.",
+        "win": "The water is red!",
+        "miss": "Drop in something sour!",
+        "miss_conditions": "Pick vinegar or lemon!"
+      },
+      {
+        "text": "Turn it green!",
+        "say": "Soapy water and baking soda are the opposite of an acid, so they turn it green.",
+        "win": "Green water!",
+        "miss": "Put in something slippery!",
+        "miss_conditions": "Pick soapy water or soda!"
+      },
+      {
+        "text": "Turn the red water back to purple!",
+        "say": "Add a little of the opposite to an acid and they weaken each other. When it is just right the water turns purple again.",
+        "win": "Purple! A piece came out!",
+        "miss": "One drop at a time!",
+        "miss_conditions": "Pick baking soda!"
+      }
+    ]
+  },
+  "story": {
+    "keeper": "The rain got into the storeroom and every bottle's label came off. I can't tell which one is vinegar and which one is cleaner!",
+    "before": [
+      {
+        "text": "But when I put something into the purple cabbage water I boiled, its colour changed. Could that tell us?"
+      }
+    ],
+    "clue": "There's a piece at the end of the row of bottles! Only a purple cup opens it.",
+    "map_clue": "Spring village, the purple cabbage field!"
+  },
+  "kid": {
+    "intro": "This is the colour-changing lab. Sour things like vinegar or lemon are called **acids**. Slippery things like soap are the opposite of an acid.",
+    "intro_more": [
+      {
+        "text": "(Careful) Cleaners and bleach are on the slippery side too, and very strong. They hurt your skin, so never touch them with bare hands or mix them."
+      }
+    ],
+    "title": "Change the cabbage water's colour with the dropper!",
+    "place": "Cabbage water",
+    "say": "Sour things turn cabbage water red, slippery things green. Mix them just right and it is purple again.",
+    "tip": "Tap the dropper.",
+    "cards": {
+      "water": "Water colour",
+      "added": "Put in",
+      "pick": "Picked"
+    },
+    "picks": {
+      "substance": [
+        {
+          "label": "Vinegar"
+        },
+        {
+          "label": "Lemon"
+        },
+        {
+          "label": "Soapy water"
+        },
+        {
+          "label": "Baking soda"
+        }
+      ]
+    }
+  },
+  "note": {
+    "law": "The pigment in cabbage water turns red with an acid and green with the opposite of an acid. Mixed in equal amounts, an acid and its opposite weaken each other.",
+    "learn": "Purple cabbage water is a colour indicator of acidity (pH). Roughly red below pH 4.5, purple from 5.5 to 7.5 and on the green side from 8.2 (the textbook chart: pH 2 red, 4 reddish purple, 6 purple, 8 blue, 10 blue-green, 12 green). Vinegar (about 5 % acetic acid) is around pH 2.4, lemon juice (citric acid) around 2, soapy water around 10 and baking soda water about 8.3. Baking soda uses an acid up with a fizz of carbon dioxide; what is left over stays at about pH 8.3, blue to blue-green, which this lab simply shows as the green side. Cleaners and bleach are very strongly alkaline: keep them off your skin and never mix them.",
+    "talk": [
+      "What else in the kitchen is sour or slippery?",
+      "What else changes colour besides cabbage water?"
+    ],
+    "formula": "red below pH 4.5, purple pH 5.5 to 7.5, green from pH 8.2",
+    "numbers": [
+      {
+        "label": "Water colour"
+      },
+      {
+        "label": "Put in"
+      },
+      {
+        "label": "Picked"
+      }
+    ]
+  },
+  "observations": [
+    {
+      "label": "Water colour"
+    },
+    {
+      "label": "Put in"
+    },
+    {
+      "label": "Picked"
+    }
+  ],
+  "graph": {
+    "title": "Time and the water's pH",
+    "x": {
+      "label": "Time"
+    },
+    "y": {
+      "label": "pH (7 is neutral)"
+    },
+    "series": [
+      {
+        "label": "Neutral (pH 7)"
+      },
+      {
+        "label": "The water's pH"
+      },
+      {
+        "label": "Now"
+      }
+    ]
+  }
+}
