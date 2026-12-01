@@ -246,7 +246,12 @@
 ##    catches the soil, charcoal the colour and smell, only boiling clears the germs), the judging (a tilt and
 ##    the touch stand-in judge the same), the bellows, the places, no number, what matters in view, the spot,
 ##    the opening and the piece.
-## 25g. 이 지키기 (tests/tooth_checks.gd, #163 2026-12-01): Curie Island's eighth lab, its lines against
+## 25g. 신 것과 미끈한 것 (tests/cabbage_checks.gd, #162 2026-12-01): Curie Island's seventh lab, its lines against
+##    docs/islands/curie-lines.md 7 (the detergent warning), the model against the textbook (the pH of vinegar, lemon, soapy
+##    water and baking soda water, the colours' bands, soda eating an acid up and stopping at its own pH), the judging (too
+##    much soda goes green, vinegar puts it right), the dropper's press and the bread cat, the thing buttons and the cups, the
+##    water's colour, no number, what matters in view, the spot, the pictures, the opening and the piece.
+## 25h. 이 지키기 (tests/tooth_checks.gd, #163 2026-12-01): Curie Island's eighth lab, its lines against
 ##    docs/islands/curie-lines.md 8 (stages 1-2's miss 밤이 지날 때까지), the model against the textbook (vinegar
 ##    softens the eggshell in a day, the weaker sour drink in two, fluoride toothpaste holds it back to a
 ##    tenth), the two condition rows locked while the time runs, the judging, the shell dragged into the cup,
@@ -580,6 +585,11 @@ func _run() -> void:
 	_expect(clean_water != null and clean_water.can_instantiate(), "clean-water checks compile", "")
 	if clean_water != null and clean_water.can_instantiate():
 		await clean_water.new(self, _expect).run()
+	print("== 신 것과 미끈한 것 (#162): Curie Island's seventh lab, its lines, model, judging, dropper, colours, view and piece ==")
+	var cabbage: GDScript = load("res://tests/cabbage_checks.gd")
+	_expect(cabbage != null and cabbage.can_instantiate(), "cabbage checks compile", "")
+	if cabbage != null and cabbage.can_instantiate():
+		await cabbage.new(self, _expect).run()
 	print("== 이 지키기 (#163): Curie Island's eighth lab, its lines, model, judging, the shell into the cup, view and piece ==")
 	var tooth: GDScript = load("res://tests/tooth_checks.gd")
 	_expect(tooth != null and tooth.can_instantiate(), "tooth checks compile", "")
