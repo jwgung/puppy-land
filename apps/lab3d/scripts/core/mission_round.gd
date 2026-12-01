@@ -296,7 +296,7 @@ static func beats(definition: Dictionary, observe: String, compare: String, rule
 	return number > float(rule.get("threshold", -INF))
 
 
-## The lab's control values match every condition (an option id, a number within CONDITION_EPS, or
+## The lab's control values match every condition (an option id, or a list of option ids, a number within CONDITION_EPS, or
 ## an inclusive {"min", "max"} range).
 static func conditions_met(conditions: Dictionary, lab: Experiment) -> bool:
 	for id in conditions:
@@ -305,7 +305,7 @@ static func conditions_met(conditions: Dictionary, lab: Experiment) -> bool:
 	return true
 
 
-## One condition `want` (an option id, a number, or an inclusive {"min", "max"} range) holds for the
+## One condition `want` (an option id, a list of option ids, a number, or an inclusive {"min", "max"} range) holds for the
 ## control value `have` (the same rule for the stamp and the picture buttons, ConditionPicks).
 static func condition_holds(want: Variant, have: Variant) -> bool:
 	if want is Array:   # any of several option ids ("식초나 레몬")
@@ -395,7 +395,7 @@ static func _validate_series(missions: Variant, series: Array) -> PackedStringAr
 ##  "hidden_until_end"?: [<observation id>, ...], "hidden_series_until_end"?: [<graph series id>, ...]}.
 ## With `observe` every stage has its threshold; without it a stage is a state goal (no threshold).
 ## A stage's own observe / compare / judge_on replace the block's for that stage ("": no observe).
-## A stage's `conditions` name the definition's controls: a choice wants one of its option ids, a
+## A stage's `conditions` name the definition's controls: a choice wants an option id or a list of option ids (any one holds), a
 ## slider a number or a {"min"?, "max"?} range inside its min..max. The round only reads (it never
 ## changes the run). The hidden_until_end values (the formula's answer) read "?" and the
 ## hidden_series_until_end lines are not drawn until the run has its result, so the round is not
@@ -506,7 +506,7 @@ static func _valid_also(also: Variant, ids: Dictionary) -> bool:
 	return true
 
 
-## A stage's `conditions`: {control id: option id (choice) | number or {"min"?, "max"?} (slider)}.
+## A stage's `conditions`: {control id: option id (choice) | list of option ids (choice) | number or {"min"?, "max"?} (slider)}.
 static func _validate_conditions(conditions: Variant, controls: Array, i: int) -> PackedStringArray:
 	var problems := PackedStringArray()
 	if not conditions is Dictionary:

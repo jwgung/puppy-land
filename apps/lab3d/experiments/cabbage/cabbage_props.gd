@@ -14,14 +14,18 @@ class_name CabbageProps
 extends RefCounted
 
 ## The things' colours (the dropper's liquid and drop): vinegar, lemon, soapy water, baking soda.
-const LIQUIDS := [Color("d9a441"), Color("ffd83a"), Color("8fd3ee"), Color("f1f1ea")]
+const VINEGAR_COLOR := Color("d9a441")
+const LEMON_COLOR := Color("ffd83a")
+const SOAP_COLOR := Color("8fd3ee")
+## (The soda liquid, f1f1ea, is not the bottle's f6f6f2 on purpose: a bit greyer.)
+const LIQUIDS := [VINEGAR_COLOR, LEMON_COLOR, SOAP_COLOR, Color("f1f1ea")]
 ## The bottle row's places: x (on the table's top) and how far in front of the glass's back (z), how high the picked
 ## one is lifted (m).
 const ROW_X := [1.15, 1.75, 2.35, 2.95]
 const ROW_Z := 0.62
 const LIFT := 0.1
-const BOTTLE_COLORS := {"vinegar": Color("d9a441"), "cork": Color("c68b59"), "lemon": Color("ffd83a"), "leaf": Color("5fb04a"),
-	"soap": Color("8fd3ee"), "white": Color("f4fbff"), "soda": Color("f6f6f2"), "lid": Color("6aa9d0")}
+const BOTTLE_COLORS := {"vinegar": VINEGAR_COLOR, "cork": Color("c68b59"), "lemon": LEMON_COLOR, "leaf": Color("5fb04a"),
+	"soap": SOAP_COLOR, "white": Color("f4fbff"), "soda": Color("f6f6f2"), "lid": Color("6aa9d0")}
 ## The water's see-through look (alpha).
 const WATER_ALPHA := 0.8
 
