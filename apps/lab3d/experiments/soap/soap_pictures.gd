@@ -1,14 +1,19 @@
 ## The 비누로 손 씻기 spot's drawings (#161, 2026-12-01), called from PickPictures, PredictPictures and
 ## ExplainPictures: the wash buttons (water running from a tap, or a pink soap bar with bubbles, as the
-## mockup's buttons), the question's two pictures (a buttery hand under the water, then a clean hand, or the
-## soap it needs) and Dugi's explanation card (curie-lines.md 6, "[그림: 비누 알갱이의 한쪽 끝은 기름 방울에,
+## mockup's buttons), the question's two pictures (the bread cat's buttery paw under the water, then a clean
+## paw, or the soap it needs) and Dugi's explanation card (curie-lines.md 6, "[그림: 비누 알갱이의 한쪽 끝은 기름 방울에,
 ## 다른 끝은 물 쪽에 붙은 모양]"). Drawn with the canvas's 2D calls (no textures, no words) in the storybook
 ## colours.
 class_name SoapPictures
 extends RefCounted
 
-const SKIN := Color("f2c8a0")
-const SKIN_EDGE := Color("b98258")
+## The bread cat's paw (art_src/characters/bread_cat.py's palette): orange fur and its stripes, the cream
+## paw, the pink pads, the storybook outline.
+const FUR := Color("ffbf4d")
+const FUR_STRIPE := Color("f08a1e")
+const PAW_CREAM := Color("fff3dc")
+const PAD := Color("ff8fa8")
+const FUR_EDGE := Color("6e4630")
 const BUTTER := Color("ffd84a")
 const BUTTER_EDGE := Color("d9a400")
 const WATER := Color("7fc4ee")
@@ -54,35 +59,51 @@ static func bubble(canvas: Control, c: Vector2, radius: float) -> void:
 	canvas.draw_circle(c + Vector2(-0.35, -0.35) * radius, radius * 0.25, Color.WHITE)
 
 
-## A hand (palm and four fingers up, the thumb out to the left) of height `h` standing on `foot`, with
-## butter smears on it (`butter`).
-static func hand(canvas: Control, foot: Vector2, h: float, butter: bool, edge := SKIN_EDGE, width := 2.0) -> void:
-	var palm := Rect2(foot + Vector2(-h * 0.26, -h * 0.55), Vector2(h * 0.52, h * 0.55))
-	var fingers := []
+## The bread cat's front paw held up (its pads to us) of height `h` standing on `foot`: an orange striped
+## arm, a round cream paw on it with a pink main pad and four pink toe beans, all in an outline of colour
+## `edge` (`width` px); butter smears on it (`butter`).
+static func hand(canvas: Control, foot: Vector2, h: float, butter: bool, edge := FUR_EDGE, width := 2.0) -> void:
+	var paw := foot + Vector2(0.0, -h * 0.64)
+	var r := h * 0.27
+	var arm_w := h * 0.36
+	var toes: Array[Vector2] = []
 	for k in 4:
-		var x := palm.position.x + palm.size.x * (0.14 + 0.24 * k)
-		var top := palm.position.y - h * (0.32 + (0.08 if k in [1, 2] else 0.0))
-		fingers.append([Vector2(x, palm.position.y + h * 0.05), Vector2(x, top)])
-	var thumb := [Vector2(palm.position.x + h * 0.04, palm.position.y + h * 0.28), Vector2(palm.position.x - h * 0.2, palm.position.y + h * 0.06)]
-	# The outline first (wider), then the skin over it.
-	for f: Array in fingers + [thumb]:
-		canvas.draw_line(f[0], f[1], edge, h * 0.13 + width * 2.0, true)
-		canvas.draw_circle(f[1], h * 0.065 + width, edge)
-	canvas.draw_rect(palm.grow(width), edge)
-	for f: Array in fingers + [thumb]:
-		canvas.draw_line(f[0], f[1], SKIN, h * 0.13, true)
-		canvas.draw_circle(f[1], h * 0.065, SKIN)
-	canvas.draw_rect(palm, SKIN)
+		var a := deg_to_rad(-142.0 + 34.0 * k)
+		toes.append(paw + Vector2(cos(a), sin(a)) * r * 0.98)
+	# The outline first (wider), then the fur over it.
+	canvas.draw_line(foot, paw, edge, arm_w + width * 2.0)
+	canvas.draw_circle(paw, r + width, edge)
+	for t in toes:
+		canvas.draw_circle(t, r * 0.36 + width, edge)
+	canvas.draw_line(foot, paw, FUR, arm_w)
+	for k in 2:
+		var y := paw.y + r * 0.9 + (foot.y - paw.y - r) * (0.3 + 0.35 * k)
+		canvas.draw_line(Vector2(foot.x - arm_w * 0.5, y), Vector2(foot.x + arm_w * 0.5, y - h * 0.04), FUR_STRIPE, maxf(2.0, h * 0.05))
+	canvas.draw_circle(paw, r, PAW_CREAM)
+	for t in toes:
+		canvas.draw_circle(t, r * 0.36, PAW_CREAM)
+	# The pads: a wide main pad low on the paw, a bean under each toe.
+	_ellipse(canvas, paw + Vector2(0.0, r * 0.22), Vector2(r * 0.55, r * 0.42), PAD)
+	for t in toes:
+		_ellipse(canvas, paw + (t - paw) * 0.86, Vector2(r * 0.17, r * 0.2), PAD)
 	if butter:
-		for spot: Array in [[Vector2(0.3, 0.3), 0.13], [Vector2(0.7, 0.55), 0.1], [Vector2(0.45, 0.75), 0.08]]:
-			var at: Vector2 = palm.position + palm.size * (spot[0] as Vector2)
-			var rr: float = h * float(spot[1])
+		for spot: Array in [[Vector2(-0.45, -0.1), 0.42], [Vector2(0.5, 0.35), 0.34], [Vector2(0.1, 0.75), 0.28]]:
+			var at: Vector2 = paw + (spot[0] as Vector2) * r
+			var rr: float = r * float(spot[1])
 			canvas.draw_circle(at, rr, BUTTER)
 			canvas.draw_arc(at, rr, 0.0, TAU, 20, BUTTER_EDGE, 1.5, true)
 			canvas.draw_circle(at + Vector2(-0.3, -0.3) * rr, rr * 0.3, Color.WHITE)
 
 
-## The question's picture: a buttery hand under the water (pale), an arrow, then a clean hand (`soap`
+static func _ellipse(canvas: Control, c: Vector2, radii: Vector2, color: Color) -> void:
+	var points := PackedVector2Array()
+	for k in 16:
+		var a := TAU * k / 16.0
+		points.append(c + Vector2(cos(a) * radii.x, sin(a) * radii.y))
+	canvas.draw_colored_polygon(points, color)
+
+
+## The question's picture: a buttery paw under the water (pale), an arrow, then a clean paw (`soap`
 ## false: "응, 지워져") or a soap bar with bubbles ("아니, 비누가 있어야 해"). The result is the one the choice
 ## says (orange, thick), the start pale.
 static func predict(canvas: Control, r: Rect2, soap: bool, strong: Color, pale: Color) -> void:
@@ -90,7 +111,7 @@ static func predict(canvas: Control, r: Rect2, soap: bool, strong: Color, pale: 
 	var base := r.end.y - 2.0
 	var h := r.size.y * 0.62
 	var left := Vector2(r.position.x + r.size.x * 0.2, base)
-	canvas.draw_line(left + Vector2(h * 0.05, -r.size.y * 0.98), left + Vector2(h * 0.05, -h * 0.9), WATER, 4.0, true)
+	canvas.draw_line(left + Vector2(h * 0.05, -r.size.y * 0.98), left + Vector2(h * 0.05, -h * 1.08), WATER, 4.0, true)
 	hand(canvas, left, h, true, pale)
 	PredictPictures._arrow(canvas, Vector2(r.position.x + r.size.x * 0.4, base - r.size.y * 0.4), Vector2(r.position.x + r.size.x * 0.56, base - r.size.y * 0.4), pale, 3.0)
 	var right := Vector2(r.position.x + r.size.x * 0.76, base)

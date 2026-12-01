@@ -10,7 +10,7 @@ extends LabGame
 const BOX_SIZE := Vector3(0.9, 0.6, 0.6)
 const BOX_AT := Vector3(SoapProps.CRATE_AT.x, SoapProps.CRATE.y + 0.3, SoapProps.CRATE_AT.z)
 ## A stamp's hop (m, s), the lid's opening (rad, s), the piece's rise (m, s) and its jump to the ground in
-## front of the cat (s; where it lands from the cat's feet).
+## front of the cat (s; where it lands from the cat's feet: in front of the basin the cat stands behind).
 const HOP := 0.14
 const HOP_S := 0.45
 const LID_OPEN := 1.9
@@ -18,7 +18,7 @@ const LID_S := 0.6
 const RISE := 0.55
 const RISE_S := 0.5
 const FLIGHT_S := 1.2
-const LAND_FROM_CAT := Vector3(0.0, 0.0, 0.8)
+const LAND_FROM_CAT := Vector3(0.0, 0.0, 1.5)
 const HIGHLIGHT_R := 0.9
 ## The pink soap drawn on the box's lid.
 const SOAP_MARK := Color("ffb3d6")

@@ -1,13 +1,14 @@
 ## 비누로 손 씻기 (#161, 2026-12-01; Curie Island's sixth spot, docs/islands/curie-missions.md 6 and
 ## curie-lines.md 6; the approved mockup "퀴리섬 6·7·8번 장면 목업" 6): the spring village's washing place,
-## seen from the front. A dirty pair of hands over a stone basin under a running spout; the child rubs
-## them with one finger: the upper hand dragged left and right over the lower one. The condition button
+## seen from the front. The bread cat stands at a stone basin under a running spout with dirty front paws;
+## the child rubs them with one finger: the hands knob dragged left and right, the cat's paws rubbing
+## over each other with it (SoapProps). The condition button
 ## (왼쪽 아래) picks 물만 / 비누. Stage 1 the hands have soil on them (water is enough), stage 2 butter (its oil
 ## stays with water only; soap washes it off), stage 3 germs seen only in the magnifier window (soap,
 ## rubbed long enough: stopping early leaves germs).
 ##
-## The rub is judged here, in the lab (like the dissolving spoon's stir): the upper hand is a drag knob
-## on a line across the view (the shell's Manipulator; a press on it takes the finger, so the camera does
+## The rub is judged here, in the lab (like the dissolving spoon's stir): the hands are a drag knob
+## on a line across the view, at the cat's paws (the shell's Manipulator; a press on it takes the finger, so the camera does
 ## not pan); every RUB_WINDOW s the lab looks how far the hand went in that time, and the hand is
 ## "rubbing" while it moves at least RUB_SPEED m/s. View3D, the Manipulator and the camera's input are as
 ## for every lab.
@@ -22,7 +23,7 @@ extends EarthLab
 const HANDS_ID := "hands"
 const WASH_CONTROL := "wash"
 const SURFACE_ID := "rub"
-## The upper hand's touch box (m: big for a finger on a phone).
+## The hands knob's touch box (at the cat's paws; m: big for a finger on a phone).
 const HANDS_BOX := 1.2
 ## The rub: how often the lab looks (s) and how fast the hand must go to count as rubbing (m/s).
 const RUB_WINDOW := 0.2
@@ -34,7 +35,7 @@ const GRAPH_MAX := 8.0
 const UPRIGHT := Basis(Vector3.RIGHT, Vector3.BACK, Vector3.DOWN)
 
 var props := SoapProps.new()
-## The upper hand's place along its stroke now (m: 0 the middle).
+## The hands knob's place along its line now (m: 0 the middle).
 var hand_x := 0.0
 var _surface: ManipSurface
 var _last_x := NAN
@@ -116,7 +117,7 @@ func manipulation_surface(surface_id: String) -> ManipSurface:
 	return _surface if surface_id == SURFACE_ID else null
 
 
-## The upper hand rests where the model's run left it (the middle once let go).
+## The hands knob rests where the model's run left it (the middle once let go).
 func _knob_pose(_id: String) -> Transform3D:
 	return _surface.pose(Vector2(hand_x, 0.0), HANDS_BOX * 0.5)
 
@@ -128,7 +129,8 @@ func manipulation_started(id: String) -> void:
 	super(id)
 
 
-## The finger moves the upper hand along its line; the way it went is summed for the rub.
+## The finger moves the hands knob along its line (the cat's paws follow it, SoapProps); the way it
+## went is summed for the rub.
 func _knob_inputs(id: String, xf: Transform3D) -> Dictionary:
 	if holding != id:
 		return {}
@@ -241,14 +243,14 @@ func observations() -> Dictionary:
 	return {"hands": hands, "germs": germs, "rub": rub}
 
 
-## Dugi points at the hands.
+## Dugi points at the cat's paws.
 func explain_point() -> Vector3:
 	return SoapProps.UPPER_AT
 
 
 ## The camera follows the basin's middle.
 func follow_point() -> Vector3:
-	return Vector3(0.3, 1.8, 0.0)
+	return Vector3(0.3, 1.3, 0.0)
 
 
 ## The dirt left on the hand (%, 자세히: the units are only there) against the rubbing time, and where
