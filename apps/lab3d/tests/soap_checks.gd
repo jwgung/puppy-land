@@ -38,8 +38,8 @@ const LEFT_BAND := 680.0
 const LINE_MAX := 24
 const STEP := 1.0 / 60.0
 ## A rub in the tests: how fast the hand goes (m/s) and how far either way (m).
-const RUB_SPEED := 2.0
-const RUB_AMP := 0.6
+const RUB_SPEED := 0.5
+const RUB_AMP := 0.15
 
 var tree: SceneTree
 var expect: Callable
@@ -465,7 +465,8 @@ func check_rub_by_finger() -> void:
 	var guide := m.guide()
 	var from := view.rig.unproject_position(guide.get("from", Vector3.ZERO)) / per_unit
 	var to := view.rig.unproject_position(guide.get("to", Vector3.ZERO)) / per_unit
-	if guide.get("kind", "") != "pump" or guide.get("id", "") != SoapLab.HANDS_ID or absf(to.x - from.x) < 40.0 or absf(to.y - from.y) > 8.0:
+	# (The line is the paws' reach, 0.5 m since 2026-12-01: the guide's way on a 1152 x 720 view is ~24 px.)
+	if guide.get("kind", "") != "pump" or guide.get("id", "") != SoapLab.HANDS_ID or absf(to.x - from.x) < 20.0 or absf(to.y - from.y) > 8.0:
 		problems.append("hand guide %s (%s -> %s)" % [str(guide), str(from), str(to)])
 	var middle := view.rig.unproject_position(lab.knobs[SoapLab.HANDS_ID].global_position) / per_unit
 	var side := view.rig.unproject_position(lab.knobs[SoapLab.HANDS_ID].global_position + Vector3(RUB_AMP, 0.0, 0.0)) / per_unit - middle

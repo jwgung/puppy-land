@@ -8,8 +8,9 @@
 ## rubbed long enough: stopping early leaves germs).
 ##
 ## The rub is judged here, in the lab (like the dissolving spoon's stir): the hands are a drag knob
-## on a line across the view, at the cat's paws (the shell's Manipulator; a press on it takes the finger, so the camera does
-## not pan); every RUB_WINDOW s the lab looks how far the hand went in that time, and the hand is
+## on a line across the view, on the cat's upper paw (SoapProps: the line is as long as the paws reach,
+## so the paw stays under the finger; the shell's Manipulator; a press on it takes the finger, so the
+## camera does not pan); every RUB_WINDOW s the lab looks how far the hand went in that time, and the hand is
 ## "rubbing" while it moves at least RUB_SPEED m/s. View3D, the Manipulator and the camera's input are as
 ## for every lab.
 ##
@@ -23,11 +24,13 @@ extends EarthLab
 const HANDS_ID := "hands"
 const WASH_CONTROL := "wash"
 const SURFACE_ID := "rub"
-## The hands knob's touch box (at the cat's paws; m: big for a finger on a phone).
-const HANDS_BOX := 1.2
-## The rub: how often the lab looks (s) and how fast the hand must go to count as rubbing (m/s).
+## The hands knob's touch box (on the cat's paws; m: big for a finger on a phone).
+const HANDS_BOX := 0.8
+## The rub: how often the lab looks (s) and how fast the hand must go to count as rubbing (m/s: about a
+## quarter of the line, SoapProps.RUB_HALF * 2, a second; 2026-12-01 the line went from 1.8 m to the
+## paws' 0.5 m and the speed with it, from 0.5).
 const RUB_WINDOW := 0.2
-const RUB_SPEED := 0.5
+const RUB_SPEED := 0.12
 ## The graph (자세히): the dirt left on the hand against the rubbing time, a point every GRAPH_STEP s.
 const GRAPH_STEP := 0.1
 const GRAPH_MAX := 8.0
@@ -250,7 +253,7 @@ func explain_point() -> Vector3:
 
 ## The camera follows the basin's middle.
 func follow_point() -> Vector3:
-	return Vector3(0.3, 1.3, 0.0)
+	return Vector3(0.2, 1.06, 0.0)
 
 
 ## The dirt left on the hand (%, 자세히: the units are only there) against the rubbing time, and where
