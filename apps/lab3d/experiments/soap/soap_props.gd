@@ -4,15 +4,17 @@
 ## - in the middle a low stone wash basin with water in it, a wooden spout on the left pouring a thin
 ##   stream into it;
 ## - the bread cat (the app's actor in every lab: 2026-12-01 user "할거면 빵고양이지"), out of its bag and
-##   whole (BreadCat.new(false, ARM_SCALE): its body on two feet, bigger front paws; 2026-12-01 user: the
-##   cat in the bag was too small, its paws hardly seen), stands on a stack of bread crates behind the
+##   whole (BreadCat.new(false, ARM_SCALE): its body on two feet, its arms and paws 1.8 times as big, a
+##   paw about a third of the body's height; 2026-12-01 user: the cat in the bag was too small, then its
+##   paws still too small to read the rub), stands on a stack of bread crates behind the
 ##   basin (CatCrates, as the kitchen labs' cat), its whole body above the basin's rim, facing the front,
 ##   and rubs its two front paws together in front of its chest over the water (CatActor.grab: the
 ##   paws' fronts on two points, the left paw over the right one). The upper paw IS the hands knob: the
 ##   finger drags it left and right and it goes exactly where the finger is (the knob's line is as long
 ##   as the paws reach); the lower paw goes half as far, so they slide over each other, and the cat
 ##   turns a little with them. A blue double arrow under them shows the way until the first rub;
-## - its bag (and baguette) stands on the ground by the basin's left end, a prop (BreadCat.bag_prop);
+## - its bag (and baguette), small, stands on the ground behind the spout's posts, a prop
+##   (BreadCat.bag_prop);
 ## - on the paws (under CatLook's hand nodes) what the stage put there: dark brown uneven soil clumps
 ##   (stage 1), shiny yellow butter smears (stage 2), nothing to see (stage 3: the germs are too small);
 ##   they shrink and go as the dirt comes off;
@@ -28,7 +30,7 @@ extends RefCounted
 const WORLD_CENTER := Vector3(0.4, 0.0, -0.6)
 ## The basin (its foot's middle), its outer size, its water's height.
 const BASIN_AT := Vector3(0.0, 0.0, 0.0)
-const BASIN := Vector3(2.6, 0.55, 1.0)
+const BASIN := Vector3(2.6, 0.55, 0.86)
 const BASIN_WATER_Y := 0.45
 const STONE := Color("9aa3b0")
 const STONE_TOP := Color("b5bdc8")
@@ -38,21 +40,21 @@ const WOOD_LIGHT := Color("b07a48")
 ## The hands knob's line: its middle (the upper paw's front at rest, in front of the cat's chest over the
 ## basin's back water) and how far either way the finger takes it (m: as far as the paws reach, so the
 ## paw stays under the finger).
-const UPPER_AT := Vector3(-0.03, 0.78, -0.34)
+const UPPER_AT := Vector3(-0.04, 0.73, -0.2)
 const RUB_HALF := 0.25
 ## The bread cat: its arms' size out of the bag, where it stands (its feet on its crates behind the
 ## basin: the crates clear of the basin's back wall, its body above the rim, so it leans over the wall
 ## without touching it), how far the lower paw goes with the upper one (share), where the lower paw's
 ## front is from the upper one's (m: under it and past it the other way, the paws crossed), how much the
 ## cat turns with them (rad per m) and leans at most (deg).
-const ARM_SCALE := 1.35
-const CAT_AT := Vector3(0.0, 0.5, -0.77)
+const ARM_SCALE := 1.8
+const CAT_AT := Vector3(0.0, 0.45, -0.77)
 const LOWER_SHARE := 0.5
-const LOWER_FROM := Vector3(0.06, -0.08, 0.0)
+const LOWER_FROM := Vector3(0.08, -0.11, 0.0)
 const CAT_TURN := 1.5
 const CAT_LEAN_MAX := 25.0
 ## A paw's size round its centre (CatLook's hand node; m) for the dirt on it.
-const PAW_R := 0.065
+const PAW_R := 0.087
 ## What is on the paws: soil (uneven dark brown clumps), butter (smears and their shine).
 const SOIL := Color("5a3a20")
 const SOIL_DARK := Color("3e2614")
@@ -62,13 +64,15 @@ const BUTTER_SHINE := Color("fff6c4")
 ## clumps' size at full dirt (m).
 const SPOTS := [Vector3(0.3, 0.5, 0.8), Vector3(-0.45, 0.3, 0.85), Vector3(0.05, 0.9, 0.45), Vector3(0.7, 0.05, 0.7),
 	Vector3(-0.15, -0.3, 0.95), Vector3(-0.7, 0.6, 0.4), Vector3(0.45, 0.75, 0.35)]
-const SPOT_R := 0.028
+const SPOT_R := 0.037
 ## The spout (its pipe's tip, world: beside the cat's head, so the cat is not hidden), the stream from it.
 const SPOUT_TIP := Vector3(-0.5, 1.2, -0.22)
 const SPOUT_FROM := Vector3(-1.45, 1.2, -0.22)
 const STREAM_R := 0.035
-## The bag prop (its bottom's middle, world): on the ground by the basin's left end.
-const BAG_AT := Vector3(-1.85, 0.0, 0.3)
+## The bag prop (its bottom's middle, world; its size): small, on the ground behind the spout's posts
+## (2026-12-01 user: the bag in front drew the eye and hid Dugi).
+const BAG_AT := Vector3(-1.05, 0.0, -1.35)
+const BAG_SCALE := 0.55
 ## The soap: its dish at the basin's right end (world), the bar on it.
 const DISH_AT := Vector3(0.95, 0.55, 0.15)
 const SOAP_BAR := Color("ffb3d6")
@@ -80,14 +84,14 @@ const FOAM_COLOR := Color("fbfdff")
 const BUBBLES := 5
 const BUBBLE_RISE := 0.7
 ## The rub arrow (under the paws, in front), its half length.
-const ARROW_AT := Vector3(0.0, 0.6, -0.05)
+const ARROW_AT := Vector3(0.0, 0.5, 0.05)
 const ARROW_HALF := 0.33
 const ARROW := Color("2a3bb0")
 ## Stage 3: the magnifier window (world; its size is MeltCookProps' lens).
 const LENS_AT := Vector3(1.4, 1.5, 0.3)
 const LENS_R := 0.62
 ## The soap box's crate (its foot's middle, behind the basin's right end, and size).
-const CRATE_AT := Vector3(1.5, 0.0, -1.0)
+const CRATE_AT := Vector3(1.2, 0.0, -1.2)
 const CRATE := Vector3(0.95, 0.7, 0.85)
 
 var cat: CatActor
@@ -130,6 +134,7 @@ func build(lab: Node3D) -> void:
 	lab.add_child(cat_stand)
 	bag = BreadCat.bag_prop()
 	bag.position = BAG_AT
+	bag.scale = Vector3.ONE * BAG_SCALE
 	lab.add_child(bag)
 	for i in 2:
 		var d := Node3D.new()
@@ -148,8 +153,8 @@ func build(lab: Node3D) -> void:
 		var ball := ArtKit.instance(foam_mesh)
 		ball.name = "Foam%d" % i
 		var a := TAU * i / FOAM
-		ball.position = Vector3(cos(a) * 0.16, 0.06 * sin(a * 2.0) + 0.025 * (i % 3), sin(a) * 0.08 + 0.04)
-		ball.scale = Vector3.ONE * (0.045 + 0.015 * (i % 3))
+		ball.position = Vector3(cos(a) * 0.21, 0.08 * sin(a * 2.0) + 0.03 * (i % 3), sin(a) * 0.1 + 0.05)
+		ball.scale = Vector3.ONE * (0.055 + 0.02 * (i % 3))
 		ball.visible = false
 		lather.add_child(ball)
 		foam.append(ball)
