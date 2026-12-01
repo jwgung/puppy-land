@@ -9,7 +9,7 @@
 ## build() makes 6 draw nodes under the actor's rig: Static (Bag + Baguette + Body merged into one
 ## mesh: they never move against each other), Head (nod / tilt at the neck), ArmR / ArmL (turned at
 ## the shoulder; HandL / HandR = the paw centre, the grip point), Tail and Tail2 (sway); with the
-## actor's blob shadow the cat draws 7. Their
+## actor's blob shadow the cat draws 7 (out of the bag, see below, Feet makes one more: 7 and 8). Their
 ## material is the storybook look on the atlas (ArtKit.toon_material: two-step cel shading under the
 ## island sun and a brown outline pass, Task 4g2), no engine lights.
 ##

@@ -24,7 +24,9 @@
 ##                           leaning with the effort
 ##   grab(root, yaw, pts)    both paws on two points from where the actor stands (on a stand the lab
 ##                           draws): it leans forward or back until its shoulders reach them (the arms
-##                           stretch the rest); `effort` squashes the bread bag a little (pressing)
+##                           stretch the rest); `effort` squashes the bread bag a little (pressing);
+##                           with `upright_paws` each arm is also rolled about its axis so the paw's
+##                           top stays up (no sideways wrist bend; off by default, the soap lab sets it)
 ##   pull(grip, dir, ...)    both paws on a grip (a rope end, a ball) reached along `dir`: the actor
 ##                           stands where its paws reach it, on its floor or hanging from it when the
 ##                           grip is high (it jumps up to it), leaning back with the effort

@@ -138,7 +138,6 @@ var hand_x := 0.0
 var shown_left := 1.0
 var shown_hand := -1.0
 var shown_foam := 0.0
-var shown_germs := 1.0
 var _rubbing := false
 var _soap := false
 var _t := 0.0
@@ -285,7 +284,6 @@ func _draw_lens(germs: float) -> void:
 	if g == _lens_key:
 		return
 	_lens_key = g
-	shown_germs = g
 	lens_inside.mesh = CleanWaterProps._germs_mesh(g)
 
 
