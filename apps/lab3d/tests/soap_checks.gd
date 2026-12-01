@@ -630,7 +630,19 @@ func check_paws() -> void:
 			problems.append("dirt %.0f: %s corners at 1 / 0.3 / 0" % [kind, str(counts)])
 	if SoapProps.smears_mesh(SoapModel.GERMS, 1.0).get_aabb().size.length() > 0.01:
 		problems.append("the germs drawn on the paw")
-	expect.call(problems.is_empty(), "soap paw: one big cat paw (a third of the basin, no arm) over the water at both ends of the rub, its palm, main pad and beans facing the camera, laid out as a paw print, the pads in front of the fur; flat smears on its front that get fewer as the dirt goes, none for the germs; the bread cat in its bag watches clear of the basin and the paw",
+	# The smears are a few big long soft blotches and two or three tiny specks (not dots all over: a
+	# cookie); soil a middle brown, not black.
+	if SoapProps.BLOTCHES.size() < 3 or SoapProps.BLOTCHES.size() > 4 or SoapProps.SPECKS.size() > 3:
+		problems.append("%d blotches, %d specks" % [SoapProps.BLOTCHES.size(), SoapProps.SPECKS.size()])
+	for blotch: Array in SoapProps.BLOTCHES:
+		if float(blotch[1]) < 0.06 or float(blotch[2]) > 0.7:
+			problems.append("a blotch not big and long: %s" % str(blotch))
+	for speck: Array in SoapProps.SPECKS:
+		if float(speck[1]) > 0.025:
+			problems.append("a speck not tiny: %s" % str(speck))
+	if SoapProps.SOIL.get_luminance() < 0.25 or SoapProps.SOIL.get_luminance() > 0.55:
+		problems.append("soil luminance %.2f" % SoapProps.SOIL.get_luminance())
+	expect.call(problems.is_empty(), "soap paw: one big cat paw (a third of the basin, no arm) over the water at both ends of the rub, its palm, main pad and beans facing the camera, laid out as a paw print, the pads in front of the fur; a few big soft blotches (middle brown soil, a few tiny specks) flat on its front that get fewer as the dirt goes, none for the germs; the bread cat in its bag watches clear of the basin and the paw",
 		"; ".join(problems))
 	lab.queue_free()
 	await tree.process_frame

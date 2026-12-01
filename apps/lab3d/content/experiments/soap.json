@@ -102,8 +102,8 @@
   },
   "cast": {
     "dugi": { "at": [-2.4, -1.4], "explain_on": ["clean", "oil_gone", "germ_free"], "delay_s": 0.6 },
-    "puppy": { "at": [3.6, -2.2] },
-    "yaongi": { "at": [4.3, -1.8] }
+    "puppy": { "at": [3.75, -2.5] },
+    "yaongi": { "at": [1.95, -3.6] }
   },
   "observations": [{ "id": "hands" }, { "id": "germs" }, { "id": "rub" }],
   "graph": {

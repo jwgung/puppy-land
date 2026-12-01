@@ -5,22 +5,22 @@
 ##   stream into it;
 ## - over the water one big cat front paw, palm to the camera (2026-12-01 user: every pair of paws put
 ##   together in 3D looked wrong, "구려"; a paw print's shape, as on Puppy's flag, reads at once): made
-##   here of simple round shapes (paw_mesh): a chubby palm, four round toes along an arc above it, a
-##   round ankle under it, a brown outline hull round the fur (StarArt's), a big pink rounded-triangle
-##   pad on the palm and a pink bean on each toe. It leans back PAW_TILT so its palm faces the camera,
+##   here of simple round shapes (fur_mesh, pads_mesh): a chubby orange palm with a cream middle, four
+##   round toes along an arc above it, a round ankle under it, a brown outline hull round the fur
+##   (StarArt's), a big pink rounded-triangle pad on the palm and a pink bean on each toe. It leans back PAW_TILT so its palm faces the camera,
 ##   floating over the water (no arm). The paw IS the hands knob: the finger drags it left and right and
 ##   it goes exactly where the finger is (RUB_HALF either way), rolling up to PAW_ROLL the way it goes,
 ##   as if rubbing. A blue double arrow in front of it shows the way until the first rub;
-## - on its palm and toes what the stage put there: thin uneven flat smears lying on the fur and the pads
-##   (SMEAR_LIFT over them: no lumps), dark brown soil (stage 1) or pale shiny yellow butter (stage 2),
-##   nothing to see (stage 3: the germs are too small); they get fewer, smaller and paler as the dirt
-##   comes off;
+## - on its palm what the stage put there: a few big soft blotches lying on the fur and the pads
+##   (SMEAR_LIFT over them: no lumps; their rims fade into the fur), middle brown soil with two or three
+##   tiny specks (stage 1) or pale shiny yellow butter (stage 2), nothing to see (stage 3: the germs
+##   are too small); they get fewer, smaller and paler as the dirt comes off;
 ## - the soap on a wooden dish at the basin's right end (bubbles on it when 비누 is picked), white lather
 ##   round the paw while washing with soap (more the longer it is rubbed), small bubbles rising round it
 ##   while rubbing;
 ## - stage 3: the magnifier window (the germs: small faceless green rods and lilac balls,
 ##   CleanWaterProps', paler as they go);
-## - the bread cat in its bag in front of the basin's left end, watching the paw (CatActor, as in every
+## - the bread cat in its bag, small (CAT_SCALE), in front of the basin's right end, watching the paw (CatActor, as in every
 ##   lab); a crate behind the basin's right end for the soap box (SoapGame).
 ## Visual only: no body, nothing the model or the mission reads.
 class_name SoapProps
@@ -67,22 +67,30 @@ const BEAN_FROM := Vector3(0.0, -0.01, 0.09)
 const BEAN_R := Vector3(0.05, 0.055, 0.025)
 ## The fur hull's growth (m) for the brown outline (StarArt.outline_material: ArtPalette.OUTLINE).
 const OUTLINE_W := 0.012
-## Colours: the palm and toes the bread cat's light fur, the ankle its fur (art_src/characters/
-## bread_cat.py's palette), the pads its pink.
-const FUR := Color("ffd77a")
-const FUR_DARK := Color("ffbf4d")
+## - a cream patch in the palm's middle, under the main pad: 0.4 wide, 0.34 tall, standing 0.005 out
+##   of the palm's front (the pads stand out of it).
+const PALM_CREAM := [Vector3(0.0, -0.04, 0.06), Vector3(0.2, 0.17, 0.085)]
+## Colours (2026-12-01 user: a pale yellow paw looked like a cookie): the palm and toes the bread cat's
+## orange fur, the ankle a shade darker, the palm's middle cream (art_src/characters/bread_cat.py's
+## palette: fur ffbf4d, stripe f08a1e, cream fff3dc), the pads its pink.
+const FUR := Color("f4a63a")
+const FUR_DARK := Color("e08a2a")
+const CREAM := Color("ffe2b0")
 const PAD := Color("ff8fa8")
-## The smears: soil (a dark brown patch and a darker blot in it), butter (a pale yellow patch and a
-## shine); paler towards the fur as the dirt goes.
-const SOIL := Color("5e3a1e")
-const SOIL_DARK := Color("3a2210")
+## The smears (2026-12-01 user: round dark dots read as a chocolate-chip cookie): a few big blotches,
+## long and soft, each fading at its edge into what is under it, and two or three tiny specks; soil a
+## middle brown (not black: it shows on the orange fur and the pink pads), butter a pale yellow with a
+## paler shine; paler towards the fur as the dirt goes.
+const SOIL := Color("7a5530")
+const SOIL_EDGE_SHARE := 0.45
 const BUTTER := Color("ffe680")
 const BUTTER_SHINE := Color("fffbe0")
-## The smears' places on the palm side (local x, y): on the main pad, round it on the palm's fur, on two
-## toes; their radius at full dirt (m) and how far they lie over the paw (m).
-const SPOTS := [Vector2(0.0, -0.06), Vector2(-0.2, 0.05), Vector2(0.2, -0.07), Vector2(0.1, 0.28),
-	Vector2(-0.26, 0.17), Vector2(0.17, 0.12), Vector2(-0.13, -0.19), Vector2(-0.03, 0.12)]
-const SPOT_R := 0.05
+## The blotches ([x, y] of their middle on the palm side, local; their long radius at full dirt (m), how
+## long they are (their short radius / long), their turn (rad)): over the main pad's lower edge, on the
+## palm's fur either side, on the palm's lower fur; the specks ([x, y, radius]).
+const BLOTCHES := [[Vector2(0.1, -0.13), 0.1, 0.55, 0.5], [Vector2(-0.17, 0.03), 0.09, 0.5, 1.9],
+	[Vector2(0.18, 0.08), 0.075, 0.55, 1.2], [Vector2(-0.08, -0.21), 0.07, 0.6, 0.2]]
+const SPECKS := [[Vector2(0.03, 0.13), 0.018], [Vector2(-0.24, -0.1), 0.015], [Vector2(0.25, -0.05), 0.016]]
 const SMEAR_LIFT := 0.003
 ## The spout (its pipe's tip, world: above and beside the paw's way), the stream from it.
 const SPOUT_TIP := Vector3(-0.86, 1.2, -0.3)
@@ -105,8 +113,10 @@ const ARROW := Color("2a3bb0")
 ## Stage 3: the magnifier window (world; its size is MeltCookProps' lens).
 const LENS_AT := Vector3(1.5, 1.0, 0.45)
 const LENS_R := 0.62
-## The bread cat in its bag (its foot, world): in front of the basin's left end, watching.
-const CAT_AT := Vector3(-1.65, 0.0, 0.4)
+## The bread cat in its bag (its foot, world) and its size here (2026-12-01 user: full size in front it
+## was too big and hid Dugi): small, in front of the basin's right end, watching.
+const CAT_AT := Vector3(1.1, 0.0, 0.9)
+const CAT_SCALE := 0.5
 ## The soap box's crate (its foot's middle, behind the basin's right end, and size).
 const CRATE_AT := Vector3(0.95, 0.0, -1.05)
 const CRATE := Vector3(0.95, 0.7, 0.85)
@@ -201,6 +211,7 @@ func build(lab: Node3D) -> void:
 	cat = CatActor.new(BreadCat.new())
 	cat.name = "Cat"
 	lab.add_child(cat)
+	cat.scale = Vector3.ONE * CAT_SCALE
 	cat.look_target = paw
 	cat.stand(CAT_AT)
 	cat.advance(0.0)
@@ -305,9 +316,9 @@ static func toe_shapes() -> Array:
 	return out
 
 
-## The fur's shapes ([middle, radii], local): the palm, the ankle, the four toes.
+## The fur's shapes ([middle, radii], local): the palm, its cream middle, the ankle, the four toes.
 static func fur_shapes() -> Array:
-	return [PALM, ANKLE] + toe_shapes()
+	return [PALM, PALM_CREAM, ANKLE] + toe_shapes()
 
 
 ## The pads' shapes ([middle, radii], local): the main pad's three lobes, a bean on each toe.
@@ -318,8 +329,8 @@ static func pad_shapes() -> Array:
 	return out
 
 
-## The fur (local), smooth: the palm, the ankle and the toes; `grow` > 0: the outline hull instead (every
-## radius `grow` bigger).
+## The fur (local), smooth: the palm (its middle cream), the ankle and the toes; `grow` > 0: the outline
+## hull instead (every radius `grow` bigger; the cream patch is inside the palm's).
 static func fur_mesh(grow: float) -> Mesh:
 	var b := ArtKit.builder()
 	b.flat = false
@@ -327,6 +338,8 @@ static func fur_mesh(grow: float) -> Mesh:
 	b.ao_height = 0.6
 	var g := Vector3.ONE * grow
 	_ellipsoid(b, PALM, g, 10, 18, FUR)
+	if grow <= 0.0:
+		_ellipsoid(b, PALM_CREAM, g, 8, 16, CREAM)
 	_ellipsoid(b, ANKLE, g, 7, 14, FUR_DARK)
 	for t: Array in toe_shapes():
 		_ellipsoid(b, t, g, 7, 14, FUR)
@@ -370,26 +383,56 @@ static func front(x: float, y: float) -> Array:
 	return hit if hit != null else [Vector3(x, y, 0.0), Vector3.BACK]
 
 
-## A thin uneven flat patch lying on the paw's front round (x, y) (local): `points` corners at radii
-## `radius` times 0.7..1.0 (uneven), `squash` its height, turned `turn`, each corner on the front and
-## `lift` in front of it (a skin following the fur and pads: no lump).
-static func _patch(b: ArtMeshBuilder, at: Vector2, radius: float, turn: float, squash: float, points: int, seed_k: int, color: Color, lift := SMEAR_LIFT) -> void:
+## The colour of the paw's front over (x, y) (local): the pads' pink, the palm's cream, the ankle's
+## darker orange or the fur's orange, whichever is in front there.
+static func colour_at(x: float, y: float) -> Color:
+	var best := -INF
+	var colour := FUR
+	var shapes: Array = [[PALM, FUR], [PALM_CREAM, CREAM], [ANKLE, FUR_DARK]]
+	for t: Array in toe_shapes():
+		shapes.append([t, FUR])
+	for p: Array in pad_shapes():
+		shapes.append([p, PAD])
+	for entry: Array in shapes:
+		var hit: Variant = front_of([entry[0]], x, y)
+		if hit != null and ((hit as Array)[0] as Vector3).z > best:
+			best = ((hit as Array)[0] as Vector3).z
+			colour = entry[1]
+	return colour
+
+
+## A thin soft blotch lying on the paw's front round `at` (local): an oval of long radius `radius`, its
+## short radius `long_k` of it, turned `turn`, its edge gently wavy (no points); its inner part (to
+## SOIL_EDGE_SHARE of the way out) `color`, its rim fading into what is under it (the fur's or pad's
+## colour); every corner on the front, `lift` in front of it (a skin following the paw: no lump).
+static func _blotch(b: ArtMeshBuilder, at: Vector2, radius: float, long_k: float, turn: float, seed_k: int, color: Color, lift := SMEAR_LIFT) -> void:
+	var points := 16
 	var centre: Array = front(at.x, at.y)
-	var ring: Array[Vector3] = []
+	var inner: Array[Vector3] = []
+	var outer: Array[Vector3] = []
+	var rim: Array[Color] = []
 	for k in points:
 		var a := TAU * k / points
-		var r := radius * (0.7 + 0.3 * fposmod(sin((seed_k + 1) * 12.9898 + k * 78.233) * 43758.5453, 1.0))
-		var off := Vector2(cos(a), sin(a) * squash).rotated(turn) * r
-		var on: Array = front(at.x + off.x, at.y + off.y)
-		ring.append((on[0] as Vector3) + Vector3(0.0, 0.0, lift))
+		var wave := 1.0 + 0.12 * sin(2.0 * a + seed_k * 1.7) + 0.07 * sin(3.0 * a + seed_k * 2.9)
+		var dir := Vector2(cos(a), sin(a) * long_k).rotated(turn) * radius * wave
+		for ring: int in 2:
+			var off := at + dir * (SOIL_EDGE_SHARE if ring == 0 else 1.0)
+			var on: Vector3 = front(off.x, off.y)[0]
+			(inner if ring == 0 else outer).append(on + Vector3(0.0, 0.0, lift))
+		rim.append(colour_at(at.x + dir.x, at.y + dir.y))
 	var c: Vector3 = (centre[0] as Vector3) + Vector3(0.0, 0.0, lift)
+	var n: Vector3 = centre[1]
 	for k in points:
-		b.add_triangle([c, ring[k], ring[(k + 1) % points]], [color, color, color], centre[1])
+		var k2 := (k + 1) % points
+		b.add_triangle([c, inner[k], inner[k2]], [color, color, color], n)
+		b.add_triangle([inner[k], outer[k], outer[k2]], [color, rim[k], rim[k2]], n)
+		b.add_triangle([inner[k], outer[k2], inner[k2]], [color, rim[k2], color], n)
 
 
-## The smears (local) at share `share` (1 all .. 0 gone) of `kind`: soil, a dark brown patch with a darker
-## blot in it, or butter, a pale yellow patch with a shine; the fewer, smaller and paler (towards the fur)
-## the less is left; nothing for the germs (too small to see) or a clean paw.
+## The smears (local) at share `share` (1 all .. 0 gone) of `kind`: soil, a few soft middle-brown
+## blotches and tiny specks, or butter, soft pale yellow blotches with a paler shine in each; the fewer,
+## smaller and paler (towards the fur) the less is left; nothing for the germs (too small to see) or a
+## clean paw.
 static func smears_mesh(kind: float, share: float) -> Mesh:
 	var b := ArtKit.builder()
 	b.flat = false
@@ -398,20 +441,25 @@ static func smears_mesh(kind: float, share: float) -> Mesh:
 		ArtKit.flat_disc(b, Vector3(0.0, 0.0, -0.05), 0.0005, FUR, 3)
 		return b.commit()
 	var fade := 0.6 * (1.0 - share)
-	var n := SPOTS.size()
+	var size := 0.5 + 0.5 * sqrt(share)
+	var n := BLOTCHES.size()
 	for i in n:
-		# Spot i stays while more than its share of the dirt is left (the last ones go last).
+		# Blotch i stays while more than its share of the dirt is left (the first ones go last).
 		if share <= float(i) / n * 0.9:
 			continue
-		var at: Vector2 = SPOTS[i]
-		var r := SPOT_R * (0.5 + 0.5 * sqrt(share)) * (0.85 + 0.1 * (i % 3))
-		var turn := i * 2.39996
+		var blotch: Array = BLOTCHES[i]
+		var r: float = blotch[1] * size
 		if kind == SoapModel.BUTTER:
-			_patch(b, at, r * 1.2, turn, 0.7, 12, i, BUTTER.lerp(FUR, fade))
-			_patch(b, at + Vector2(-0.3, 0.3) * r, r * 0.4, turn, 0.4, 8, i + 20, BUTTER_SHINE, SMEAR_LIFT * 2.0)
+			_blotch(b, blotch[0], r * 1.1, blotch[2], blotch[3], i, BUTTER.lerp(FUR, fade))
+			_blotch(b, (blotch[0] as Vector2) + Vector2(-0.25, 0.2) * r, r * 0.4, 0.35, blotch[3], i + 10, BUTTER_SHINE, SMEAR_LIFT * 2.0)
 			continue
-		_patch(b, at, r, turn, 0.75, 12, i, SOIL.lerp(FUR, fade))
-		_patch(b, at + Vector2(0.2, -0.1) * r, r * 0.5, turn + 1.3, 0.6, 9, i + 40, SOIL_DARK.lerp(FUR, fade), SMEAR_LIFT * 2.0)
+		_blotch(b, blotch[0], r, blotch[2], blotch[3], i, SOIL.lerp(FUR, fade))
+	if kind == SoapModel.SOIL:
+		for k in SPECKS.size():
+			if share <= 0.5 + 0.15 * k:
+				continue
+			var speck: Array = SPECKS[k]
+			_blotch(b, speck[0], speck[1] * size, 0.8, k * 1.3, k + 30, SOIL.lerp(FUR, fade))
 	return b.commit()
 
 
