@@ -63,9 +63,11 @@ const SMELL_SWAY_RATE := 1.2
 ## the bulb: CAT_STAND); the drop's fall (s) and the bulb's squeeze (s to squeeze or spring back, share).
 const DROPPER_X := -0.35
 const DROPPER_UP := 0.04
-const TUBE := Vector2(0.075, 0.45)
+const TUBE := Vector2(0.11, 0.45)
 const BULB := 0.15
-const GLASS_TUBE := Color("e9f4fa")
+const GLASS_TUBE := Color("bfe0ee")
+const TUBE_RIM := Color("2c6a8c")
+const RIM_H := 0.03
 const BULB_RED := Color("e0483f")
 const BULB_TOP := Color("ff6a5a")
 const FALL_S := 0.35
@@ -320,12 +322,15 @@ func _dropper(lab: Node3D, node_name: String) -> Node3D:
 	var tube_top := -BULB * 0.6
 	b.add_cylinder(Transform3D(Basis(), Vector3(0.0, tube_top - TUBE.y, 0.0)), TUBE.x * 0.45, TUBE.x, TUBE.y, 10, GLASS_TUBE, true, Color.WHITE)
 	b.add_cylinder(Transform3D(Basis(), Vector3(0.0, tube_top - TUBE.y * 0.55, 0.0)), TUBE.x * 0.6, TUBE.x * 0.8, TUBE.y * 0.4, 10, INK_DEEP.lightened(0.15))
+	# dark rims at the tube's neck and tip, so the clear glass still reads against the backdrop
+	b.add_cylinder(Transform3D(Basis(), Vector3(0.0, tube_top - RIM_H, 0.0)), TUBE.x * 1.06, TUBE.x * 1.06, RIM_H, 10, TUBE_RIM)
+	b.add_cylinder(Transform3D(Basis(), Vector3(0.0, tube_top - TUBE.y, 0.0)), TUBE.x * 0.5, TUBE.x * 0.5, RIM_H, 10, TUBE_RIM)
 	node.add_child(ArtKit.instance(b.commit()))
 	var bulb := ArtKit.builder()
 	bulb.ao_min = 0.9
 	bulb.ao_height = BULB
 	bulb.add_sphere(Transform3D(Basis.from_scale(Vector3(1.0, 1.25, 1.0)), Vector3.ZERO), BULB, 5, 12, BULB_RED)
-	bulb.add_cylinder(Transform3D(Basis(), Vector3(0.0, -BULB * 1.1, 0.0)), TUBE.x * 1.25, TUBE.x * 1.25, BULB * 0.4, 10, BULB_TOP)
+	bulb.add_cylinder(Transform3D(Basis(), Vector3(0.0, -BULB * 1.1, 0.0)), TUBE.x * 1.4, TUBE.x * 1.4, BULB * 0.4, 10, BULB_TOP)
 	node.add_child(ArtKit.instance(bulb.commit()))
 	return node
 
