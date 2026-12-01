@@ -13,12 +13,12 @@
 ## material is the storybook look on the atlas (ArtKit.toon_material: two-step cel shading under the
 ## island sun and a brown outline pass, Task 4g2), no engine lights.
 ##
-## Out of the bag (BreadCat.new(false, arm_scale); 2026-12-01 user: the soap lab's cat stands whole at
-## the washing place): Static is the Body alone (no bag, no baguette), every part dropped so the body's
+## Out of the bag (BreadCat.new(false, size); 2026-12-01 user: the soap lab's cat stands whole at the
+## washing place): Static is the Body alone (no bag, no baguette), every part dropped so the body's
 ## bottom sits on two round cream feet (Feet: one mesh, on the atlas's cream paw) on the floor, and the
-## arms are `arm_scale` times as big (longer, bigger paws: the hands are what that lab is about). The
-## look's points (shoulders, hand, reach, neck, footprint) follow. The bag is then a prop on its own
-## (bag_prop). The default look (in the bag) is unchanged.
+## whole cat is `size` times as big, every part alike (its proportions kept: 2026-12-01 user "배율이
+## 이상한데" when only the arms were bigger). The look's points (shoulders, hand, reach, neck, footprint)
+## follow. The bag is then a prop on its own (bag_prop). The default look (in the bag) is unchanged.
 class_name BreadCat
 extends CatLook
 
@@ -34,16 +34,17 @@ const FOOT_AT := Vector3(0.1, 0.045, 0.07)
 const FOOT_R := Vector3(0.085, 0.05, 0.11)
 const CREAM_UV := Vector2(0.875, 0.55)
 
-## In the bag (the default) or standing out of it; the arms' size (out of the bag).
+## In the bag (the default) or standing out of it; the whole cat's size (out of the bag).
 var bagged := true
-var arm_scale := 1.0
-## Out of the bag: how far every part is moved down (m: the body's bottom from its height in the bag).
+var size := 1.0
+## Out of the bag: how far every part is moved down (m, at size 1: the body's bottom from its height in
+## the bag).
 var drop := 0.0
 
 
-func _init(in_bag := true, arms := 1.0) -> void:
+func _init(in_bag := true, scale := 1.0) -> void:
 	bagged = in_bag
-	arm_scale = 1.0 if in_bag else arms
+	size = 1.0 if in_bag else scale
 	var model: Node3D = SCENE.instantiate()
 	var cat := model.get_node("BreadCat") as Node3D
 	var body := cat.get_node("Body") as MeshInstance3D
@@ -53,18 +54,18 @@ func _init(in_bag := true, arms := 1.0) -> void:
 	for i in 2:
 		var arm := body.get_node("ArmR" if i == 0 else "ArmL") as Node3D
 		var hand := arm.get_node("HandR" if i == 0 else "HandL") as Node3D
-		shoulders[i] = body.position + arm.position - down
-		hand_rest[i] = arm.basis * hand.position * arm_scale
+		shoulders[i] = (body.position + arm.position - down) * size
+		hand_rest[i] = arm.basis * hand.position * size
 	hand_reach = hand_rest[1].length()
-	reach = hand_reach + PAW_FRONT * arm_scale
-	paw_radius = PAW_HALF * arm_scale
-	neck = body.position + (body.get_node("Head") as Node3D).position - down
+	reach = hand_reach + PAW_FRONT * size
+	paw_radius = PAW_HALF * size
+	neck = (body.position + (body.get_node("Head") as Node3D).position - down) * size
 	var box := (cat.get_node("Bag") as MeshInstance3D).mesh.get_aabb()
 	if not bagged:
 		box = body.mesh.get_aabb()
 		box.position += body.position - down
-	footprint = Vector2(box.size.x, box.size.z)
-	rim = box.end.y
+	footprint = Vector2(box.size.x, box.size.z) * size
+	rim = box.end.y * size
 	# The ball where an overhand throw lets go (2026-10-23 user feedback: not below the arm): out to
 	# the side beside the head (0.7 m wide), above the shoulder and a little forward. The launch point
 	# is this hand: the cat is placed from it.
@@ -79,7 +80,7 @@ func build(rig: Node3D) -> Dictionary:
 	var body := cat.get_node("Body") as MeshInstance3D
 	var material := ArtKit.toon_material((body.mesh.surface_get_material(0) as BaseMaterial3D).albedo_texture)
 	# Bag, baguette and body: one mesh (one draw call).
-	var down := Transform3D(Basis(), Vector3(0.0, -drop, 0.0))
+	var down := Transform3D(Basis.from_scale(Vector3.ONE * size), Vector3(0.0, -drop * size, 0.0))
 	var st := SurfaceTool.new()
 	var parts_in: Array = [cat.get_node("Bag"), cat.get_node("Baguette"), body] if bagged else [body]
 	for part: MeshInstance3D in parts_in:
@@ -94,8 +95,6 @@ func build(rig: Node3D) -> Dictionary:
 	for node_name in ["Head", "ArmR", "ArmL", "Tail"]:
 		var node := body.get_node(node_name) as Node3D
 		var rig_xf := down * body.transform * node.transform
-		if node_name.begins_with("Arm"):
-			rig_xf.basis = rig_xf.basis.scaled_local(Vector3.ONE * arm_scale)
 		body.remove_child(node)
 		for n in [node] + node.find_children("*", "", true, false):
 			n.owner = null   # it leaves the model scene
@@ -116,6 +115,7 @@ func build(rig: Node3D) -> Dictionary:
 		var feet := MeshInstance3D.new()
 		feet.name = "Feet"
 		feet.mesh = feet_mesh()
+		feet.scale = Vector3.ONE * size
 		rig.add_child(feet)
 	model.free()
 	for mi in rig.find_children("*", "MeshInstance3D", true, false):

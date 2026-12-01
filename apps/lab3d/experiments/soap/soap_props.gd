@@ -4,9 +4,9 @@
 ## - in the middle a low stone wash basin with water in it, a wooden spout on the left pouring a thin
 ##   stream into it;
 ## - the bread cat (the app's actor in every lab: 2026-12-01 user "할거면 빵고양이지"), out of its bag and
-##   whole (BreadCat.new(false, ARM_SCALE): its body on two feet, its arms and paws 1.8 times as big, a
-##   paw about a third of the body's height; 2026-12-01 user: the cat in the bag was too small, then its
-##   paws still too small to read the rub), stands on a stack of bread crates behind the
+##   whole (BreadCat.new(false, CAT_SIZE): its body on two feet, the whole cat CAT_SIZE times as big,
+##   every part alike; 2026-12-01 user: the cat in the bag was too small, then arms alone made bigger
+##   broke its proportions, "배율이 이상한데"), stands on a stack of bread crates behind the
 ##   basin (CatCrates, as the kitchen labs' cat), its whole body above the basin's rim, facing the front,
 ##   and rubs its two front paws together in front of its chest over the water (CatActor.grab: the
 ##   right arm to the right paw's point, the left arm to the left one's, never crossed; 2026-12-01 user:
@@ -42,22 +42,22 @@ const WOOD_LIGHT := Color("b07a48")
 ## The hands knob's line: its middle (between the paws' fronts at rest, in front of the cat's chest over
 ## the basin's back water) and how far either way the finger takes it (m: as far as the paws reach, so
 ## the paws stay under the finger).
-const UPPER_AT := Vector3(0.0, 0.73, -0.2)
+const UPPER_AT := Vector3(0.0, 0.72, -0.32)
 const RUB_HALF := 0.25
-## The bread cat: its arms' size out of the bag, where it stands (its feet on its crates behind the
-## basin: the crates clear of the basin's back wall, its body above the rim, so it leans over the wall
-## without touching it), how far each paw's front is to its side of the knob (m: a paw's half width and
+## The bread cat: its size out of the bag (all of it alike), where it stands (its feet on its crates
+## behind the basin: the crates clear of the basin's back wall, its body above the rim, so it leans over
+## the wall without touching it), how far each paw's front is to its side of the knob (m: a paw's half width and
 ## a little, so the paws touch pad to pad with a gap a finger wide between them on the screen), how far
 ## the left paw rises and the right one sinks at the knob's ends (m), how much the cat turns with them
 ## (rad per m) and leans at most (deg).
-const ARM_SCALE := 1.8
-const CAT_AT := Vector3(0.0, 0.45, -0.77)
-const PAW_GAP := 0.1
-const PAW_SLIDE := 0.06
+const CAT_SIZE := 1.4
+const CAT_AT := Vector3(0.0, 0.3, -0.84)
+const PAW_GAP := 0.078
+const PAW_SLIDE := 0.047
 const CAT_TURN := 1.5
 const CAT_LEAN_MAX := 25.0
 ## The spout (its pipe's tip, world: beside the cat's head, so the cat is not hidden), the stream from it.
-const SPOUT_TIP := Vector3(-0.5, 1.2, -0.22)
+const SPOUT_TIP := Vector3(-0.62, 1.2, -0.22)
 const SPOUT_FROM := Vector3(-1.45, 1.2, -0.22)
 const STREAM_R := 0.035
 ## The bag prop (its bottom's middle, world; its size): small, on the ground behind the spout's posts
@@ -114,7 +114,7 @@ func build(lab: Node3D) -> void:
 	var still := ArtKit.instance(_still_mesh())
 	still.name = "WashPlace"
 	lab.add_child(still)
-	cat = CatActor.new(BreadCat.new(false, ARM_SCALE))
+	cat = CatActor.new(BreadCat.new(false, CAT_SIZE))
 	cat.name = "Cat"
 	lab.add_child(cat)
 	cat_stand = CatCrates.new(cat.look.footprint)
@@ -131,8 +131,8 @@ func build(lab: Node3D) -> void:
 		var ball := ArtKit.instance(foam_mesh)
 		ball.name = "Foam%d" % i
 		var a := TAU * i / FOAM
-		ball.position = Vector3(cos(a) * 0.21, 0.08 * sin(a * 2.0) + 0.03 * (i % 3), sin(a) * 0.1 + 0.05)
-		ball.scale = Vector3.ONE * (0.055 + 0.02 * (i % 3))
+		ball.position = Vector3(cos(a) * 0.18, 0.07 * sin(a * 2.0) + 0.025 * (i % 3), sin(a) * 0.09 + 0.05)
+		ball.scale = Vector3.ONE * (0.045 + 0.017 * (i % 3))
 		ball.visible = false
 		lather.add_child(ball)
 		foam.append(ball)
