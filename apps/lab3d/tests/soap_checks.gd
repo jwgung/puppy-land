@@ -580,7 +580,8 @@ func check_cat_paws() -> void:
 			problems.append("knob %.2f: the paws crossed or touching (centres %s, gap %.3f m)" % [x, str(centres), gap])
 		for i in 2:
 			var p := props.cat.hand_point(i)
-			if p.y < SoapProps.BASIN.y + 0.05 or absf(p.z) > half.z or absf(p.x) > half.x:
+			var rel := p - SoapProps.BASIN_AT
+			if p.y < SoapProps.BASIN.y + 0.05 or absf(rel.z) > half.z or absf(rel.x) > half.x:
 				problems.append("knob %.1f paw %d not over the basin (%s)" % [x, i, str(p)])
 			if props.cat.stretch(i) > 1.4 or props.cat.stretch(i) < 0.6:
 				problems.append("knob %.1f paw %d: the arm stretched %.2f" % [x, i, props.cat.stretch(i)])

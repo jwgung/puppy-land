@@ -30,10 +30,13 @@ class_name SoapProps
 extends RefCounted
 
 const WORLD_CENTER := Vector3(0.4, 0.0, -0.6)
-## The basin (its foot's middle), its outer size, its water's height.
-const BASIN_AT := Vector3(0.0, 0.0, 0.0)
-const BASIN := Vector3(2.6, 0.55, 0.86)
-const BASIN_WATER_Y := 0.45
+## The basin (its foot's middle), its outer size and its walls' thickness, its water's height: low and
+## shallow (2026-12-01: the basin took the lower half of the view; low, it leaves room to bring the
+## camera close to the cat).
+const BASIN_AT := Vector3(0.0, 0.0, -0.08)
+const BASIN := Vector3(2.2, 0.32, 0.5)
+const BASIN_WALL := 0.1
+const BASIN_WATER_Y := 0.25
 const STONE := Color("9aa3b0")
 const STONE_TOP := Color("b5bdc8")
 const WATER := Color("8fd0f2")
@@ -42,7 +45,7 @@ const WOOD_LIGHT := Color("b07a48")
 ## The hands knob's line: its middle (between the paws' fronts at rest, in front of the cat's chest over
 ## the basin's back water) and how far either way the finger takes it (m: as far as the paws reach, so
 ## the paws stay under the finger).
-const UPPER_AT := Vector3(0.0, 0.72, -0.32)
+const UPPER_AT := Vector3(0.0, 0.5, -0.28)
 const RUB_HALF := 0.25
 ## The bread cat: its size out of the bag (all of it alike), where it stands (its feet on its crates
 ## behind the basin: the crates clear of the basin's back wall, its body above the rim, so it leans over
@@ -51,21 +54,21 @@ const RUB_HALF := 0.25
 ## the left paw rises and the right one sinks at the knob's ends (m), how much the cat turns with them
 ## (rad per m) and leans at most (deg).
 const CAT_SIZE := 1.4
-const CAT_AT := Vector3(0.0, 0.3, -0.84)
+const CAT_AT := Vector3(0.0, 0.1, -0.73)
 const PAW_GAP := 0.078
 const PAW_SLIDE := 0.047
 const CAT_TURN := 1.5
 const CAT_LEAN_MAX := 25.0
 ## The spout (its pipe's tip, world: beside the cat's head, so the cat is not hidden), the stream from it.
-const SPOUT_TIP := Vector3(-0.62, 1.2, -0.22)
-const SPOUT_FROM := Vector3(-1.45, 1.2, -0.22)
+const SPOUT_TIP := Vector3(-0.62, 0.95, -0.12)
+const SPOUT_FROM := Vector3(-1.35, 0.95, -0.12)
 const STREAM_R := 0.035
 ## The bag prop (its bottom's middle, world; its size): small, on the ground behind the spout's posts
 ## (2026-12-01 user: the bag in front drew the eye and hid Dugi).
 const BAG_AT := Vector3(-1.05, 0.0, -1.35)
 const BAG_SCALE := 0.55
 ## The soap: its dish at the basin's right end (world), the bar on it.
-const DISH_AT := Vector3(0.95, 0.55, 0.15)
+const DISH_AT := Vector3(0.8, 0.32, 0.08)
 const SOAP_BAR := Color("ffb3d6")
 const SOAP_EDGE := Color("e07aac")
 ## The lather: white balls round the paws, how many at most.
@@ -75,14 +78,14 @@ const FOAM_COLOR := Color("fbfdff")
 const BUBBLES := 5
 const BUBBLE_RISE := 0.7
 ## The rub arrow (under the paws, in front), its half length.
-const ARROW_AT := Vector3(0.0, 0.5, 0.05)
+const ARROW_AT := Vector3(0.0, 0.33, 0.05)
 const ARROW_HALF := 0.33
 const ARROW := Color("2a3bb0")
 ## Stage 3: the magnifier window (world; its size is MeltCookProps' lens).
-const LENS_AT := Vector3(1.4, 1.5, 0.3)
+const LENS_AT := Vector3(1.15, 1.1, 0.3)
 const LENS_R := 0.62
 ## The soap box's crate (its foot's middle, behind the basin's right end, and size).
-const CRATE_AT := Vector3(1.2, 0.0, -1.2)
+const CRATE_AT := Vector3(0.95, 0.0, -1.0)
 const CRATE := Vector3(0.95, 0.7, 0.85)
 
 var cat: CatActor
@@ -247,12 +250,12 @@ static func _still_mesh() -> Mesh:
 	b.ao_height = BASIN.y
 	var mid := BASIN_AT + Vector3(0.0, BASIN.y * 0.5, 0.0)
 	# The basin: a floor and four walls of stone (the water shows between them).
-	b.add_rounded_box(Transform3D(Basis(), BASIN_AT + Vector3(0.0, 0.2, 0.0)), Vector3(BASIN.x, 0.4, BASIN.z), 0.04, 1, STONE, STONE_TOP)
+	b.add_rounded_box(Transform3D(Basis(), BASIN_AT + Vector3(0.0, (BASIN_WATER_Y - 0.05) * 0.5, 0.0)), Vector3(BASIN.x, BASIN_WATER_Y - 0.05, BASIN.z), 0.04, 1, STONE, STONE_TOP)
 	for side: float in [-1.0, 1.0]:
-		b.add_rounded_box(Transform3D(Basis(), mid + Vector3(side * (BASIN.x - 0.14) * 0.5, 0.0, 0.0)), Vector3(0.14, BASIN.y, BASIN.z), 0.03, 1, STONE, STONE_TOP)
-		b.add_rounded_box(Transform3D(Basis(), mid + Vector3(0.0, 0.0, side * (BASIN.z - 0.14) * 0.5)), Vector3(BASIN.x, BASIN.y, 0.14), 0.03, 1, STONE, STONE_TOP)
+		b.add_rounded_box(Transform3D(Basis(), mid + Vector3(side * (BASIN.x - BASIN_WALL) * 0.5, 0.0, 0.0)), Vector3(BASIN_WALL, BASIN.y, BASIN.z), 0.03, 1, STONE, STONE_TOP)
+		b.add_rounded_box(Transform3D(Basis(), mid + Vector3(0.0, 0.0, side * (BASIN.z - BASIN_WALL) * 0.5)), Vector3(BASIN.x, BASIN.y, BASIN_WALL), 0.03, 1, STONE, STONE_TOP)
 	b.ao_min = 1.0
-	b.add_rounded_box(Transform3D(Basis(), Vector3(0.0, BASIN_WATER_Y, 0.0)), Vector3(BASIN.x - 0.26, 0.02, BASIN.z - 0.26), 0.0, 1, WATER, WATER.lightened(0.15))
+	b.add_rounded_box(Transform3D(Basis(), BASIN_AT + Vector3(0.0, BASIN_WATER_Y, 0.0)), Vector3(BASIN.x - BASIN_WALL * 2.0 + 0.02, 0.02, BASIN.z - BASIN_WALL * 2.0 + 0.02), 0.0, 1, WATER, WATER.lightened(0.15))
 	# The spout: a wooden pipe on two posts behind it, the stream down into the basin.
 	var along := SPOUT_TIP - SPOUT_FROM
 	# (A cylinder grows along its +y; turned a quarter about +z it grows along -x: from the tip back.)
