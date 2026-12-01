@@ -5,10 +5,11 @@
 ##   stream into it;
 ## - over the water one big cat front paw, palm to the camera (2026-12-01 user: every pair of paws put
 ##   together in 3D looked wrong, "구려"; a paw print's shape, as on Puppy's flag, reads at once): made
-##   here of simple round shapes (fur_mesh, pads_mesh): a chubby orange palm with a cream middle, four
-##   round toes along an arc above it, a round ankle under it, a brown outline hull round the fur
-##   (StarArt's), a big pink rounded-triangle pad on the palm and a pink bean on each toe. It leans back PAW_TILT so its palm faces the camera,
-##   floating over the water (no arm). The paw IS the hands knob: the finger drags it left and right and
+##   here of simple round shapes (fur_mesh, pads_mesh): a chubby orange palm, four round toes along an
+##   arc above it, a small round ankle under it, a brown outline hull round the fur (StarArt's), a big
+##   pink rounded-triangle pad low on the palm (narrow at the top, three bumps along its wide bottom)
+##   and a pink bean on each toe. It leans back PAW_TILT so its palm faces the camera, floating over
+##   the water (no arm). The paw IS the hands knob: the finger drags it left and right and
 ##   it goes exactly where the finger is (RUB_HALF either way), rolling up to PAW_ROLL the way it goes,
 ##   as if rubbing. A blue double arrow in front of it shows the way until the first rub;
 ## - on its palm what the stage put there: a few big soft blotches lying on the fur and the pads
@@ -48,34 +49,36 @@ const PAW_TILT := deg_to_rad(30.0)
 const PAW_ROLL := deg_to_rad(8.0)
 ## The paw's shapes (local: m, x right, y up along the toes, z out of the palm; each an ellipsoid
 ## [middle, radii]). Its width is about a third of the basin's (toe to toe 0.72 m).
-## - the palm: a chubby flattened ball, 0.6 wide, 0.52 tall, 0.28 thick;
-const PALM := [Vector3(0.0, 0.0, 0.0), Vector3(0.3, 0.26, 0.14)]
-## - the ankle: a round end under the palm (no arm), 0.34 wide;
-const ANKLE := [Vector3(0.0, -0.24, -0.03), Vector3(0.17, 0.12, 0.11)]
+## - the palm: a chubby flattened ball, 0.6 wide, 0.42 tall (2026-12-01: 0.52 read as a bear's paw),
+##   0.28 thick;
+const PALM := [Vector3(0.0, 0.0, 0.0), Vector3(0.3, 0.21, 0.14)]
+## - the ankle: a small round end under the palm (no arm), 0.26 wide, 0.18 tall;
+const ANKLE := [Vector3(0.0, -0.2, -0.03), Vector3(0.13, 0.09, 0.09)]
 ## - the four toes: round, 0.2 wide, 0.22 tall, along an arc of radius TOE_ARC about TOE_FROM at these
 ##   angles from straight up (deg; the outer two lower: x +-0.26 y 0.17, the inner two x +-0.10 y 0.28);
 const TOE_FROM := Vector3(0.0, -0.02, 0.02)
 const TOE_ARC := 0.32
 const TOE_ANGLES := [-54.0, -18.0, 18.0, 54.0]
 const TOE_R := Vector3(0.1, 0.11, 0.1)
-## - the main pad: a rounded triangle, wide at the bottom: a top lobe (0.24 wide) and two bottom lobes
-##   (0.19 wide each, 0.17 apart), flat (0.06-0.07 thick), standing 0.02 out of the palm's front;
-const PAD_TOP := [Vector3(0.0, -0.03, 0.125), Vector3(0.12, 0.09, 0.035)]
-const PAD_LOBES := [[Vector3(-0.085, -0.1, 0.115), Vector3(0.095, 0.075, 0.03)], [Vector3(0.085, -0.1, 0.115), Vector3(0.095, 0.075, 0.03)]]
+## - the main pad, low in the palm's middle: one rounded triangle, narrow at the top and wide at the
+##   bottom, as a cat's (2026-12-01: three lobes wide at the top read upside down, a nose and mouth): a
+##   flat oval (0.33 wide, 0.29 tall, 0.08 thick, its top at y 0.11) with three round bumps along its
+##   lower edge (left, middle, right: 0.19 wide, 0.16 tall each), each bump's middle inside the oval so
+##   the pink is all one piece (no seam); 0.2 wide at y 0.08, 0.41 at y -0.14, its bottom at y -0.2; each
+##   middle set so its front stands 0.015 out of the palm's (the oval's then covers the bumps' middles);
+const PAD_MAIN := [Vector3(0.0, -0.035, 0.113), Vector3(0.165, 0.145, 0.04)]
+const PAD_BUMPS := [[Vector3(-0.125, -0.1, 0.088), Vector3(0.095, 0.08, 0.035)], [Vector3(0.0, -0.12, 0.095), Vector3(0.095, 0.08, 0.035)],
+	[Vector3(0.125, -0.1, 0.088), Vector3(0.095, 0.08, 0.035)]]
 ## - a bean on each toe's front: 0.1 wide, 0.11 tall, 0.05 thick, its middle this far from the toe's.
 const BEAN_FROM := Vector3(0.0, -0.01, 0.09)
 const BEAN_R := Vector3(0.05, 0.055, 0.025)
 ## The fur hull's growth (m) for the brown outline (StarArt.outline_material: ArtPalette.OUTLINE).
 const OUTLINE_W := 0.012
-## - a cream patch in the palm's middle, under the main pad: 0.4 wide, 0.34 tall, standing 0.005 out
-##   of the palm's front (the pads stand out of it).
-const PALM_CREAM := [Vector3(0.0, -0.04, 0.06), Vector3(0.2, 0.17, 0.085)]
 ## Colours (2026-12-01 user: a pale yellow paw looked like a cookie): the palm and toes the bread cat's
-## orange fur, the ankle a shade darker, the palm's middle cream (art_src/characters/bread_cat.py's
-## palette: fur ffbf4d, stripe f08a1e, cream fff3dc), the pads its pink.
+## orange fur, the ankle a shade darker (art_src/characters/bread_cat.py's palette: fur ffbf4d, stripe
+## f08a1e), the pads its pink. No cream patch (2026-12-01: it showed between the pad's lobes).
 const FUR := Color("f4a63a")
 const FUR_DARK := Color("e08a2a")
-const CREAM := Color("ffe2b0")
 const PAD := Color("ff8fa8")
 ## The smears (2026-12-01 user: round dark dots read as a chocolate-chip cookie): a few big blotches,
 ## long and soft, each fading at its edge into what is under it, and two or three tiny specks; soil a
@@ -87,9 +90,9 @@ const BUTTER := Color("ffe680")
 const BUTTER_SHINE := Color("fffbe0")
 ## The blotches ([x, y] of their middle on the palm side, local; their long radius at full dirt (m), how
 ## long they are (their short radius / long), their turn (rad)): over the main pad's lower edge, on the
-## palm's fur either side, on the palm's lower fur; the specks ([x, y, radius]).
+## palm's fur either side, on the palm's lower left fur; the specks ([x, y, radius]).
 const BLOTCHES := [[Vector2(0.1, -0.13), 0.1, 0.55, 0.5], [Vector2(-0.17, 0.03), 0.09, 0.5, 1.9],
-	[Vector2(0.18, 0.08), 0.075, 0.55, 1.2], [Vector2(-0.08, -0.21), 0.07, 0.6, 0.2]]
+	[Vector2(0.18, 0.08), 0.075, 0.55, 1.2], [Vector2(-0.2, -0.08), 0.07, 0.6, 0.2]]
 const SPECKS := [[Vector2(0.03, 0.13), 0.018], [Vector2(-0.24, -0.1), 0.015], [Vector2(0.25, -0.05), 0.016]]
 const SMEAR_LIFT := 0.003
 ## The spout (its pipe's tip, world: above and beside the paw's way), the stream from it.
@@ -316,21 +319,26 @@ static func toe_shapes() -> Array:
 	return out
 
 
-## The fur's shapes ([middle, radii], local): the palm, its cream middle, the ankle, the four toes.
+## The fur's shapes ([middle, radii], local): the palm, the ankle, the four toes.
 static func fur_shapes() -> Array:
-	return [PALM, PALM_CREAM, ANKLE] + toe_shapes()
+	return [PALM, ANKLE] + toe_shapes()
 
 
-## The pads' shapes ([middle, radii], local): the main pad's three lobes, a bean on each toe.
+## The main pad's shapes ([middle, radii], local): its oval and its three bumps.
+static func main_pad_shapes() -> Array:
+	return [PAD_MAIN] + PAD_BUMPS
+
+
+## The pads' shapes ([middle, radii], local): the main pad, a bean on each toe.
 static func pad_shapes() -> Array:
-	var out := [PAD_TOP] + PAD_LOBES
+	var out := main_pad_shapes()
 	for t: Array in toe_shapes():
 		out.append([(t[0] as Vector3) + BEAN_FROM, BEAN_R])
 	return out
 
 
-## The fur (local), smooth: the palm (its middle cream), the ankle and the toes; `grow` > 0: the outline
-## hull instead (every radius `grow` bigger; the cream patch is inside the palm's).
+## The fur (local), smooth: the palm, the ankle and the toes; `grow` > 0: the outline hull instead (every
+## radius `grow` bigger).
 static func fur_mesh(grow: float) -> Mesh:
 	var b := ArtKit.builder()
 	b.flat = false
@@ -338,15 +346,14 @@ static func fur_mesh(grow: float) -> Mesh:
 	b.ao_height = 0.6
 	var g := Vector3.ONE * grow
 	_ellipsoid(b, PALM, g, 10, 18, FUR)
-	if grow <= 0.0:
-		_ellipsoid(b, PALM_CREAM, g, 8, 16, CREAM)
 	_ellipsoid(b, ANKLE, g, 7, 14, FUR_DARK)
 	for t: Array in toe_shapes():
 		_ellipsoid(b, t, g, 7, 14, FUR)
 	return b.commit()
 
 
-## The pink pads (local): the main pad's lobes and the four beans, each standing out of the fur's front.
+## The pink pads (local): the main pad (its oval and bumps) and the four beans, each standing out of the
+## fur's front.
 static func pads_mesh() -> Mesh:
 	var b := ArtKit.builder()
 	b.flat = false
@@ -383,12 +390,12 @@ static func front(x: float, y: float) -> Array:
 	return hit if hit != null else [Vector3(x, y, 0.0), Vector3.BACK]
 
 
-## The colour of the paw's front over (x, y) (local): the pads' pink, the palm's cream, the ankle's
-## darker orange or the fur's orange, whichever is in front there.
+## The colour of the paw's front over (x, y) (local): the pads' pink, the ankle's darker orange or the
+## fur's orange, whichever is in front there.
 static func colour_at(x: float, y: float) -> Color:
 	var best := -INF
 	var colour := FUR
-	var shapes: Array = [[PALM, FUR], [PALM_CREAM, CREAM], [ANKLE, FUR_DARK]]
+	var shapes: Array = [[PALM, FUR], [ANKLE, FUR_DARK]]
 	for t: Array in toe_shapes():
 		shapes.append([t, FUR])
 	for p: Array in pad_shapes():

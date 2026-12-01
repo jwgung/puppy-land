@@ -40,6 +40,9 @@ const STEP := 1.0 / 60.0
 ## A rub in the tests: how fast the hand goes (m/s) and how far either way (m).
 const RUB_SPEED := 0.5
 const RUB_AMP := 0.15
+## The main pad's area before 2026-12-01 (m^2: its three lobes, 0.12 x 0.09 at (0, -0.03) and 0.095 x
+## 0.075 at (+-0.085, -0.1)): the new one-piece pad is at least 1.5 times it.
+const OLD_PAD_AREA := 0.0617
 
 var tree: SceneTree
 var expect: Callable
@@ -555,9 +558,11 @@ static func _paws_off(props: SoapProps, x: float) -> float:
 ## The paw: one big cat front paw (no arm), toe to toe about a third of the basin's width, over the
 ## water inside the basin's walls at both ends of the rub. Its palm faces the front camera (the palm's
 ## normal, local +z, within 20 deg of the way to the camera's eye; the main pad's and every bean's
-## normal too), its parts where a paw print has them: four toes above the palm along an arc, outer ones
-## lower, the main pad on the palm low and wide, a bean on each toe; every pad stands out of the fur in
-## front (its front farther out than the fur's there). The smears lie flat on the paw's front (every
+## front within 25 deg, the main pad's bumps within 40), its parts where a paw print has them: four toes above the palm along an arc, outer ones
+## lower, the main pad low in the palm's middle, a bean on each toe; every pad stands out of the fur in
+## front (its front farther out than the fur's there). The main pad is one piece, a cat's: narrow at the
+## top and wide at the bottom, its bumps' middles inside its oval and touching each other (no seam), at
+## least 1.5 times the old three-lobe pad's area (OLD_PAD_AREA); no cream under it to show through. The smears lie flat on the paw's front (every
 ## corner SMEAR_LIFT .. twice it over the fur or pads, no lumps), get fewer and smaller as the dirt
 ## goes, none for the germs. The bread cat watches in its bag (the default look, standing free), clear
 ## of the basin and the paw.
@@ -589,10 +594,13 @@ func check_paws() -> void:
 		var palm := props.paw.global_basis * Vector3.BACK
 		if palm.dot(to_eye) < cos(deg_to_rad(20.0)):
 			problems.append("knob %.2f: the palm faces %s, the camera is %s" % [x, str(palm), str(to_eye)])
+		# The pads' fronts (what is in front at each pad's middle): the main pad's oval and the beans
+		# within 25 deg, its bumps (their middles near the oval's rounded edge) within 40.
 		for p: Array in SoapProps.pad_shapes():
 			var c: Vector3 = p[0]
 			var n: Vector3 = props.paw.global_basis * ((SoapProps.front(c.x, c.y)[1]) as Vector3)
-			if n.dot(to_eye) < cos(deg_to_rad(25.0)):
+			var most := 40.0 if p in SoapProps.PAD_BUMPS else 25.0
+			if n.dot(to_eye) < cos(deg_to_rad(most)):
 				problems.append("knob %.2f: a pad at %s faces away (%s)" % [x, str(c), str(n)])
 	lab.hand_x = 0.0
 	lab._redraw()
@@ -606,8 +614,44 @@ func check_paws() -> void:
 			problems.append("toe %d at %s" % [k, str(c)])
 	if (toes[0][0] as Vector3).y >= (toes[1][0] as Vector3).y or (toes[3][0] as Vector3).y >= (toes[2][0] as Vector3).y:
 		problems.append("the outer toes not lower")
-	if ((SoapProps.PAD_TOP[0]) as Vector3).y >= (palm_shape[0] as Vector3).y:
-		problems.append("the main pad not low on the palm")
+	var main: Array = SoapProps.PAD_MAIN
+	var mc: Vector3 = main[0]
+	var mr: Vector3 = main[1]
+	if mc.y >= (palm_shape[0] as Vector3).y or absf(mc.x) > 1e-6:
+		problems.append("the main pad not low in the palm's middle")
+	var bumps: Array = SoapProps.PAD_BUMPS
+	for k in bumps.size():
+		var bc: Vector3 = bumps[k][0]
+		var br: Vector3 = bumps[k][1]
+		if pow((bc.x - mc.x) / mr.x, 2.0) + pow((bc.y - mc.y) / mr.y, 2.0) >= 1.0 or bc.y >= mc.y:
+			problems.append("bump %d not on the oval's lower part" % k)
+		if k > 0 and (bc.x - (bumps[k - 1][0] as Vector3).x) >= br.x + (bumps[k - 1][1] as Vector3).x:
+			problems.append("bumps %d and %d apart" % [k - 1, k])
+	var shapes := SoapProps.main_pad_shapes()
+	var widths := []
+	for y: float in [mc.y + mr.y * 0.75, mc.y - mr.y * 0.7]:
+		var xs := []
+		for i in 801:
+			var x := -0.4 + i * 0.001
+			for sh: Array in shapes:
+				if pow((x - (sh[0] as Vector3).x) / (sh[1] as Vector3).x, 2.0) + pow((y - (sh[0] as Vector3).y) / (sh[1] as Vector3).y, 2.0) < 1.0:
+					xs.append(x)
+					break
+		widths.append(xs.max() - xs.min() if not xs.is_empty() else 0.0)
+	if widths[0] >= widths[1] * 0.6:
+		problems.append("the main pad not narrow at the top (%s)" % str(widths))
+	var area := 0.0
+	for i in 400:
+		for j in 400:
+			var q := Vector2(-0.4 + i * 0.002, -0.4 + j * 0.002)
+			for sh: Array in shapes:
+				if pow((q.x - (sh[0] as Vector3).x) / (sh[1] as Vector3).x, 2.0) + pow((q.y - (sh[0] as Vector3).y) / (sh[1] as Vector3).y, 2.0) < 1.0:
+					area += 0.002 * 0.002
+					break
+	if area < OLD_PAD_AREA * 1.5:
+		problems.append("the main pad's area %.4f (old %.4f)" % [area, OLD_PAD_AREA])
+	if SoapProps.fur_shapes().size() != 2 + 4:
+		problems.append("fur shapes %d (a cream patch?)" % SoapProps.fur_shapes().size())
 	for p: Array in SoapProps.pad_shapes():
 		var c: Vector3 = p[0]
 		var on_fur: Variant = SoapProps.front_of(SoapProps.fur_shapes(), c.x, c.y)
