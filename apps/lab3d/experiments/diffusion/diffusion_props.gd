@@ -58,11 +58,12 @@ const SMELL_HAZE_ALPHA := 0.45
 const SMELL_SWAY := 0.06
 const SMELL_SWAY_RATE := 1.2
 ## The dropper: how far its tip is off the glass's middle (towards the cat, still over the water) and
-## how high over the rim it hangs, its tube and bulb (short and low: the cat's paws reach the bulb);
-## the drop's fall (s) and the bulb's squeeze (s to squeeze or spring back, share).
+## how high over the rim it hangs, its tube and bulb (the tube is long enough to read as a dropper,
+## 2026-11-27 user "스포이트 길이를 좀 더 길게"; the cat's crates rise with it so its paws still reach
+## the bulb: CAT_STAND); the drop's fall (s) and the bulb's squeeze (s to squeeze or spring back, share).
 const DROPPER_X := -0.35
 const DROPPER_UP := 0.04
-const TUBE := Vector2(0.075, 0.3)
+const TUBE := Vector2(0.075, 0.45)
 const BULB := 0.15
 const GLASS_TUBE := Color("e9f4fa")
 const BULB_RED := Color("e0483f")
@@ -74,7 +75,7 @@ const SQUEEZE := 0.35
 ## how high its crates lift it over the table's top (its shoulders level with the bulb); how hard it
 ## presses (CatActor.grab's effort) and how far it may lean forward over the glass (deg).
 const CAT_FROM_CUP := 1.0
-const CAT_STAND := 1.08
+const CAT_STAND := 1.23
 const CAT_PRESS := 1.0
 const CAT_LEAN_MAX := 45.0
 
