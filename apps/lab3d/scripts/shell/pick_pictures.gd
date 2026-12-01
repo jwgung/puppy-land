@@ -28,7 +28,9 @@ const KINDS := ["earth", "moon", "jupiter", "box", "slide_steel", "slide_wood", 
 	"item_choc", "item_egg",
 	"dough_yeast", "dough_plain",
 	# #160 (깨끗한 물 만들기): what does a filter hold: nothing, sand, or sand and charcoal?
-	"filter_empty", "filter_sand", "filter_charcoal"]
+	"filter_empty", "filter_sand", "filter_charcoal",
+	# #161 (비누로 손 씻기): water only, or soap?
+	"wash_water", "wash_soap"]
 const OUTLINE := Color("8a6a46")   # PredictPictures.GROUND: the brown of the storybook lines
 const STEEL := ArtPalette.STEEL
 const COLD_WATER := Color("6fb7ea")   # the glasses of #156's water buttons (the mockup's)
@@ -153,6 +155,8 @@ static func draw(canvas: Control, kind: String, size := 0.5, count := 1) -> void
 			water_glass(canvas, r, kind == "water_hot")
 		"filter_empty", "filter_sand", "filter_charcoal":   # #160 (깨끗한 물 만들기): the filter column
 			CleanWaterPictures.column(canvas, r, ["filter_empty", "filter_sand", "filter_charcoal"].find(kind))
+		"wash_water", "wash_soap":   # #161 (비누로 손 씻기): water from a tap, or a soap bar with bubbles
+			SoapPictures.wash(canvas, r, kind == "wash_soap")
 		"item_choc", "item_egg":   # #158 (되돌릴 수 있을까?): a bar of chocolate or an egg
 			MeltCookPictures.item(canvas, r, kind == "item_egg")
 		"dough_yeast", "dough_plain":   # #159 (빵 반죽 부풀리기): a bowl of dough with yeast (puffy, bubbles) or without (flat)

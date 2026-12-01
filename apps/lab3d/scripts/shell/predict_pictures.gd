@@ -45,7 +45,9 @@ const KINDS := ["long_arc", "same_arc", "fall_together", "fall_heavy_first", "li
 	# #159 (빵 반죽 부풀리기): does dough rise better somewhere warm or somewhere cold? (the same bowl on both)
 	"dough_warm", "dough_cold",
 	# #160 (깨끗한 물 만들기): is sand-filtered water fine to drink, or must it be boiled?
-	"drink_ok", "drink_boil"]
+	"drink_ok", "drink_boil",
+	# #161 (비누로 손 씻기): does water alone wash butter off a hand, or is soap needed?
+	"oil_water", "oil_soap"]
 const STRONG := Color("e2683c")
 const PALE := Color("c9b892")
 const GROUND := Color("8a6a46")
@@ -126,6 +128,8 @@ static func draw(canvas: Control, kind: String) -> void:
 			_salt_glass(canvas, r, kind == "salt_stays")
 		"drink_ok", "drink_boil":
 			CleanWaterPictures.predict(canvas, r, kind == "drink_boil", STRONG, PALE)
+		"oil_water", "oil_soap":
+			SoapPictures.predict(canvas, r, kind == "oil_soap", STRONG, PALE)
 		"melt_sets", "melt_stays":
 			MeltCookPictures.predict(canvas, r, kind == "melt_sets", STRONG, PALE)
 		"dough_warm", "dough_cold":

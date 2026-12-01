@@ -246,6 +246,11 @@
 ##    catches the soil, charcoal the colour and smell, only boiling clears the germs), the judging (a tilt and
 ##    the touch stand-in judge the same), the bellows, the places, no number, what matters in view, the spot,
 ##    the opening and the piece.
+## 25g. 비누로 손 씻기 (tests/soap_checks.gd, #161 2026-12-01): Curie Island's sixth lab, its lines against
+##    docs/islands/curie-lines.md 6 (the soap-grain card on the question's reason), the model against the textbook
+##    (soil off with water, oil only with soap, the germs with soap in 20 s of rubbing), the one-finger rub judged
+##    in the lab (a slow drag or a still finger is none; clean is judged while still rubbed), the Manipulator's
+##    drag and hand guide, the places, no number, what matters in view, the spot, the opening and the piece.
 ## 24l. the hutton cast (tests/hutton_cast_checks.gd, #114 2026-11-10): in every Hutton lab on the
 ##    tablet and the phone, Puppy's result bubble clear of Dugi's open box and portrait, Puppy at most
 ##    half under them.
@@ -574,6 +579,11 @@ func _run() -> void:
 	_expect(clean_water != null and clean_water.can_instantiate(), "clean-water checks compile", "")
 	if clean_water != null and clean_water.can_instantiate():
 		await clean_water.new(self, _expect).run()
+	print("== 비누로 손 씻기 (#161): Curie Island's sixth lab, its lines, model, rub, judging, view and piece ==")
+	var soap: GDScript = load("res://tests/soap_checks.gd")
+	_expect(soap != null and soap.can_instantiate(), "soap checks compile", "")
+	if soap != null and soap.can_instantiate():
+		await soap.new(self, _expect).run()
 	print("== the hutton cast (#114): Puppy and his bubble clear of Dugi's box in every lab ==")
 	var hutton_cast: GDScript = load("res://tests/hutton_cast_checks.gd")
 	_expect(hutton_cast != null and hutton_cast.can_instantiate(), "hutton cast checks compile", "")
