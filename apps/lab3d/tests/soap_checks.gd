@@ -585,6 +585,14 @@ func check_cat_paws() -> void:
 				problems.append("knob %.1f paw %d not over the basin (%s)" % [x, i, str(p)])
 			if props.cat.stretch(i) > 1.4 or props.cat.stretch(i) < 0.6:
 				problems.append("knob %.1f paw %d: the arm stretched %.2f" % [x, i, props.cat.stretch(i)])
+			# The paw upright about its arm (CatActor.upright_paws): its top (the arm mesh's +y) in the
+			# upright plane through the arm's line, not tipped in (a wrist bent in).
+			var axis := props.cat.arm_dir(i)
+			var top := props.cat.arms[i].global_basis.orthonormalized() * Vector3.UP
+			var t := (top - axis * top.dot(axis)).normalized()
+			var u := (Vector3.UP - axis * axis.y).normalized()
+			if not props.cat.upright_paws or rad_to_deg(t.angle_to(u)) > 1.0:
+				problems.append("knob %.2f paw %d: its top tipped %.1f deg about the arm" % [x, i, rad_to_deg(t.angle_to(u))])
 		# The leaning bag's front (at the wall's top, both corners) stays behind the basin's back wall.
 		for side: float in [-1.0, 1.0]:
 			var corner := props.cat.rig_transform() * Vector3(side * props.cat.look.footprint.x * 0.5, maxf(SoapProps.BASIN.y - foot.y, 0.0), props.cat.look.footprint.y * 0.5)
@@ -631,7 +639,7 @@ func check_cat_paws() -> void:
 			problems.append("a speck not tiny: %s" % str(speck))
 	if SoapProps.SOIL.get_luminance() < 0.25 or SoapProps.SOIL.get_luminance() > 0.55:
 		problems.append("soil luminance %.2f" % SoapProps.SOIL.get_luminance())
-	expect.call(problems.is_empty(), "soap cat: the bread cat (the lab's one cat, no drawn hands) stands behind the basin right of the view's middle with its paws over it at both ends of the rub; each arm to its own side, the paws side by side with a gap, never crossed; flat soft smears on its paws (a blotch or two, a speck or two, middle brown) that get fewer as the dirt goes, none for the germs",
+	expect.call(problems.is_empty(), "soap cat: the bread cat (the lab's one cat, no drawn hands) stands behind the basin right of the view's middle with its paws over it at both ends of the rub; each arm to its own side, the paws side by side with a gap, never crossed, each upright about its arm (no wrist bent in); flat soft smears on its paws (a blotch or two, a speck or two, middle brown) that get fewer as the dirt goes, none for the germs",
 		"; ".join(problems))
 	lab.queue_free()
 	await tree.process_frame

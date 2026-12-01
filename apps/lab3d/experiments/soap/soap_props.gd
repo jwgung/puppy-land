@@ -48,20 +48,21 @@ const STONE_TOP := Color("b5bdc8")
 const WATER := Color("8fd0f2")
 const WOOD := Color("8a5a34")
 const WOOD_LIGHT := Color("b07a48")
-## The hands knob's line: its middle (between the paws' fronts at rest, in front of the cat's chest over
-## the basin's back water) and how far either way the finger takes it (m: as far as the paws reach, so
+## The hands knob's line: its middle (between the paws' fronts at rest, in front of and below the cat's
+## chest over the basin's back wall) and how far either way the finger takes it (m: as far as the paws reach, so
 ## the paws stay under the finger).
-const UPPER_AT := Vector3(AT_X, 0.5, -0.28)
+const UPPER_AT := Vector3(AT_X, 0.45, -0.3)
 const RUB_HALF := 0.25
-## The bread cat: its size out of the bag (all of it alike), where it stands (its feet on its crates
-## behind the basin: the crates clear of the basin's back wall, its body above the rim, so it leans over
-## the wall without touching it), how far each paw's front is to its side of the knob (m: a paw's half width and
-## a little, so the paws touch pad to pad with a gap a finger wide between them on the screen), how far
+## The bread cat: its size out of the bag (all of it alike), where it stands (its feet on its crates,
+## 0.3 m up, behind the basin: the crates clear of the basin's back wall, so its arms reach forward and
+## down over the wall; 2026-12-01: arms reaching level and in made a V, wrists bent in), how far each
+## paw's front is to its side of the knob (m: the arms then point mostly forward and down, the paws side
+## by side, a small gap between them, never crossing to an X), how far
 ## the left paw rises and the right one sinks at the knob's ends (m), how much the cat turns with them
 ## (rad per m) and leans at most (deg).
 const CAT_SIZE := 1.4
-const CAT_AT := Vector3(AT_X, 0.1, -0.73)
-const PAW_GAP := 0.078
+const CAT_AT := Vector3(AT_X, 0.3, -0.68)
+const PAW_GAP := 0.12
 const PAW_SLIDE := 0.047
 const CAT_TURN := 1.5
 const CAT_LEAN_MAX := 25.0
@@ -153,6 +154,7 @@ func build(lab: Node3D) -> void:
 	cat = CatActor.new(BreadCat.new(false, CAT_SIZE))
 	cat.name = "Cat"
 	lab.add_child(cat)
+	cat.upright_paws = true   # its paws' tops up about their arms, not tipped in (CatActor.upright_paws)
 	cat_stand = CatCrates.new(cat.look.footprint)
 	lab.add_child(cat_stand)
 	for i in 2:
