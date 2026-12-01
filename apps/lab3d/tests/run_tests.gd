@@ -246,6 +246,12 @@
 ##    catches the soil, charcoal the colour and smell, only boiling clears the germs), the judging (a tilt and
 ##    the touch stand-in judge the same), the bellows, the places, no number, what matters in view, the spot,
 ##    the opening and the piece.
+## 25g. 이 지키기 (tests/tooth_checks.gd, #163 2026-12-01): Curie Island's eighth lab, its lines against
+##    docs/islands/curie-lines.md 8 (stages 1-2's miss 밤이 지날 때까지), the model against the textbook (vinegar
+##    softens the eggshell in a day, the weaker sour drink in two, fluoride toothpaste holds it back to a
+##    tenth), the two condition rows locked while the time runs, the judging, the shell dragged into the cup,
+##    the night, the look, the finished round, no number, what matters in view, the ring, the spot, the
+##    pictures, the opening and the piece in the egg.
 ## 24l. the hutton cast (tests/hutton_cast_checks.gd, #114 2026-11-10): in every Hutton lab on the
 ##    tablet and the phone, Puppy's result bubble clear of Dugi's open box and portrait, Puppy at most
 ##    half under them.
@@ -574,6 +580,11 @@ func _run() -> void:
 	_expect(clean_water != null and clean_water.can_instantiate(), "clean-water checks compile", "")
 	if clean_water != null and clean_water.can_instantiate():
 		await clean_water.new(self, _expect).run()
+	print("== 이 지키기 (#163): Curie Island's eighth lab, its lines, model, judging, the shell into the cup, view and piece ==")
+	var tooth: GDScript = load("res://tests/tooth_checks.gd")
+	_expect(tooth != null and tooth.can_instantiate(), "tooth checks compile", "")
+	if tooth != null and tooth.can_instantiate():
+		await tooth.new(self, _expect).run()
 	print("== the hutton cast (#114): Puppy and his bubble clear of Dugi's box in every lab ==")
 	var hutton_cast: GDScript = load("res://tests/hutton_cast_checks.gd")
 	_expect(hutton_cast != null and hutton_cast.can_instantiate(), "hutton cast checks compile", "")

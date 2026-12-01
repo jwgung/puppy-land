@@ -80,6 +80,8 @@ static func add(b: ArtMeshBuilder, id: String, xf: Transform3D) -> float:
 			return _dough(b, xf)
 		"clean-water":
 			return _clean_water(b, xf)
+		"tooth":
+			return _tooth(b, xf)
 	_rod(b, xf, Vector3.ZERO, Vector3(0.0, 1.0, 0.0), 0.08, ArtPalette.BLUE)
 	_ball(b, xf, Vector3(0.0, 1.15, 0.0), 0.2, ArtPalette.WHITE)
 	return 1.35
@@ -743,6 +745,19 @@ static func _clean_water(b: ArtMeshBuilder, xf: Transform3D) -> float:
 	b.add_cylinder(xf * Transform3D(Basis(), Vector3(0.3, 0.28, 0.1)), 0.12, 0.12, 0.42, 10, Color("dceefa"), true, CleanWaterProps.SAND)
 	b.add_cylinder(xf * Transform3D(Basis(), Vector3(0.3, 0.36, 0.1)), 0.125, 0.125, 0.14, 10, CleanWaterProps.SAND, false)
 	b.add_cylinder(xf * Transform3D(Basis(Vector3.BACK, deg_to_rad(30.0)), Vector3(0.55, 0.85, 0.1)), 0.16, 0.13, 0.24, 10, CleanWaterProps.KETTLE, true, CleanWaterProps.KETTLE_DARK)
+	return 1.35
+
+
+## The curie island's 이 지키기 (#163, "치약 가게가 있는 곳"): a glass of amber vinegar with an eggshell
+## in it, a tube of toothpaste (a blue band, a blue cap) lying beside it, a little shop sign on a post.
+static func _tooth(b: ArtMeshBuilder, xf: Transform3D) -> float:
+	b.add_cylinder(xf * Transform3D(Basis(), Vector3(-0.2, 0.0, 0.0)), 0.2, 0.26, 0.5, 10, Color("dceefa"), true, Color("e6cf86"))
+	_ball(b, xf, Vector3(-0.2, 0.34, 0.0), 0.15, ToothProps.SHELL)
+	_rod(b, xf, Vector3(0.18, 0.09, 0.15), Vector3(0.72, 0.09, 0.15), 0.09, ToothProps.TUBE_BODY, 8)
+	_rod(b, xf, Vector3(0.5, 0.09, 0.15), Vector3(0.62, 0.09, 0.15), 0.097, ToothProps.TUBE_BAND, 8)
+	_rod(b, xf, Vector3(0.72, 0.09, 0.15), Vector3(0.82, 0.09, 0.15), 0.06, ToothProps.TUBE_CAP, 8)
+	_rod(b, xf, Vector3(-0.2, 0.5, -0.35), Vector3(-0.2, 1.05, -0.35), 0.035, ArtPalette.WOOD_GRAIN)
+	_box(b, xf, Vector3(-0.2, 1.0, -0.35), Vector3(0.5, 0.3, 0.06), ToothProps.TUBE_BODY, ToothProps.TUBE_BAND)
 	return 1.35
 
 

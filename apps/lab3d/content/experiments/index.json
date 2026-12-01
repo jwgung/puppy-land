@@ -35,7 +35,8 @@
       "dissolving.json",
       "melt-cook.json",
       "dough.json",
-      "clean-water.json"
+      "clean-water.json",
+      "tooth.json"
     ]
   }
 }
