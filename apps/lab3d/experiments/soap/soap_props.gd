@@ -48,23 +48,25 @@ const STONE_TOP := Color("b5bdc8")
 const WATER := Color("8fd0f2")
 const WOOD := Color("8a5a34")
 const WOOD_LIGHT := Color("b07a48")
-## The hands knob's line: its middle (between the paws' fronts at rest, in front of and below the cat's
-## chest over the basin's back wall) and how far either way the finger takes it (m: as far as the paws reach, so
-## the paws stay under the finger).
-const UPPER_AT := Vector3(AT_X, 0.45, -0.3)
+## The hands knob's line: its middle (between the paws' fronts at rest: a little below the cat's
+## shoulders, about the middle of its chest, half an arm out in front of its body, over the basin's
+## water: 2026-12-01 user, arms hanging down read as standing at attention) and how far either way the
+## finger takes it (m: the paws go as far, under the finger).
+const UPPER_AT := Vector3(AT_X, 0.5, -0.195)
 const RUB_HALF := 0.25
 ## The bread cat: its size out of the bag (all of it alike), where it stands (its feet on its crates,
-## 0.3 m up, behind the basin: the crates clear of the basin's back wall, so its arms reach forward and
-## down over the wall; 2026-12-01: arms reaching level and in made a V, wrists bent in), how far each
-## paw's front is to its side of the knob (m: the arms then point mostly forward and down, the paws side
-## by side, a small gap between them, never crossing to an X), how far
-## the left paw rises and the right one sinks at the knob's ends (m), how much the cat turns with them
-## (rad per m) and leans at most (deg).
+## 0.1 m up, right behind the basin's back wall: its bag clear of it, its arms reach forward over it to
+## the water), how far each paw's front is to its side of the knob (m: the paws side by side, a small gap
+## between them, never crossing to an X), how far the left paw rises and the right one sinks at the
+## knob's ends (m), how much the cat turns with them (rad per m: little, so its bag stays clear of the
+## basin's back wall), how far it steps along with them (share of the knob's way: its arms then stretch
+## little, 0.96 .. 1.04, at the rub's ends) and leans at most (deg).
 const CAT_SIZE := 1.4
-const CAT_AT := Vector3(AT_X, 0.3, -0.68)
-const PAW_GAP := 0.12
+const CAT_AT := Vector3(AT_X, 0.1, -0.66)
+const PAW_GAP := 0.085
 const PAW_SLIDE := 0.047
-const CAT_TURN := 1.5
+const CAT_TURN := 0.6
+const CAT_SWAY := 0.4
 const CAT_LEAN_MAX := 25.0
 ## The paw's round end's middle in the right arm mesh's model space (bread_cat.glb's ArmR: +z along the
 ## arm to the paw's tip, +y its top with the painted toe lines; the left arm is its mirror in x).
@@ -94,7 +96,7 @@ const SPOUT_FROM := Vector3(AT_X + 1.35, 0.95, -0.12)
 const STREAM_R := 0.035
 ## The bag prop (its bottom's middle, world; its size): small, on the ground in front at the left, below
 ## Dugi and Puppy far behind (2026-12-01 user: a big bag in front drew the eye and hid Dugi).
-const BAG_AT := Vector3(AT_X - 1.85, 0.0, 1.2)
+const BAG_AT := Vector3(AT_X - 1.75, 0.0, 0.55)
 const BAG_SCALE := 0.4
 ## The soap: its dish at the basin's left end (world), the bar on it.
 const DISH_AT := Vector3(AT_X - 0.8, 0.32, 0.08)
@@ -228,6 +230,12 @@ static func paw_points(x: float) -> Array[Vector3]:
 	return [at + Vector3(-PAW_GAP, -slide, 0.0), at + Vector3(PAW_GAP, slide, 0.0)] as Array[Vector3]
 
 
+## Where the cat stands (its feet, world) with the knob `x` m along its line: stepped CAT_SWAY of the
+## way along with its paws.
+static func cat_point(x: float) -> Vector3:
+	return CAT_AT + Vector3(clampf(x, -RUB_HALF, RUB_HALF) * CAT_SWAY, 0.0, 0.0)
+
+
 ## The cat's turn (rad about +y) with the knob `x` m along its line: a little towards the paws.
 static func cat_yaw(x: float) -> float:
 	return clampf(x, -RUB_HALF, RUB_HALF) * CAT_TURN
@@ -257,7 +265,7 @@ func show(m: SoapModel, x: float, show_arrow: bool) -> void:
 
 ## The cat on its crates behind the basin, its paws' fronts on paw_points(hand_x); the lather on them.
 func _pose_cat() -> void:
-	cat.grab(CAT_AT, cat_yaw(hand_x), paw_points(hand_x), 0.0, CAT_LEAN_MAX)
+	cat.grab(cat_point(hand_x), cat_yaw(hand_x), paw_points(hand_x), 0.0, CAT_LEAN_MAX)
 	cat.advance(0.0)
 	cat_stand.fit(cat, 0.0)
 	lather.position = upper_point(hand_x)

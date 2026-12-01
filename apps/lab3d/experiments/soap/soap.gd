@@ -253,7 +253,7 @@ func explain_point() -> Vector3:
 
 ## The camera follows the basin's middle.
 func follow_point() -> Vector3:
-	return Vector3(0.3, 0.8, 0.0)
+	return Vector3(0.3, 1.02, 0.0)
 
 
 ## The dirt left on the hand (%, 자세히: the units are only there) against the rubbing time, and where

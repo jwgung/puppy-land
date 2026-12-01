@@ -554,9 +554,10 @@ static func _paws_off(props: SoapProps, x: float) -> float:
 
 
 ## The paws are the bread cat's (the lab's one cat; no drawn hands): it stands behind the basin, its paws
-## over it, its arms not stretched far; the right arm goes to the right paw's point and the left arm to
-## the left one's (the arms never cross: 2026-12-01, crossed arms read as one lump), the paws side by
-## side with a gap between them (their centres more than two paw widths apart).
+## over the water in front of its chest, its arms stretched little (0.93 .. 1.07); the right arm goes to
+## the right paw's point and the left arm to the left one's (the arms never cross: 2026-12-01, crossed
+## arms read as one lump), the paws side by side with a gap between them (their centres more than two
+## paw widths apart).
 func check_cat_paws() -> void:
 	var lab := _lab()
 	tree.root.add_child(lab)
@@ -583,7 +584,7 @@ func check_cat_paws() -> void:
 			var rel := p - SoapProps.BASIN_AT
 			if p.y < SoapProps.BASIN.y + 0.05 or absf(rel.z) > half.z or absf(rel.x) > half.x:
 				problems.append("knob %.1f paw %d not over the basin (%s)" % [x, i, str(p)])
-			if props.cat.stretch(i) > 1.4 or props.cat.stretch(i) < 0.6:
+			if props.cat.stretch(i) > 1.07 or props.cat.stretch(i) < 0.93:
 				problems.append("knob %.1f paw %d: the arm stretched %.2f" % [x, i, props.cat.stretch(i)])
 			# The paw upright about its arm (CatActor.upright_paws): its top (the arm mesh's +y) in the
 			# upright plane through the arm's line, not tipped in (a wrist bent in).
