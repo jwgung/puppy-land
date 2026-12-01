@@ -28,7 +28,7 @@
 ##   The number judged is the number shown (2026-10-28): the value rounded as the key card rounds it
 ##   (shown(): one decimal at most), so a card reading "3.0초" never earns "3초 넘게" and "3.1초" does.
 ##   Without `observe` a stage is a state goal: reaching a `judge_on` status is the clear.
-## - a stage's `conditions` (optional): {control id: option id | number | {"min"?, "max"?}} — the
+## - a stage's `conditions` (optional): {control id: option id | [option ids] | number | {"min"?, "max"?}} — the
 ##   lab's current control values the run must have been made with ("가벼운 상자", "20 kg 짐",
 ##   "출발 반지름 2 m"). Read through Experiment.control_value; a number matches within 1e-6, a range
 ##   is inclusive.
@@ -308,6 +308,8 @@ static func conditions_met(conditions: Dictionary, lab: Experiment) -> bool:
 ## One condition `want` (an option id, a number, or an inclusive {"min", "max"} range) holds for the
 ## control value `have` (the same rule for the stamp and the picture buttons, ConditionPicks).
 static func condition_holds(want: Variant, have: Variant) -> bool:
+	if want is Array:   # any of several option ids ("식초나 레몬")
+		return want.any(func(one: Variant) -> bool: return condition_holds(one, have))
 	if want is String:
 		return str(have) == want
 	if not _number(have):
@@ -519,7 +521,8 @@ static func _validate_conditions(conditions: Variant, controls: Array, i: int) -
 		if control.is_empty():
 			problems.append("missions.stages[%d].conditions: %s is not a control" % [i, str(id)])
 		elif control.get("type") == "choice":
-			if not (want is String and control.get("options", []).any(func(o: Dictionary) -> bool: return o.get("id") == want)):
+			var wanted: Array = want if want is Array and not want.is_empty() else [want]   # one option id, or a list of them
+			if not wanted.all(func(one: Variant) -> bool: return one is String and control.get("options", []).any(func(o: Dictionary) -> bool: return o.get("id") == one)):
 				problems.append("missions.stages[%d].conditions.%s must be an option id" % [i, id])
 		else:
 			var lo := float(control.get("min", -INF))

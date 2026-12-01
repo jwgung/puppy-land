@@ -80,6 +80,8 @@ static func add(b: ArtMeshBuilder, id: String, xf: Transform3D) -> float:
 			return _dough(b, xf)
 		"clean-water":
 			return _clean_water(b, xf)
+		"cabbage":
+			return _cabbage(b, xf)
 	_rod(b, xf, Vector3.ZERO, Vector3(0.0, 1.0, 0.0), 0.08, ArtPalette.BLUE)
 	_ball(b, xf, Vector3(0.0, 1.15, 0.0), 0.2, ArtPalette.WHITE)
 	return 1.35
@@ -743,6 +745,19 @@ static func _clean_water(b: ArtMeshBuilder, xf: Transform3D) -> float:
 	b.add_cylinder(xf * Transform3D(Basis(), Vector3(0.3, 0.28, 0.1)), 0.12, 0.12, 0.42, 10, Color("dceefa"), true, CleanWaterProps.SAND)
 	b.add_cylinder(xf * Transform3D(Basis(), Vector3(0.3, 0.36, 0.1)), 0.125, 0.125, 0.14, 10, CleanWaterProps.SAND, false)
 	b.add_cylinder(xf * Transform3D(Basis(Vector3.BACK, deg_to_rad(30.0)), Vector3(0.55, 0.85, 0.1)), 0.16, 0.13, 0.24, 10, CleanWaterProps.KETTLE, true, CleanWaterProps.KETTLE_DARK)
+	return 1.35
+
+
+## The curie island's 신 것과 미끈한 것 (#162, "보라색 양배추 밭"): a cup of purple cabbage water with a dropper (its red
+## bulb up) over it, and a purple cabbage head beside it.
+static func _cabbage(b: ArtMeshBuilder, xf: Transform3D) -> float:
+	var water := Color("8a4fc9")
+	b.add_cylinder(xf * Transform3D(Basis(), Vector3(-0.3, 0.0, 0.0)), 0.22, 0.28, 0.5, 10, Color("dceefa"), true, water.lightened(0.25))
+	b.add_cylinder(xf * Transform3D(Basis(), Vector3(-0.3, 0.0, 0.0)), 0.2, 0.25, 0.4, 10, water, false)
+	_rod(b, xf, Vector3(-0.3, 0.55, 0.0), Vector3(-0.3, 0.95, 0.0), 0.04, Color("bfe0ee"))
+	_ball(b, xf, Vector3(-0.3, 1.05, 0.0), 0.11, Color("e0483f"))
+	_ball(b, xf, Vector3(0.38, 0.3, 0.1), 0.3, Color("7a3f9d"))
+	_ball(b, xf, Vector3(0.38, 0.44, 0.1), 0.2, Color("a56fe0"))
 	return 1.35
 
 
