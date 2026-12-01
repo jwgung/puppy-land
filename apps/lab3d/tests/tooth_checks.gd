@@ -50,6 +50,8 @@ func _init(scene_tree: SceneTree, expect_fn: Callable) -> void:
 
 
 func run() -> void:
+	var store := ProgressStore.path
+	ProgressStore.path = ProgressStore.TEST_PATH   # the checks delete the store: never the child's
 	var lang := Locale.lang
 	if lang != "ko":
 		Locale.set_language("ko")
@@ -58,6 +60,7 @@ func run() -> void:
 	check_missions_doc()
 	check_result_lines()
 	check_banmal()
+	check_note_ph()
 	check_model()
 	check_textbook()
 	check_lock()
@@ -77,6 +80,8 @@ func run() -> void:
 	await check_piece()
 	if Locale.lang != lang:
 		Locale.set_language(lang)
+	DirAccess.remove_absolute(ProgressStore.path)
+	ProgressStore.path = store
 
 
 func _definition() -> Dictionary:
@@ -301,6 +306,14 @@ func check_banmal() -> void:
 
 ## The same placing stepped the same way gives the same state; reset keeps the cup and the toothpaste
 ## and puts the shell back on the table with the clock at the first morning.
+func check_note_ph() -> void:
+	var raw: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://content/locale/ko/experiments/tooth.json"))
+	var learn := str(raw["note"]["learn"]) if raw is Dictionary and raw.has("note") else ""
+	var ok := learn.contains("pH %s쯤" % ToothModel.VINEGAR_PH) and learn.contains("pH 2.5~3.5쯤") \
+		and absf(ToothModel.DRINK_PH - 3.0) < 0.001 and learn.contains("pH %s쯤" % ToothModel.CRITICAL_PH)
+	expect.call(ok, "tooth note: the guardian's note quotes the pH constants (vinegar 2.4, drinks 2.5~3.5 around DRINK_PH 3.0, enamel 5.5)")
+
+
 func check_model() -> void:
 	var problems := []
 	var runs := []

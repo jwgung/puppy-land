@@ -34,7 +34,8 @@ const OUT := 0.0
 const IN := 1.0
 const VINEGAR := 0.0
 const DRINK := 1.0
-## The acids' pH (the guardian's note only) and the enamel's critical pH (it starts to dissolve below it).
+## pH values for the guardian's note (content/locale/ko/experiments/tooth.json note.learn): the vinegar's 2.4, the middle of
+## the drinks' 2.5~3.5, and the enamel's 5.5 (it starts to dissolve below it). tests/tooth_checks.gd keeps the note in step.
 const VINEGAR_PH := 2.4
 const DRINK_PH := 3.0
 const CRITICAL_PH := 5.5

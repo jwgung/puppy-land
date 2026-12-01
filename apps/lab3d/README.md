@@ -1260,8 +1260,8 @@ python3 -I apps/lab3d/tools/device_gesture.py orbit  # orbit | pinch | pinch-fix
 
 - **새 장소 파일**: `experiments/<이름>/`에 `<이름>.gd`(`EarthLab` 상속, `_build_world`에서 소품·손잡이·게임), `<이름>_model.gd`(`EarthModel` 상속: `define_input`, 조건은 `set_start`, `step`, `animating`, `status` 문자열), `<이름>_props.gd`, `<이름>_game.gd`(`LabGame`). 판정은 `status()` 문자열로만, 화면에는 말만(`observations()`가 `ui.json`의 `<이름>.*` 말을 돌려줌).
 - **목록과 말**: `content/experiments/index.json`의 `islands.curie`에 파일 한 줄, 데이터 JSON과 `content/locale/{ko,en}/experiments/<이름>.json`. 처음 줄은 `story.keeper`(야옹이가 말함), 섬지기와 퍼피 단서 사이 줄은 `story.before`, 단서 뒤 줄은 `story.more`. 대사 문서 표에 조건 칸이 없으면 시험의 행 비교에서 조건 칸을 빼고(`tests/diffusion_checks.gd` `check_doc_lines`) 조건은 미션 문서로 확인한다(`check_missions_doc`).
-- **부엌 장소**(소금·초콜릿·반죽): `KitchenSet.build(lab)`가 하늘·섬 구석·탁자·병 줄과 냄비를 한 번에 넣는다(벽은 없다). 탁자 위 자리는 `KitchenSet.table_point(x, z)`, 높이는 `KitchenSet.TABLE_TOP`. 샘물·등대 언덕 장소는 `ArtKit.add_world`부터 쓰고 필요한 소품만 같은 방식으로 만든다.
-- **유리컵**: `GlassCup.new(아래 반지름, 위 반지름, 높이, 물 높이)`. 비치는 물·컵(그리는 순서 고정 `render_priority`), `set_hot(true)`면 김, `show_spread(share, 색)`이면 물 위쪽 덩어리에서 구름이 가닥처럼 내려가며 자라고 다 퍼지면 물이 그 색(`sway_rate`로 일렁임 빠르기), `water_box()`는 물 안쪽, `drop_point()`는 떨어지는 자리. 소금 녹이기·비누 물·양배추 물에 그대로 쓴다.
+- **부엌 장소**(소금·초콜릿·반죽, 이 지키기(#163)도 씀): `KitchenSet.build(lab)`가 하늘·섬 구석·탁자·병 줄과 냄비를 한 번에 넣는다(벽은 없다). 탁자 위 자리는 `KitchenSet.table_point(x, z)`, 높이는 `KitchenSet.TABLE_TOP`. 샘물·등대 언덕 장소는 `ArtKit.add_world`부터 쓰고 필요한 소품만 같은 방식으로 만든다.
+- **유리컵**(이 지키기(#163)도 씀): `GlassCup.new(아래 반지름, 위 반지름, 높이, 물 높이)`. 비치는 물·컵(그리는 순서 고정 `render_priority`), `set_hot(true)`면 김, `show_spread(share, 색)`이면 물 위쪽 덩어리에서 구름이 가닥처럼 내려가며 자라고 다 퍼지면 물이 그 색(`sway_rate`로 일렁임 빠르기), `water_box()`는 물 안쪽, `drop_point()`는 떨어지는 자리. 소금 녹이기·비누 물·양배추 물에 그대로 쓴다.
 - **번짐 구름**: `SoftCloud.mesh()`(단위 공 안의 부드러운 덩어리)와 `SoftCloud.material(색, 진하기, 그리는 순서)`, 색·진하기는 `SoftCloud.set_look`. 여러 덩어리는 MultiMesh 하나로 그린다(컵 속 잉크, 빵 냄새). 덩어리 자리는 모델 값(퍼진 정도)으로 정하고, 시험은 "허용된 곳 안에 있음"만 본다(`check_clouds`).
 - **조건 그림 단추**: `kid.picks.<조건>`의 `picture`는 `PickPictures.KINDS`(물 컵은 `water_cold`·`water_hot`, `PickPictures.water_glass`를 다른 그림에서도 부를 수 있음). 예측 그림은 `PredictPictures.KINDS`, 설명 그림 카드는 `ExplainPictures.KINDS`에 하나씩 더한다.
 - **단계마다 바뀌는 탁자**: `set_game_stage`에서 단계 → 자리(`DiffusionLab.site_of`), 깬 단계는 `_site_due`로 다음 `처음으로`까지 둔다.
@@ -1277,14 +1277,14 @@ python3 -I apps/lab3d/tools/device_gesture.py orbit  # orbit | pinch | pinch-fix
 - **조각**: 바닷물 통 바닥(통 앞 등 셋, 도장마다 하나). 부으면 햇볕 판 물 아래로, 마지막 도장에 소금 속에서 솟아 빵고양이 앞으로.
 - 시험: `tests/dissolving_checks.gd`.
 
-#### 시간 빨리 감기 (공통 부품, #157에서 만듦, #159 반죽이 다시 씀)
+#### 시간 빨리 감기 (공통 부품, #157에서 만듦, #159 반죽과 #163 이 지키기가 다시 씀)
 
 결정 1(안 A): 아이가 할 일(붓기·그릇 놓기)을 마치면 시간이 저절로 흐르고 판정 상태에서 멈춘다. 팻말은 보기만 하는 물체다.
 
-- **`FastClock`**(`scripts/core/fast_clock.gd`, 순수 상태): 모델이 하나 갖고 `step(dt)`에서 `advance(dt)`(놀이 초)를 부른다. `start()` 흐름 시작(조건 단추 잠김 시작), `stop()` 그 자리에서 멈춤(다시 `start()`로 이어감), `until`(일) 그 시각에 저절로 멈춤, `reset()` 첫 아침·멈춤·잠금 풀림(`다시`). 읽기: `days`(흐른 날), `share()`(팻말 표시 0 해 끝 .. 1 달 끝), `nights()`(달 도장 수), `night()`(장면 어둠 0..1), `is_night()`, `running`, `locks_conditions()`(처음 `start()`부터 `until`에서 저절로 멈추거나 `reset()`될 때까지 true, 흐르는 도중 물체를 잡아 멈춘 동안도 true: 화면이 조건 단추를 흐리게 잠글 신호. #159부터 결과가 나오면 풀린다: 퍼피의 "다른 단추를 골라 봐"를 `다시` 없이 할 수 있게. 목업은 "`다시`로 풀림"뿐이었으나 2026-11-17 사용자 결정으로 결과에서도 풀림), `sunshine(a, b)`·`days_for_sunshine()`(낮에만 일어나는 일). 하루 = `day_s` 놀이 초(기본 4초).
+- **`FastClock`**(`scripts/core/fast_clock.gd`, 순수 상태): 모델이 하나 갖고 `step(dt)`에서 `advance(dt)`(놀이 초)를 부른다. `start()` 흐름 시작(조건 단추 잠김 시작), `stop()` 그 자리에서 멈춤(다시 `start()`로 이어감), `until`(일) 그 시각에 저절로 멈춤, `reset()` 첫 아침·멈춤·잠금 풀림(`다시`). 읽기: `days`(흐른 날), `share()`(팻말 표시 0 해 끝 .. 1 달 끝), `nights()`(달 도장 수), `night()`(장면 어둠 0..1), `is_night()`, `running`, `locks_conditions()`(처음 `start()`부터 `until`에서 저절로 멈추거나 `reset()`될 때까지 true, 흐르는 도중 물체를 잡아 멈춘 동안도 true: 화면이 조건 단추를 흐리게 잠글 신호. #159부터 결과가 나오면 풀린다: 퍼피의 "다른 단추를 골라 봐"를 `다시` 없이 할 수 있게. 목업은 "`다시`로 풀림"뿐이었으나 2026-11-17 사용자 결정으로 결과에서도 풀림), `sunshine(a, b)`·`days_for_sunshine()`(낮에만 일어나는 일). 하루 = `day_s` 놀이 초(하루 길이는 장소가 정한다: 기본 4초, 이 지키기는 8초).
 - **`TimeSign`**(`scripts/art/time_sign.gd`, Node3D): 물의 여행 해·달 팻말과 같은 나무 틀·해·달, 막대 왼쪽 반 낮(연노랑)·오른쪽 반 밤(남색), 흰 표시(빨간 테)가 해 → 달, 흐르는 동안만 빨간 ▶▶ 등, 밤마다 아래 판에 달 도장(최대 4). `TimeSign.new(기둥 길이)`, `show_clock(clock)` 또는 `show_time(share, nights, running)`. 물의 여행(`WaterCycleProps`)도 `TimeSign.frame_mesh`·`face_mesh`(한 색)로 그린다(메시 바이트 같음).
 - **`SceneNight`**(`scripts/art/scene_night.gd`): `attach(lab)`(세계를 만든 뒤), `set_amount(clock.night())`, 실험이 나갈 때 `clear()`(전역 story_tint). 하늘색·섬 땅 어둡게, 별과 초승달.
-- **조건 단추 잠금**(#159): `Experiment.conditions_locked()`(기본 false, 반죽 실험은 `clock.locks_conditions()`). 화면(`ExperimentScreen._sync_picks_lock`)이 매 프레임 읽어 조건 그림 단추 줄을 흐리게(불투명도 40%) 하고 단추를 누를 수 없게 한다. 잠긴 동안 `_set_control`(그림 단추·사이드바)은 무시하고, 조건 단추를 가리키는 앞발과 손 안내는 풀릴 때까지 기다린다. 허턴섬 물의 여행은 `FastClock`을 쓰지 않아 그대로다.
+- **조건 단추 잠금**(#159): `Experiment.conditions_locked()`(기본 false, 반죽 실험과 이 지키기(#163)는 `clock.locks_conditions()`). 화면(`ExperimentScreen._sync_picks_lock`)이 매 프레임 읽어 조건 그림 단추 줄을 흐리게(불투명도 40%) 하고 단추를 누를 수 없게 한다. 잠긴 동안 `_set_control`(그림 단추·사이드바)은 무시하고, 조건 단추를 가리키는 앞발과 손 안내는 풀릴 때까지 기다린다. 허턴섬 물의 여행은 `FastClock`을 쓰지 않아 그대로다.
 
 ### 퀴리섬 4: 빵 반죽 부풀리기 (#159, 2026-11-17)
 
