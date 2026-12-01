@@ -6,19 +6,19 @@
   "scene": "res://experiments/soap/soap.gd",
   "bench_id": "HW",
   "camera": {
-    "target": [0.2, 0.9, 0.0],
-    "distance": 4.0,
+    "target": [0.3, 0.8, 0.0],
+    "distance": 3.3,
     "distance_range": [1.5, 30.0],
     "yaw_range_deg": [-100.0, 100.0],
     "pitch_range_deg": [-89.0, -2.0],
     "pan_radius": 6.0,
     "default_mode": "front",
     "views": {
-      "front": { "yaw_deg": 0.0, "pitch_deg": -15.0 },
+      "front": { "yaw_deg": 0.0, "pitch_deg": -8.0 },
       "three_quarter": { "yaw_deg": 24.0, "pitch_deg": -18.0 },
       "top": { "yaw_deg": 0.0, "pitch_deg": -89.0, "distance": 16.0 },
       "side": { "yaw_deg": 90.0, "pitch_deg": -10.0, "distance": 14.0 },
-      "follow": { "yaw_deg": 0.0, "pitch_deg": -15.0, "distance": 4.0, "target": [0.2, 0.9, 0.0] }
+      "follow": { "yaw_deg": 0.0, "pitch_deg": -8.0, "distance": 3.3, "target": [0.3, 0.8, 0.0] }
     }
   },
   "controls": [
@@ -101,9 +101,9 @@
     "graph": true
   },
   "cast": {
-    "dugi": { "at": [-2.4, -1.4], "explain_on": ["clean", "oil_gone", "germ_free"], "delay_s": 0.6 },
-    "puppy": { "at": [3.75, -2.5] },
-    "yaongi": { "at": [1.95, -3.6] }
+    "dugi": { "at": [-3.1, -2.9], "explain_on": ["clean", "oil_gone", "germ_free"], "delay_s": 0.6 },
+    "puppy": { "at": [-1.35, -4.3] },
+    "yaongi": { "at": [4.25, -4.4] }
   },
   "observations": [{ "id": "hands" }, { "id": "germs" }, { "id": "rub" }],
   "graph": {
