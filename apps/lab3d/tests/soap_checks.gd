@@ -15,9 +15,9 @@
 ##   move) and the hand guide (the paw rubs the hand left and right);
 ## - the places: soil, butter, germs (the magnifier window) per stage; a stage just cleared keeps its clean
 ##   hands until the next reset; the dirt left shrinks as it is rubbed; the lather only with soap; the
-##   paws follow the knob, rubbing up and down against each other;
-## - the paws (two big cat paws, no body, pad to pad over the basin, never crossed) with flat smears on
-##   their fur; the bread cat in its bag watching beside the basin;
+##   paw follows the knob, rolling the way it goes;
+## - the paw (one big cat paw, no arm, its palm and pads to the camera, laid out as a paw print) with
+##   flat smears on its front; the bread cat in its bag watching beside the basin;
 ## - no number on the screen; what matters in view (phone, desktop, tablet);
 ## - the spot (curie's sixth, its own map landmark), the opening and the piece (in the soap box until the
 ##   last stamp, then the lid opens and it jumps to the cat).
@@ -525,45 +525,42 @@ func check_places() -> void:
 	if props.shown_foam <= 0.0 or props.foam.filter(func(f: Node3D) -> bool: return f.visible).is_empty() or not props.bar_bubbles.visible:
 		problems.append("no lather while rubbing with soap (%.2f)" % props.shown_foam)
 	if absf(props.hand_x - lab.hand_x) > 1e-6 or _paws_off(props, lab.hand_x) > 1e-3:
-		problems.append("the paws are not where the finger has them (%.4f m off)" % _paws_off(props, lab.hand_x))
+		problems.append("the paw is not where the finger has it (%.4f m off)" % _paws_off(props, lab.hand_x))
 	lab.manipulation_placed(SoapLab.HANDS_ID, lab.knobs[SoapLab.HANDS_ID].global_transform)
 	if lab.hand_x != 0.0 or _paws_off(props, 0.0) > 1e-3:
-		problems.append("let go, the paws did not go back to the middle")
-	# Both paws go the knob's way as far as it, the left one rising and the right one sinking to the right
-	# (and the other way to the left): they rub up and down; the cat turns with them.
+		problems.append("let go, the paw did not go back to the middle")
+	# The paw goes the knob's way as far as it, its top rolling that way (up to PAW_ROLL): it rubs.
 	for x: float in [-SoapProps.RUB_HALF, SoapProps.RUB_HALF]:
 		lab.hand_x = x
 		lab._redraw()
-		var right := _pad(props, 0) - SoapProps.paw_points(0.0)[0]
-		var left := _pad(props, 1) - SoapProps.paw_points(0.0)[1]
-		if _paws_off(props, x) > 1e-3 or absf(right.x - x) > 1e-3 or absf(left.x - x) > 1e-3 or signf(left.y) != signf(x) or signf(right.y) != -signf(x):
-			problems.append("knob at %.2f: the paws moved %s / %s" % [x, str(right), str(left)])
+		var moved := props.paw.position - SoapProps.UPPER_AT
+		var top := props.paw.basis * Vector3.UP
+		var roll := atan2(-top.x, top.y)
+		if _paws_off(props, x) > 1e-3 or absf(moved.x - x) > 1e-4 or absf(moved.y) > 1e-4 or signf(top.x) != signf(x) \
+				or absf(absf(roll) - SoapProps.PAW_ROLL) > 0.02:
+			problems.append("knob at %.2f: the paw moved %s, rolled %.1f deg" % [x, str(moved), rad_to_deg(roll)])
 	lab.hand_x = 0.0
 	lab._redraw()
-	expect.call(problems.is_empty(), "soap places: soil, butter, germs (the magnifier window) per stage; the rub arrow until the first rub; the dirt shrinks as it is rubbed; a cleared stage keeps its clean hands until the reset; the lather and the soap's bubbles only with soap; the paws follow the finger (rubbing up and down) and go back to the middle",
+	expect.call(problems.is_empty(), "soap places: soil, butter, germs (the magnifier window) per stage; the rub arrow until the first rub; the dirt shrinks as it is rubbed; a cleared stage keeps its clean hands until the reset; the lather and the soap's bubbles only with soap; the paw follows the finger (rolling the way it goes) and goes back to the middle",
 		"; ".join(problems))
 	lab.queue_free()
 	await tree.process_frame
 
 
-## How far (m) the paws' pads are from where the knob at `x` puts them (the larger of the two).
+## How far (m) the paw is from where the knob at `x` puts it.
 static func _paws_off(props: SoapProps, x: float) -> float:
-	var want := SoapProps.paw_points(x)
-	return maxf(_pad(props, 0).distance_to(want[0]), _pad(props, 1).distance_to(want[1]))
+	return props.paw.position.distance_to(SoapProps.upper_point(x))
 
 
-## Paw `side`'s pads' middle as drawn (world).
-static func _pad(props: SoapProps, side: int) -> Vector3:
-	return props.paws[side].transform * SoapProps.pad_point(side)
-
-
-## The paws: two big cat paws with no body (the bread cat's own paw, the hand guide's, cut off its arm
-## mesh), each at least a fifth of the basin's width, standing up out of the water over the basin
-## (their tops above its rim, nothing of them past its walls), pad to pad in the middle: the right paw's
-## pads face +x and the left one's -x, the right paw on the -x side, never crossed, touching; the pads
-## are drawn. The smears lie flat on the fur (every corner on it, no lumps), get fewer and smaller as the
-## dirt goes, none for the germs. The bread cat watches in its bag (the default look, standing free),
-## beside the basin, not over it.
+## The paw: one big cat front paw (no arm), toe to toe about a third of the basin's width, over the
+## water inside the basin's walls at both ends of the rub. Its palm faces the front camera (the palm's
+## normal, local +z, within 20 deg of the way to the camera's eye; the main pad's and every bean's
+## normal too), its parts where a paw print has them: four toes above the palm along an arc, outer ones
+## lower, the main pad on the palm low and wide, a bean on each toe; every pad stands out of the fur in
+## front (its front farther out than the fur's there). The smears lie flat on the paw's front (every
+## corner SMEAR_LIFT .. twice it over the fur or pads, no lumps), get fewer and smaller as the dirt
+## goes, none for the germs. The bread cat watches in its bag (the default look, standing free), clear
+## of the basin and the paw.
 func check_paws() -> void:
 	var lab := _lab()
 	tree.root.add_child(lab)
@@ -575,50 +572,65 @@ func check_paws() -> void:
 			or props.cat.look.footprint != BreadCat.new().footprint:
 		problems.append("the cat: %d, mode %s" % [cats.size(), props.cat.mode])
 	var half := SoapProps.BASIN * 0.5
-	var cat_box := props.cat.bounds()
 	var basin_box := AABB(SoapProps.BASIN_AT - Vector3(half.x, 0.0, half.z), SoapProps.BASIN)
-	if cat_box.intersects(basin_box):
-		problems.append("the cat over the basin")
+	var fur := props.paw.get_node("Fur") as MeshInstance3D
+	if props.cat.bounds().intersects(basin_box) or props.cat.bounds().intersects(fur.global_transform * fur.get_aabb()):
+		problems.append("the cat over the basin or the paw")
+	var eye := IslandCast.front_eye(_definition().camera)
 	for x: float in [-SoapProps.RUB_HALF, 0.0, SoapProps.RUB_HALF]:
 		lab.hand_x = x
 		lab._redraw()
-		var boxes: Array[AABB] = []
-		for i in 2:
-			var piece := props.paws[i].get_node("Paw") as MeshInstance3D
-			var box := piece.global_transform * piece.get_aabb()
-			boxes.append(box)
-			if box.size.x < SoapProps.BASIN.x / 5.0 or box.end.y < SoapProps.BASIN.y + 0.3 or box.position.y > SoapProps.BASIN_WATER_Y \
-					or box.position.z < basin_box.position.z + SoapProps.BASIN_WALL or box.end.z > basin_box.end.z - SoapProps.BASIN_WALL \
-					or box.position.x < basin_box.position.x + SoapProps.BASIN_WALL or box.end.x > basin_box.end.x - SoapProps.BASIN_WALL:
-				problems.append("knob %.2f paw %d: %s (basin %s)" % [x, i, str(box), str(basin_box)])
-			var pads := props.paws[i].global_basis.orthonormalized() * SoapProps.PAD_DIR
-			if pads.x * (1.0 if i == 0 else -1.0) < 0.9:
-				problems.append("knob %.2f paw %d: its pads face %s" % [x, i, str(pads)])
-			if (props.paws[i].get_node("Pads") as MeshInstance3D).mesh.get_aabb().size.length() < 0.02:
-				problems.append("paw %d: no pads" % i)
-		var gap := _pad(props, 1).x - _pad(props, 0).x
-		if boxes[0].get_center().x >= boxes[1].get_center().x or gap < 0.0 or gap > 0.03:
-			problems.append("knob %.2f: the paws crossed or apart (pads %.3f m apart)" % [x, gap])
+		var box := fur.global_transform * fur.get_aabb()
+		if box.size.x < SoapProps.BASIN.x / 3.0 * 0.9 or box.position.y < SoapProps.BASIN.y + 0.03 \
+				or box.position.x < basin_box.position.x + SoapProps.BASIN_WALL or box.end.x > basin_box.end.x - SoapProps.BASIN_WALL \
+				or box.position.z < basin_box.position.z + SoapProps.BASIN_WALL or box.end.z > basin_box.end.z - SoapProps.BASIN_WALL:
+			problems.append("knob %.2f: the paw %s (basin %s)" % [x, str(box), str(basin_box)])
+		var to_eye := (eye - props.paw.global_position).normalized()
+		var palm := props.paw.global_basis * Vector3.BACK
+		if palm.dot(to_eye) < cos(deg_to_rad(20.0)):
+			problems.append("knob %.2f: the palm faces %s, the camera is %s" % [x, str(palm), str(to_eye)])
+		for p: Array in SoapProps.pad_shapes():
+			var c: Vector3 = p[0]
+			var n: Vector3 = props.paw.global_basis * ((SoapProps.front(c.x, c.y)[1]) as Vector3)
+			if n.dot(to_eye) < cos(deg_to_rad(25.0)):
+				problems.append("knob %.2f: a pad at %s faces away (%s)" % [x, str(c), str(n)])
 	lab.hand_x = 0.0
 	lab._redraw()
+	# A paw print's layout: toes above the palm, the outer ones lower, left to right; the main pad low on
+	# the palm; each pad in front of the fur under it.
+	var toes := SoapProps.toe_shapes()
+	var palm_shape: Array = SoapProps.PALM
+	for k in 4:
+		var c: Vector3 = toes[k][0]
+		if c.y <= (palm_shape[0] as Vector3).y + 0.1 or (k > 0 and c.x <= (toes[k - 1][0] as Vector3).x):
+			problems.append("toe %d at %s" % [k, str(c)])
+	if (toes[0][0] as Vector3).y >= (toes[1][0] as Vector3).y or (toes[3][0] as Vector3).y >= (toes[2][0] as Vector3).y:
+		problems.append("the outer toes not lower")
+	if ((SoapProps.PAD_TOP[0]) as Vector3).y >= (palm_shape[0] as Vector3).y:
+		problems.append("the main pad not low on the palm")
+	for p: Array in SoapProps.pad_shapes():
+		var c: Vector3 = p[0]
+		var on_fur: Variant = SoapProps.front_of(SoapProps.fur_shapes(), c.x, c.y)
+		var on_all: Array = SoapProps.front(c.x, c.y)
+		if on_fur == null or (on_all[0] as Vector3).z <= ((on_fur as Array)[0] as Vector3).z + 0.005:
+			problems.append("the pad at %s not in front of the fur" % str(c))
 	for kind: float in [SoapModel.SOIL, SoapModel.BUTTER]:
 		var counts := []
 		for share: float in [1.0, 0.3, 0.0]:
-			var mesh := SoapProps.smears_mesh(1, kind, share)
-			var verts: PackedVector3Array = mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+			var verts: PackedVector3Array = SoapProps.smears_mesh(kind, share).surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
 			counts.append(verts.size())
 			if share > 0.0:
 				var worst := 0.0
 				for v in verts:
-					var on: Vector3 = SoapProps.surface(1, v - SoapProps.paw_mid(1))[0]
-					worst = maxf(worst, on.distance_to(v))
-				if worst > 0.008:
-					problems.append("dirt %.0f at %.1f: a corner %.4f off the fur" % [kind, share, worst])
+					var on: Vector3 = SoapProps.front(v.x, v.y)[0]
+					worst = maxf(worst, absf(v.z - on.z))
+				if worst > SoapProps.SMEAR_LIFT * 2.0 + 1e-4:
+					problems.append("dirt %.0f at %.1f: a corner %.4f off the paw" % [kind, share, worst])
 		if not (counts[0] > counts[1] and counts[1] > counts[2]):
 			problems.append("dirt %.0f: %s corners at 1 / 0.3 / 0" % [kind, str(counts)])
-	if SoapProps.smears_mesh(1, SoapModel.GERMS, 1.0).get_aabb().size.length() > 0.01:
-		problems.append("the germs drawn on the paws")
-	expect.call(problems.is_empty(), "soap paws: two big paws (no body, each at least a fifth of the basin) stand out of the water pad to pad, never crossed, inside the basin's walls; flat smears on the fur that get fewer as the dirt goes, none for the germs; the bread cat in its bag watches beside the basin",
+	if SoapProps.smears_mesh(SoapModel.GERMS, 1.0).get_aabb().size.length() > 0.01:
+		problems.append("the germs drawn on the paw")
+	expect.call(problems.is_empty(), "soap paw: one big cat paw (a third of the basin, no arm) over the water at both ends of the rub, its palm, main pad and beans facing the camera, laid out as a paw print, the pads in front of the fur; flat smears on its front that get fewer as the dirt goes, none for the germs; the bread cat in its bag watches clear of the basin and the paw",
 		"; ".join(problems))
 	lab.queue_free()
 	await tree.process_frame
@@ -688,7 +700,7 @@ func check_in_view() -> void:
 		for x: float in [-SoapProps.RUB_HALF, SoapProps.RUB_HALF]:
 			inside.call(at.call(SoapProps.upper_point(x) + Vector3(0.0, 0.3, 0.0)), "the hands knob")
 			for p: Vector3 in SoapProps.paw_points(x):
-				inside.call(at.call(p), "the paws' pads")
+				inside.call(at.call(p), "the paw's edge")
 		inside.call(at.call(SoapProps.SPOUT_TIP + Vector3(0.0, 0.1, 0.0)), "the spout")
 		inside.call(at.call(SoapProps.DISH_AT + Vector3(0.0, 0.25, 0.0)), "the soap")
 		inside.call(at.call(SoapGame.BOX_AT + Vector3(SoapGame.BOX_SIZE.x * 0.5, SoapGame.BOX_SIZE.y * 0.5, 0.0)), "the soap box")
@@ -698,7 +710,7 @@ func check_in_view() -> void:
 		inside.call(at.call(b.position + Vector3(b.size.x * 0.5, b.size.y, b.size.z * 0.5)), "the cat's head")
 		host.queue_free()
 		await tree.process_frame
-	expect.call(problems.is_empty(), "soap in view: the basin, the hands knob and the paws at both ends of the rub, the spout, the soap, the soap box, the magnifier window and the bread cat between the top band and the bottom (phone, desktop and tablet)",
+	expect.call(problems.is_empty(), "soap in view: the basin, the hands knob and the paw at both ends of the rub, the spout, the soap, the soap box, the magnifier window and the bread cat between the top band and the bottom (phone, desktop and tablet)",
 		"; ".join(problems.slice(0, 8)))
 
 

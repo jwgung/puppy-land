@@ -6,8 +6,8 @@
   "scene": "res://experiments/soap/soap.gd",
   "bench_id": "HW",
   "camera": {
-    "target": [0.2, 0.86, 0.0],
-    "distance": 4.6,
+    "target": [0.2, 0.9, 0.0],
+    "distance": 4.0,
     "distance_range": [1.5, 30.0],
     "yaw_range_deg": [-100.0, 100.0],
     "pitch_range_deg": [-89.0, -2.0],
@@ -18,7 +18,7 @@
       "three_quarter": { "yaw_deg": 24.0, "pitch_deg": -18.0 },
       "top": { "yaw_deg": 0.0, "pitch_deg": -89.0, "distance": 16.0 },
       "side": { "yaw_deg": 90.0, "pitch_deg": -10.0, "distance": 14.0 },
-      "follow": { "yaw_deg": 0.0, "pitch_deg": -15.0, "distance": 4.6, "target": [0.2, 0.86, 0.0] }
+      "follow": { "yaw_deg": 0.0, "pitch_deg": -15.0, "distance": 4.0, "target": [0.2, 0.9, 0.0] }
     }
   },
   "controls": [

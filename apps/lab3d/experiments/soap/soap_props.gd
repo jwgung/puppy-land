@@ -3,24 +3,24 @@
 ## washing place, seen from the front and a little from above, close (ArtKit.add_world):
 ## - in the middle a low stone wash basin with water in it, a wooden spout on the left pouring a thin
 ##   stream into it;
-## - over the basin two big cat front paws with no body (2026-12-01 user: the bread cat's own arms
-##   reaching its paws together looked wrong; the hand guide's paw is the game's paw): the bread cat's
-##   own paw, the hand guide's (HandGuide's picture is this paw: tools/render_guide_paw.gd), cut off its
-##   arm mesh (bread_cat.glb's ArmR / ArmL from PAW_CUT along it) in the cat's storybook material, PAW_SCALE
-##   times as big, with pink pads drawn on. Each stands up out of the water, its pads to the other's,
-##   pad to pad in the middle; the hands knob is the point between them. The finger drags it left and
-##   right and both paws go exactly where the finger is (the knob's line is RUB_HALF either way); as
-##   they go, the left paw rises and the right one sinks (and back), so they rub up and down against
-##   each other. A blue double arrow in front of them shows the way until the first rub;
-## - on the paws' fur what the stage put there: thin uneven flat smears lying on the fur (a paw-shaped
-##   patch each, its edge on the fur: no lumps), brown soil (stage 1) or shiny yellow butter (stage 2),
+## - over the water one big cat front paw, palm to the camera (2026-12-01 user: every pair of paws put
+##   together in 3D looked wrong, "구려"; a paw print's shape, as on Puppy's flag, reads at once): made
+##   here of simple round shapes (paw_mesh): a chubby palm, four round toes along an arc above it, a
+##   round ankle under it, a brown outline hull round the fur (StarArt's), a big pink rounded-triangle
+##   pad on the palm and a pink bean on each toe. It leans back PAW_TILT so its palm faces the camera,
+##   floating over the water (no arm). The paw IS the hands knob: the finger drags it left and right and
+##   it goes exactly where the finger is (RUB_HALF either way), rolling up to PAW_ROLL the way it goes,
+##   as if rubbing. A blue double arrow in front of it shows the way until the first rub;
+## - on its palm and toes what the stage put there: thin uneven flat smears lying on the fur and the pads
+##   (SMEAR_LIFT over them: no lumps), dark brown soil (stage 1) or pale shiny yellow butter (stage 2),
 ##   nothing to see (stage 3: the germs are too small); they get fewer, smaller and paler as the dirt
 ##   comes off;
 ## - the soap on a wooden dish at the basin's right end (bubbles on it when 비누 is picked), white lather
-##   round the paws while washing with soap, small bubbles rising between them while rubbing;
+##   round the paw while washing with soap (more the longer it is rubbed), small bubbles rising round it
+##   while rubbing;
 ## - stage 3: the magnifier window (the germs: small faceless green rods and lilac balls,
 ##   CleanWaterProps', paler as they go);
-## - the bread cat in its bag in front of the basin's left end, watching the paws (CatActor, as in every
+## - the bread cat in its bag in front of the basin's left end, watching the paw (CatActor, as in every
 ##   lab); a crate behind the basin's right end for the soap box (SoapGame).
 ## Visual only: no body, nothing the model or the mission reads.
 class_name SoapProps
@@ -28,7 +28,7 @@ extends RefCounted
 
 const WORLD_CENTER := Vector3(0.4, 0.0, -0.6)
 ## The basin (its foot's middle), its outer size and its walls' thickness, its water's height: low (the
-## camera looks down into it and the paws stand out of its water).
+## camera looks down into it, the paw floats over its water).
 const BASIN_AT := Vector3(0.0, 0.0, -0.08)
 const BASIN := Vector3(2.2, 0.32, 1.06)
 const BASIN_WALL := 0.1
@@ -38,58 +38,72 @@ const STONE_TOP := Color("b5bdc8")
 const WATER := Color("8fd0f2")
 const WOOD := Color("8a5a34")
 const WOOD_LIGHT := Color("b07a48")
-## The hands knob's line: its middle (between the paws' pads at rest, over the basin's water) and how far
-## either way the finger takes it (m: the paws go as far, under the finger).
-const UPPER_AT := Vector3(0.0, 0.72, -0.08)
+## The hands knob's line: its middle (the paw's middle at rest, over the basin's water) and how far either
+## way the finger takes it (m: the paw goes as far, under the finger).
+const UPPER_AT := Vector3(0.0, 0.8, -0.05)
 const RUB_HALF := 0.25
-## The paws: how much bigger than the bread cat's own (each about a fifth of the basin's width), where
-## the arm mesh is cut (m along it, model space: the paw and a stump of forearm that stands in the
-## water), how far each paw turns its back a little towards the camera (rad), the gap between the pads
-## (m) and how far the left paw rises and the right one sinks at the knob's ends (m).
-const PAW_SCALE := 4.0
-const PAW_CUT := 0.06
-const PAW_TURN := 0.22
-const PAW_GAP := 0.01
-const PAW_SLIDE := 0.1
-## The paw's round end in the arm's model space (the right arm's; the left one is its mirror in x): its
-## middle, the direction of its pads (its underside) and of its top.
-const PAW_MID := Vector3(0.003, 0.1, 0.235)
-const PAD_DIR := Vector3(0.0, -1.0, 0.0)
+## The paw's pose: how far it leans back (rad: its palm, local +z, turns up to face the front camera that
+## looks down 15 deg) and how far it rolls at the knob's ends (rad, the way it goes).
+const PAW_TILT := deg_to_rad(30.0)
+const PAW_ROLL := deg_to_rad(8.0)
+## The paw's shapes (local: m, x right, y up along the toes, z out of the palm; each an ellipsoid
+## [middle, radii]). Its width is about a third of the basin's (toe to toe 0.72 m).
+## - the palm: a chubby flattened ball, 0.6 wide, 0.52 tall, 0.28 thick;
+const PALM := [Vector3(0.0, 0.0, 0.0), Vector3(0.3, 0.26, 0.14)]
+## - the ankle: a round end under the palm (no arm), 0.34 wide;
+const ANKLE := [Vector3(0.0, -0.24, -0.03), Vector3(0.17, 0.12, 0.11)]
+## - the four toes: round, 0.2 wide, 0.22 tall, along an arc of radius TOE_ARC about TOE_FROM at these
+##   angles from straight up (deg; the outer two lower: x +-0.26 y 0.17, the inner two x +-0.10 y 0.28);
+const TOE_FROM := Vector3(0.0, -0.02, 0.02)
+const TOE_ARC := 0.32
+const TOE_ANGLES := [-54.0, -18.0, 18.0, 54.0]
+const TOE_R := Vector3(0.1, 0.11, 0.1)
+## - the main pad: a rounded triangle, wide at the bottom: a top lobe (0.24 wide) and two bottom lobes
+##   (0.19 wide each, 0.17 apart), flat (0.06-0.07 thick), standing 0.02 out of the palm's front;
+const PAD_TOP := [Vector3(0.0, -0.03, 0.125), Vector3(0.12, 0.09, 0.035)]
+const PAD_LOBES := [[Vector3(-0.085, -0.1, 0.115), Vector3(0.095, 0.075, 0.03)], [Vector3(0.085, -0.1, 0.115), Vector3(0.095, 0.075, 0.03)]]
+## - a bean on each toe's front: 0.1 wide, 0.11 tall, 0.05 thick, its middle this far from the toe's.
+const BEAN_FROM := Vector3(0.0, -0.01, 0.09)
+const BEAN_R := Vector3(0.05, 0.055, 0.025)
+## The fur hull's growth (m) for the brown outline (StarArt.outline_material: ArtPalette.OUTLINE).
+const OUTLINE_W := 0.012
+## Colours: the palm and toes the bread cat's light fur, the ankle its fur (art_src/characters/
+## bread_cat.py's palette), the pads its pink.
+const FUR := Color("ffd77a")
+const FUR_DARK := Color("ffbf4d")
 const PAD := Color("ff8fa8")
-## The smears on the paws: soil (a brown patch and a darker blot in it), butter (a yellow patch and a pale
-## shine); how much paler they get as the dirt goes (towards the fur's cream).
-const SOIL := Color("7a4a26")
-const SOIL_DARK := Color("4e2e16")
-const BUTTER := Color("ffd84a")
-const BUTTER_SHINE := Color("fff6c4")
-const FUR := Color("fff3dc")
-## The smears' places on a paw's camera side (offsets across the side the camera sees, model space at
-## the paw's size, before PAW_SCALE: right, up) and their radius at full dirt (model space).
-const SPOTS := [Vector2(0.0, 0.01), Vector2(-0.035, -0.025), Vector2(0.03, 0.035), Vector2(0.04, -0.02),
-	Vector2(-0.03, 0.04), Vector2(0.01, -0.045)]
-const SPOT_R := 0.022
-## How far a smear's edge lies over the fur (model space: thin, it follows the fur).
-const SMEAR_LIFT := 0.0025
-## The spout (its pipe's tip, world: above and beside the left paw), the stream from it.
-const SPOUT_TIP := Vector3(-0.86, 1.12, -0.2)
-const SPOUT_FROM := Vector3(-1.5, 1.12, -0.2)
+## The smears: soil (a dark brown patch and a darker blot in it), butter (a pale yellow patch and a
+## shine); paler towards the fur as the dirt goes.
+const SOIL := Color("5e3a1e")
+const SOIL_DARK := Color("3a2210")
+const BUTTER := Color("ffe680")
+const BUTTER_SHINE := Color("fffbe0")
+## The smears' places on the palm side (local x, y): on the main pad, round it on the palm's fur, on two
+## toes; their radius at full dirt (m) and how far they lie over the paw (m).
+const SPOTS := [Vector2(0.0, -0.06), Vector2(-0.2, 0.05), Vector2(0.2, -0.07), Vector2(0.1, 0.28),
+	Vector2(-0.26, 0.17), Vector2(0.17, 0.12), Vector2(-0.13, -0.19), Vector2(-0.03, 0.12)]
+const SPOT_R := 0.05
+const SMEAR_LIFT := 0.003
+## The spout (its pipe's tip, world: above and beside the paw's way), the stream from it.
+const SPOUT_TIP := Vector3(-0.86, 1.2, -0.3)
+const SPOUT_FROM := Vector3(-1.5, 1.2, -0.3)
 const STREAM_R := 0.035
 ## The soap: its dish at the basin's right end (world), the bar on it.
-const DISH_AT := Vector3(0.8, 0.32, 0.12)
+const DISH_AT := Vector3(0.85, 0.32, 0.12)
 const SOAP_BAR := Color("ffb3d6")
 const SOAP_EDGE := Color("e07aac")
-## The lather: white balls round the paws, how many at most.
-const FOAM := 12
+## The lather: white balls round the paw, how many at most.
+const FOAM := 14
 const FOAM_COLOR := Color("fbfdff")
-## Bubbles rising from between the paws while rubbing with soap.
+## Bubbles rising round the paw while rubbing with soap.
 const BUBBLES := 6
 const BUBBLE_RISE := 0.8
-## The rub arrow (in front of the paws, over the basin's front wall), its half length.
-const ARROW_AT := Vector3(0.0, 0.42, 0.42)
+## The rub arrow (in front of the paw, low over the water), its half length.
+const ARROW_AT := Vector3(0.0, 0.4, 0.4)
 const ARROW_HALF := 0.33
 const ARROW := Color("2a3bb0")
 ## Stage 3: the magnifier window (world; its size is MeltCookProps' lens).
-const LENS_AT := Vector3(1.45, 1.0, 0.45)
+const LENS_AT := Vector3(1.5, 1.0, 0.45)
 const LENS_R := 0.62
 ## The bread cat in its bag (its foot, world): in front of the basin's left end, watching.
 const CAT_AT := Vector3(-1.65, 0.0, 0.4)
@@ -98,10 +112,10 @@ const CRATE_AT := Vector3(0.95, 0.0, -1.05)
 const CRATE := Vector3(0.95, 0.7, 0.85)
 
 var cat: CatActor
-## The two paws ([right, left]: the right one on the knob's -x side) and the smears on them.
-var paws: Array[Node3D] = []
-var smears: Array[MeshInstance3D] = []
-## The lather and the bubbles' middle: between the paws.
+## The paw (its node at the knob; children Fur, Outline, Pads, Smears) and its smears.
+var paw: Node3D
+var smears: MeshInstance3D
+## The lather and the bubbles' middle: the paw.
 var lather: Node3D
 var foam: Array[MeshInstance3D] = []
 var bubbles: Array[MeshInstance3D] = []
@@ -109,8 +123,8 @@ var bar_bubbles: Node3D
 var arrow: MeshInstance3D
 var lens: Node3D
 var lens_inside: MeshInstance3D
-## What is shown now (tests): the knob's place along its line (m), the dirt left on the paws (0..1),
-## what is on them, the lather (0..1), the germs' strength in the window.
+## What is shown now (tests): the knob's place along its line (m), the dirt left on the paw (0..1), what
+## is on it, the lather (0..1), the germs' strength in the window.
 var hand_x := 0.0
 var shown_left := 1.0
 var shown_hand := -1.0
@@ -121,8 +135,6 @@ var _soap := false
 var _t := 0.0
 var _smears_key := []
 var _lens_key := -1.0
-## The paw pieces' triangles (model space, per side), for laying smears and pads on the fur.
-static var _tris: Array = []
 
 
 func build(lab: Node3D) -> void:
@@ -130,20 +142,21 @@ func build(lab: Node3D) -> void:
 	var still := ArtKit.instance(_still_mesh())
 	still.name = "WashPlace"
 	lab.add_child(still)
-	var pieces := paw_meshes()
-	for i in 2:
-		var paw := Node3D.new()
-		paw.name = "PawR" if i == 0 else "PawL"
-		lab.add_child(paw)
-		paw.add_child(pieces[i])
-		var pads := ArtKit.instance(_pads_mesh(i))
-		pads.name = "Pads"
-		paw.add_child(pads)
-		var smear := ArtKit.instance(ArrayMesh.new())
-		smear.name = "Smears"
-		paw.add_child(smear)
-		paws.append(paw)
-		smears.append(smear)
+	paw = Node3D.new()
+	paw.name = "Paw"
+	lab.add_child(paw)
+	var fur := ArtKit.instance(fur_mesh(0.0))
+	fur.name = "Fur"
+	paw.add_child(fur)
+	var outline := ArtKit.instance(fur_mesh(OUTLINE_W), StarArt.outline_material())
+	outline.name = "Outline"
+	paw.add_child(outline)
+	var pads := ArtKit.instance(pads_mesh())
+	pads.name = "Pads"
+	paw.add_child(pads)
+	smears = ArtKit.instance(ArrayMesh.new())
+	smears.name = "Smears"
+	paw.add_child(smears)
 	lather = Node3D.new()
 	lather.name = "Lather"
 	lab.add_child(lather)
@@ -151,9 +164,10 @@ func build(lab: Node3D) -> void:
 	for i in FOAM:
 		var ball := ArtKit.instance(foam_mesh)
 		ball.name = "Foam%d" % i
-		var a := TAU * i / FOAM
-		ball.position = Vector3(cos(a) * 0.4, -0.2 + 0.12 * sin(a * 2.0) + 0.05 * (i % 3), sin(a) * 0.18 + 0.1)
-		ball.scale = Vector3.ONE * (0.07 + 0.03 * (i % 3))
+		# Round the paw's rim and in front of its ankle, low ones first (the lather grows upwards).
+		var a := -PI * 0.5 + TAU * (i / 2) / (FOAM / 2) * (1.0 if i % 2 == 0 else -1.0)
+		ball.position = Vector3(cos(a) * 0.4, sin(a) * 0.32 - 0.05, 0.12 + 0.04 * (i % 3))
+		ball.scale = Vector3.ONE * (0.06 + 0.025 * (i % 3))
 		ball.visible = false
 		lather.add_child(ball)
 		foam.append(ball)
@@ -187,56 +201,39 @@ func build(lab: Node3D) -> void:
 	cat = CatActor.new(BreadCat.new())
 	cat.name = "Cat"
 	lab.add_child(cat)
-	cat.look_target = lather
+	cat.look_target = paw
 	cat.stand(CAT_AT)
 	cat.advance(0.0)
-	_pose_paws()
+	_pose_paw()
 
 
 # --- where things are -----------------------------------------------------------------------------
 
-## The hands knob with it `x` m along its line (world): between the paws' pads, under the finger.
+## The hands knob with it `x` m along its line (world): the paw's middle, under the finger.
 static func upper_point(x: float) -> Vector3:
 	return UPPER_AT + Vector3(clampf(x, -RUB_HALF, RUB_HALF), 0.0, 0.0)
 
 
-## Where the paws' pads touch ([right, left], world: the middle of each paw's pad side) with the knob
-## `x` m along its line: either side of the knob (the right paw at -x; never crossed), the left one
-## higher and the right one lower the farther right the knob is (lower and higher to the left).
+## The paw's pose with the knob `x` m along its line (world): at the knob, leaning back PAW_TILT (its
+## palm to the camera), rolled the way it goes (to the right: its top to the right, up to PAW_ROLL).
+static func paw_transform(x: float) -> Transform3D:
+	var s := clampf(x, -RUB_HALF, RUB_HALF)
+	var basis := Basis(Vector3.BACK, -s / RUB_HALF * PAW_ROLL) * Basis(Vector3.RIGHT, -PAW_TILT)
+	return Transform3D(basis, upper_point(s))
+
+
+## The paw's outermost points with the knob at `x` (world): the outer toes' sides, the top toes' tops,
+## the ankle's bottom.
 static func paw_points(x: float) -> Array[Vector3]:
-	var at := upper_point(x)
-	var slide := clampf(x, -RUB_HALF, RUB_HALF) / RUB_HALF * PAW_SLIDE
-	return [at + Vector3(-PAW_GAP * 0.5, -slide, 0.0), at + Vector3(PAW_GAP * 0.5, slide, 0.0)] as Array[Vector3]
-
-
-## Paw `side`'s turn (0 the right paw, 1 the left; model space -> world, unscaled): standing up (the
-## arm along +y), its pads to the other paw (the right paw's to +x), its back turned PAW_TURN towards
-## the camera.
-static func paw_basis(side: int) -> Basis:
-	if side == 0:
-		return Basis(Vector3.UP, PAW_TURN) * Basis(Vector3(0.0, 0.0, -1.0), Vector3(-1.0, 0.0, 0.0), Vector3(0.0, 1.0, 0.0))
-	return Basis(Vector3.UP, -PAW_TURN) * Basis(Vector3(0.0, 0.0, 1.0), Vector3(1.0, 0.0, 0.0), Vector3(0.0, 1.0, 0.0))
-
-
-## The middle of paw `side`'s round end (model space).
-static func paw_mid(side: int) -> Vector3:
-	return Vector3(PAW_MID.x * (1.0 if side == 0 else -1.0), PAW_MID.y, PAW_MID.z)
-
-
-## The middle of paw `side`'s pad side, on its fur (model space).
-static func pad_point(side: int) -> Vector3:
-	return surface(side, PAD_DIR)[0]
-
-
-## The direction paw `side` is seen from by the front camera, a little from above (model space).
-static func view_dir(side: int) -> Vector3:
-	return paw_basis(side).inverse() * Vector3(0.0, 0.35, 1.0).normalized()
-
-
-## Paw `side`'s node transform with its pads' middle at `at` (world).
-static func paw_transform(side: int, at: Vector3) -> Transform3D:
-	var basis := paw_basis(side).scaled(Vector3.ONE * PAW_SCALE)
-	return Transform3D(basis, at - basis * pad_point(side))
+	var xf := paw_transform(x)
+	var toes := toe_shapes()
+	var out: Array[Vector3] = []
+	for t: Array in [toes[0], toes[3]]:
+		var c: Vector3 = t[0]
+		out.append(xf * (c + Vector3(signf(c.x) * TOE_R.x, 0.0, 0.0)))
+	out.append(xf * ((toes[1][0] as Vector3) + Vector3(0.0, TOE_R.y, 0.0)))
+	out.append(xf * ((ANKLE[0] as Vector3) - Vector3(0.0, (ANKLE[1] as Vector3).y, 0.0)))
+	return out
 
 
 # --- posing ---------------------------------------------------------------------------------------
@@ -245,7 +242,7 @@ static func paw_transform(side: int, at: Vector3) -> Transform3D:
 ## arrow (before the first rub).
 func show(m: SoapModel, x: float, show_arrow: bool) -> void:
 	hand_x = clampf(x, -RUB_HALF, RUB_HALF)
-	_pose_paws()
+	_pose_paw()
 	_rubbing = m.rubbing()
 	_soap = m.soap()
 	arrow.visible = show_arrow
@@ -261,12 +258,10 @@ func show(m: SoapModel, x: float, show_arrow: bool) -> void:
 	_draw_lens(m.input("germs"))
 
 
-## The paws on paw_points(hand_x), the lather between them.
-func _pose_paws() -> void:
-	var p := paw_points(hand_x)
-	for i in 2:
-		paws[i].transform = paw_transform(i, p[i])
-	lather.position = upper_point(hand_x)
+## The paw at the knob, the lather with it.
+func _pose_paw() -> void:
+	paw.transform = paw_transform(hand_x)
+	lather.transform = paw.transform
 
 
 func _draw_smears(kind: float, share: float) -> void:
@@ -274,8 +269,7 @@ func _draw_smears(kind: float, share: float) -> void:
 	if key == _smears_key:
 		return
 	_smears_key = key
-	for i in 2:
-		smears[i].mesh = smears_mesh(i, kind, share)
+	smears.mesh = smears_mesh(kind, share)
 
 
 func _draw_lens(germs: float) -> void:
@@ -287,8 +281,7 @@ func _draw_lens(germs: float) -> void:
 	lens_inside.mesh = CleanWaterProps._germs_mesh(g)
 
 
-## Moves what moves (`delta` s): the bubbles rising from between the paws while they are rubbed with
-## soap.
+## Moves what moves (`delta` s): the bubbles rising round the paw while it is rubbed with soap.
 func advance(delta: float) -> void:
 	_t += delta
 	var on := _rubbing and _soap
@@ -296,146 +289,129 @@ func advance(delta: float) -> void:
 		bubbles[i].visible = on
 		if on:
 			var f := fposmod(_t * 0.8 + i / float(BUBBLES), 1.0)
-			bubbles[i].position = lather.position + Vector3((i - 2.5) * 0.1 + 0.05 * sin(_t * 2.0 + i), 0.1 + f * BUBBLE_RISE, 0.25)
+			var side := -1.0 if i % 2 == 0 else 1.0
+			bubbles[i].position = paw.position + Vector3(side * (0.3 + 0.06 * (i % 3)) + 0.04 * sin(_t * 2.0 + i), -0.1 + f * BUBBLE_RISE, 0.3)
 			bubbles[i].scale = Vector3.ONE * (1.0 - 0.4 * f)
 
 
-# --- the paws -------------------------------------------------------------------------------------
+# --- the paw --------------------------------------------------------------------------------------
 
-## The two paw pieces ([right, left], model space, unposed): the bread cat's arm meshes from PAW_CUT along
-## them (the paw and a stump of forearm), in the cat's storybook material (its atlas, the brown outline).
-static func paw_meshes() -> Array[MeshInstance3D]:
-	var model: Node3D = BreadCat.SCENE.instantiate()
-	var body := model.get_node("BreadCat/Body") as MeshInstance3D
-	var material := ArtKit.toon_material((body.mesh.surface_get_material(0) as BaseMaterial3D).albedo_texture)
-	var out: Array[MeshInstance3D] = []
-	for side in 2:
-		var arm := body.get_node("ArmR" if side == 0 else "ArmL") as MeshInstance3D
-		var mi := MeshInstance3D.new()
-		mi.name = "Paw"
-		mi.mesh = _cut(arm.mesh)
-		mi.material_override = material
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		out.append(mi)
-	model.free()
+## The four toes' shapes ([middle, radii], local), left to right.
+static func toe_shapes() -> Array:
+	var out := []
+	for deg: float in TOE_ANGLES:
+		var a := deg_to_rad(deg)
+		out.append([TOE_FROM + Vector3(sin(a), cos(a), 0.0) * TOE_ARC, TOE_R])
 	return out
 
 
-## `mesh`'s triangles that lie wholly beyond PAW_CUT along the arm (its normals and atlas UVs kept).
-static func _cut(mesh: Mesh) -> Mesh:
-	var a := mesh.surface_get_arrays(0)
-	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
-	var n: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
-	var uv: PackedVector2Array = a[Mesh.ARRAY_TEX_UV]
-	var index: PackedInt32Array = a[Mesh.ARRAY_INDEX]
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for t in range(0, index.size(), 3):
-		if v[index[t]].z < PAW_CUT or v[index[t + 1]].z < PAW_CUT or v[index[t + 2]].z < PAW_CUT:
-			continue
-		for k in 3:
-			st.set_normal(n[index[t + k]])
-			st.set_uv(uv[index[t + k]])
-			st.add_vertex(v[index[t + k]])
-	return st.commit()
+## The fur's shapes ([middle, radii], local): the palm, the ankle, the four toes.
+static func fur_shapes() -> Array:
+	return [PALM, ANKLE] + toe_shapes()
 
 
-## Paw `side`'s triangles (model space), read once from the model.
-static func triangles(side: int) -> PackedVector3Array:
-	if _tris.is_empty():
-		for mi in paw_meshes():
-			_tris.append(mi.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX])
-			mi.free()
-	return _tris[side]
+## The pads' shapes ([middle, radii], local): the main pad's three lobes, a bean on each toe.
+static func pad_shapes() -> Array:
+	var out := [PAD_TOP] + PAD_LOBES
+	for t: Array in toe_shapes():
+		out.append([(t[0] as Vector3) + BEAN_FROM, BEAN_R])
+	return out
 
 
-## Where a ray from paw `side`'s middle along `dir` leaves its fur, and the fur's outward normal there
-## ([point, normal], model space; the ray's farthest crossing).
-static func surface(side: int, dir: Vector3) -> Array:
-	var from := paw_mid(side)
-	var d := dir.normalized()
-	var tris := triangles(side)
-	var best := -1.0
-	var normal := d
-	for t in range(0, tris.size(), 3):
-		var hit: Variant = Geometry3D.segment_intersects_triangle(from, from + d, tris[t], tris[t + 1], tris[t + 2])
-		if hit == null:
-			continue
-		var k := (hit as Vector3).distance_to(from)
-		if k > best:
-			best = k
-			var face := (tris[t + 1] - tris[t]).cross(tris[t + 2] - tris[t]).normalized()
-			normal = face if face.dot(d) > 0.0 else -face
-	if best < 0.0:
-		return [from + d * 0.06, d]
-	return [from + d * best, normal]
-
-
-## A flat patch lying on paw `side`'s fur round the point the direction `dir` (from its middle) meets:
-## `points` corners round it at radii `radius` times (0.75..1.05, uneven), each laid back on the fur and
-## SMEAR_LIFT over it (a thin skin that follows the fur, no lump); `squash` its width across `turn`.
-static func _patch(b: ArtMeshBuilder, side: int, dir: Vector3, radius: float, turn: float, squash: float, points: int, seed_k: int, color: Color, lift := SMEAR_LIFT) -> void:
-	var hit: Array = surface(side, dir)
-	var c: Vector3 = hit[0]
-	var n: Vector3 = hit[1]
-	var t1 := n.cross(Vector3.UP if absf(n.y) < 0.9 else Vector3.RIGHT).normalized().rotated(n, turn)
-	var t2 := n.cross(t1)
-	var mid := paw_mid(side)
-	var ring: Array[Vector3] = []
-	for k in points:
-		var a := TAU * k / points
-		var r := radius * (0.75 + 0.3 * fposmod(sin((seed_k + 1) * 12.9898 + k * 78.233) * 43758.5453, 1.0))
-		var flat := c + (t1 * cos(a) + t2 * sin(a) * squash) * r
-		var on: Array = surface(side, flat - mid)
-		ring.append((on[0] as Vector3) + (on[1] as Vector3) * lift)
-	var centre := c + n * lift
-	for k in points:
-		b.add_triangle([centre, ring[k], ring[(k + 1) % points]], [color, color, color], n)
-
-
-## The pink pads on paw `side`'s underside (model space): a wide main pad and four toe beans towards its
-## tip, flat on the fur.
-static func _pads_mesh(side: int) -> Mesh:
+## The fur (local), smooth: the palm, the ankle and the toes; `grow` > 0: the outline hull instead (every
+## radius `grow` bigger).
+static func fur_mesh(grow: float) -> Mesh:
 	var b := ArtKit.builder()
 	b.flat = false
-	b.ao_min = 1.0
-	_patch(b, side, PAD_DIR + Vector3(0.0, 0.0, -0.25), 0.03, 0.0, 0.8, 10, 1, PAD, 0.003)
-	for k in 4:
-		var across := (k - 1.5) * 0.45
-		_patch(b, side, PAD_DIR + Vector3(across, 0.2, 0.9 - 0.1 * absf(across)), 0.012, 0.0, 1.0, 8, 2 + k, PAD, 0.003)
+	b.ao_min = 0.9
+	b.ao_height = 0.6
+	var g := Vector3.ONE * grow
+	_ellipsoid(b, PALM, g, 10, 18, FUR)
+	_ellipsoid(b, ANKLE, g, 7, 14, FUR_DARK)
+	for t: Array in toe_shapes():
+		_ellipsoid(b, t, g, 7, 14, FUR)
 	return b.commit()
 
 
-## The smears on paw `side` at share `share` (1 all .. 0 gone) of `kind`: soil, a brown patch with a darker
-## blot inside, or butter, a yellow patch with a pale shine; the fewer, smaller and paler (towards the
-## fur's cream) the less is left; nothing for the germs (too small to see) or a clean paw.
-static func smears_mesh(side: int, kind: float, share: float) -> Mesh:
+## The pink pads (local): the main pad's lobes and the four beans, each standing out of the fur's front.
+static func pads_mesh() -> Mesh:
+	var b := ArtKit.builder()
+	b.flat = false
+	b.ao_min = 1.0
+	for p: Array in pad_shapes():
+		_ellipsoid(b, p, Vector3.ZERO, 6, 14, PAD)
+	return b.commit()
+
+
+static func _ellipsoid(b: ArtMeshBuilder, shape: Array, grow: Vector3, rings: int, sides: int, color: Color) -> void:
+	b.add_sphere(Transform3D(Basis.from_scale((shape[1] as Vector3) + grow), shape[0]), 1.0, rings, sides, color)
+
+
+## The paw's front (its palm side, local) over (x, y): the highest z of `shapes` there and the normal of
+## that shape there ([point, normal]; null off them all).
+static func front_of(shapes: Array, x: float, y: float) -> Variant:
+	var best: Variant = null
+	for shape: Array in shapes:
+		var c: Vector3 = shape[0]
+		var r: Vector3 = shape[1]
+		var t := 1.0 - pow((x - c.x) / r.x, 2.0) - pow((y - c.y) / r.y, 2.0)
+		if t <= 0.0:
+			continue
+		var p := Vector3(x, y, c.z + r.z * sqrt(t))
+		if best == null or p.z > ((best as Array)[0] as Vector3).z:
+			var d := p - c
+			best = [p, Vector3(d.x / (r.x * r.x), d.y / (r.y * r.y), d.z / (r.z * r.z)).normalized()]
+	return best
+
+
+## The paw's front over (x, y), the pads included (local; the palm's middle if off the paw).
+static func front(x: float, y: float) -> Array:
+	var hit: Variant = front_of(fur_shapes() + pad_shapes(), x, y)
+	return hit if hit != null else [Vector3(x, y, 0.0), Vector3.BACK]
+
+
+## A thin uneven flat patch lying on the paw's front round (x, y) (local): `points` corners at radii
+## `radius` times 0.7..1.0 (uneven), `squash` its height, turned `turn`, each corner on the front and
+## `lift` in front of it (a skin following the fur and pads: no lump).
+static func _patch(b: ArtMeshBuilder, at: Vector2, radius: float, turn: float, squash: float, points: int, seed_k: int, color: Color, lift := SMEAR_LIFT) -> void:
+	var centre: Array = front(at.x, at.y)
+	var ring: Array[Vector3] = []
+	for k in points:
+		var a := TAU * k / points
+		var r := radius * (0.7 + 0.3 * fposmod(sin((seed_k + 1) * 12.9898 + k * 78.233) * 43758.5453, 1.0))
+		var off := Vector2(cos(a), sin(a) * squash).rotated(turn) * r
+		var on: Array = front(at.x + off.x, at.y + off.y)
+		ring.append((on[0] as Vector3) + Vector3(0.0, 0.0, lift))
+	var c: Vector3 = (centre[0] as Vector3) + Vector3(0.0, 0.0, lift)
+	for k in points:
+		b.add_triangle([c, ring[k], ring[(k + 1) % points]], [color, color, color], centre[1])
+
+
+## The smears (local) at share `share` (1 all .. 0 gone) of `kind`: soil, a dark brown patch with a darker
+## blot in it, or butter, a pale yellow patch with a shine; the fewer, smaller and paler (towards the fur)
+## the less is left; nothing for the germs (too small to see) or a clean paw.
+static func smears_mesh(kind: float, share: float) -> Mesh:
 	var b := ArtKit.builder()
 	b.flat = false
 	b.ao_min = 1.0
 	if share <= 0.0 or kind == SoapModel.GERMS:
-		ArtKit.flat_disc(b, paw_mid(side), 0.0005, FUR, 3)
+		ArtKit.flat_disc(b, Vector3(0.0, 0.0, -0.05), 0.0005, FUR, 3)
 		return b.commit()
-	var view := view_dir(side)
-	var back := paw_basis(side).inverse()
-	var right := back * Vector3.RIGHT
-	right = (right - view * right.dot(view)).normalized()
-	var up := view.cross(right).normalized()
-	var fade := 0.55 * (1.0 - share)
+	var fade := 0.6 * (1.0 - share)
 	var n := SPOTS.size()
 	for i in n:
+		# Spot i stays while more than its share of the dirt is left (the last ones go last).
 		if share <= float(i) / n * 0.9:
 			continue
-		var at: Vector2 = SPOTS[(i + side * 2) % n]
-		var dir := view * 0.06 + right * at.x + up * at.y
+		var at: Vector2 = SPOTS[i]
 		var r := SPOT_R * (0.5 + 0.5 * sqrt(share)) * (0.85 + 0.1 * (i % 3))
-		var turn := (i + side) * 2.39996
+		var turn := i * 2.39996
 		if kind == SoapModel.BUTTER:
-			_patch(b, side, dir, r * 1.25, turn, 0.7, 11, i, BUTTER.lerp(FUR, fade))
-			_patch(b, side, dir + up * r * 0.3, r * 0.45, turn, 0.35, 7, i + 20, BUTTER_SHINE, SMEAR_LIFT * 2.0)
+			_patch(b, at, r * 1.2, turn, 0.7, 12, i, BUTTER.lerp(FUR, fade))
+			_patch(b, at + Vector2(-0.3, 0.3) * r, r * 0.4, turn, 0.4, 8, i + 20, BUTTER_SHINE, SMEAR_LIFT * 2.0)
 			continue
-		_patch(b, side, dir, r, turn, 0.75, 11, i, SOIL.lerp(FUR, fade))
-		_patch(b, side, dir + right * r * 0.2, r * 0.5, turn + 1.3, 0.6, 8, i + 40, SOIL_DARK.lerp(FUR, fade), SMEAR_LIFT * 2.0)
+		_patch(b, at, r, turn, 0.75, 12, i, SOIL.lerp(FUR, fade))
+		_patch(b, at + Vector2(0.2, -0.1) * r, r * 0.5, turn + 1.3, 0.6, 9, i + 40, SOIL_DARK.lerp(FUR, fade), SMEAR_LIFT * 2.0)
 	return b.commit()
 
 
@@ -474,7 +450,7 @@ static func _still_mesh() -> Mesh:
 	return b.commit()
 
 
-## The double arrow under the paws: left and right.
+## The double arrow in front of the paw: left and right.
 static func _arrow_mesh() -> Mesh:
 	var b := ArtKit.builder()
 	b.ao_min = 1.0
