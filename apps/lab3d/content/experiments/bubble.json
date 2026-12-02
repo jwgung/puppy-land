@@ -1,0 +1,146 @@
+{
+  "id": "bubble",
+  "version": 1,
+  "icon": "◐",
+  "law": {},
+  "scene": "res://experiments/bubble/bubble.gd",
+  "bench_id": "BB",
+  "camera": {
+    "target": [0.85, 3.14, 0.4],
+    "distance": 8.0,
+    "distance_range": [1.5, 30.0],
+    "yaw_range_deg": [-100.0, 100.0],
+    "pitch_range_deg": [-89.0, -2.0],
+    "pan_radius": 6.0,
+    "default_mode": "front",
+    "views": {
+      "front": { "yaw_deg": 0.0, "pitch_deg": -11.0 },
+      "three_quarter": { "yaw_deg": 24.0, "pitch_deg": -20.0 },
+      "top": { "yaw_deg": 0.0, "pitch_deg": -89.0, "distance": 16.0 },
+      "side": { "yaw_deg": 90.0, "pitch_deg": -12.0, "distance": 14.0 },
+      "follow": {
+        "yaw_deg": 0.0,
+        "pitch_deg": -12.0,
+        "distance": 8.0,
+        "target": [0.3, 2.7, 0.4]
+      }
+    }
+  },
+  "controls": [
+    {
+      "id": "cond",
+      "type": "choice",
+      "default": "both",
+      "options": [{ "id": "both" }, { "id": "vinegar" }, { "id": "soda_water" }]
+    }
+  ],
+  "actions": [{ "id": "reset", "style": "primary" }],
+  "key_observations": ["balloon", "bottle", "scale"],
+  "predict": {
+    "question_face": "thinking",
+    "choices": [
+      { "id": "fizz", "picture": "bubble_fizz" },
+      { "id": "nothing", "picture": "bubble_none" }
+    ],
+    "answer": "fizz",
+    "bridge_face": "happy"
+  },
+  "missions": {
+    "judge_on": ["inflated", "nothing", "weighed"],
+    "stages": [
+      {
+        "observe": "",
+        "judge_on": ["inflated"],
+        "miss_on": ["nothing"],
+        "conditions": { "cond": "both" },
+        "say_face": "explain",
+        "win_face": "happy",
+        "miss_face": "thinking",
+        "miss_conditions_face": "thinking"
+      },
+      {
+        "observe": "",
+        "judge_on": ["nothing"],
+        "miss_on": ["inflated", "weighed"],
+        "conditions": {
+          "cond": ["vinegar", "soda_water"]
+        },
+        "card": "balloon",
+        "say_face": "explain",
+        "win_face": "surprised",
+        "miss_face": "thinking",
+        "miss_conditions_face": "thinking"
+      },
+      {
+        "observe": "",
+        "judge_on": ["weighed"],
+        "miss_on": ["nothing"],
+        "conditions": { "cond": "both" },
+        "card": "scale",
+        "say_face": "explain",
+        "win_face": "happy",
+        "miss_face": "thinking",
+        "miss_conditions_face": "thinking"
+      }
+    ]
+  },
+  "story": {
+    "keeper_face": "thinking",
+    "before": [{ "speaker": "dugi", "face": "explain" }],
+    "clue_face": "thinking",
+    "map_clue_face": "explain"
+  },
+  "kid": {
+    "intro_face": "explain",
+    "card": "balloon",
+    "say_face": "explain",
+    "picks": {
+      "cond": [
+        { "value": "both", "picture": "bubble_both" },
+        { "value": "vinegar", "picture": "bubble_vinegar" },
+        { "value": "soda_water", "picture": "bubble_soda_water" }
+      ]
+    }
+  },
+  "note": {
+    "numbers": [
+      {
+        "ids": ["balloon"]
+      },
+      {
+        "ids": ["bottle"]
+      },
+      {
+        "ids": ["scale"]
+      }
+    ],
+    "graph": true
+  },
+  "cast": {
+    "dugi": {
+      "at": [-4.8, -0.2],
+      "explain_on": ["inflated", "nothing", "weighed"],
+      "delay_s": 0.6
+    },
+    "puppy": {
+      "at": [4.0, 1.1]
+    },
+    "yaongi": {
+      "at": [5.5, 0.2]
+    }
+  },
+  "observations": [{ "id": "balloon" }, { "id": "bottle" }, { "id": "scale" }],
+  "manipulation": {
+    "grab_radius": 72.0,
+    "objects": [{ "id": "spoon", "hold": true, "guide": "tap" }]
+  },
+  "graph": {
+    "x": { "unit": "s", "max": 6.0 },
+    "y": { "unit": "%", "min_max": 100.0 },
+    "series": [
+      { "id": "gas", "color": "#d9a400", "style": "line" },
+      { "id": "weight", "color": "#4aa8f5", "style": "line" },
+      { "id": "now", "color": "#ff3b3b", "style": "points" }
+    ]
+  }
+}

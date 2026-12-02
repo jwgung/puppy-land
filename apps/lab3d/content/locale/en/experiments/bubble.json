@@ -1,0 +1,115 @@
+{
+  "title": "Why does a balloon blow up?",
+  "category": "Matter and change",
+  "question": "What happens when vinegar and baking soda are mixed?",
+  "steps": [
+    "Use the buttons at the bottom left to pick what goes in the bottle: vinegar and soda, vinegar only, or soda in water.",
+    "Tap the spoon. The bread cat tips the soda into the bottle.",
+    "Watch what the balloon does. In stage 3 the closed bottle stands on the scale."
+  ],
+  "observe": "When vinegar (acetic acid) meets baking soda (sodium bicarbonate) a new gas, carbon dioxide, is made: it fizzes and the balloon fills. Vinegar alone, or soda that only dissolves in plain water, has nothing to meet, so no new substance is made. A closed bottle on a scale weighs the same even though gas is made.",
+  "terms": [
+    {
+      "name": "Reaction",
+      "description": "When two substances meet and make a completely new substance."
+    },
+    {
+      "name": "Gas",
+      "description": "Something like air that you cannot see and that spreads out. It fills a balloon."
+    }
+  ],
+  "law": {
+    "equation": "vinegar + baking soda → carbon dioxide (gas) + water + another substance",
+    "title": "The two must meet to make a new gas, and a closed bottle weighs the same",
+    "description": "When vinegar and baking soda meet they make a new gas that fills the balloon. With only one of them nothing happens. Even when gas is made, what is inside a closed bottle has only changed its shape, so the weight stays the same."
+  },
+  "tip": "Tap the spoon and the bread cat tips the soda into the bottle. To try again tap the spoon once more, or press Start over.",
+  "tip_short": "Tap the spoon",
+  "controls": [
+    {
+      "label": "Into the bottle",
+      "options": [
+        { "label": "Vinegar and soda" },
+        { "label": "Vinegar only" },
+        { "label": "Soda and water" }
+      ]
+    }
+  ],
+  "actions": [{ "label": "Start over" }],
+  "predict": {
+    "question": "What happens when vinegar and baking soda are mixed?",
+    "choices": [
+      { "label": "It fizzes", "guess": "I think it fizzes!" },
+      { "label": "Nothing happens", "guess": "I think nothing happens!" }
+    ],
+    "reason": "They meet and make a new gas. The gas makes the bubbles.",
+    "bridge": "Let's mix them and see!"
+  },
+  "missions": {
+    "stages": [
+      {
+        "text": "Blow up the balloon!",
+        "say": "Vinegar and baking soda meet and make a gas you cannot see. The gas blows up the balloon.",
+        "win": "The balloon is full!",
+        "miss": "Put the soda in the bottle!",
+        "miss_conditions": "Pick vinegar and soda!"
+      },
+      {
+        "text": "What if only one goes in?",
+        "say": "Vinegar alone, or soda alone, makes no new substance. They have to meet for a reaction.",
+        "win": "Really no bubbles!",
+        "miss": "Put in only one!",
+        "miss_conditions": "Pick only one!"
+      },
+      {
+        "text": "Closed bottle on the scale! Will the scale change when it fizzes?",
+        "say": "Even when it fizzes, what is in the bottle has only changed its shape. A closed bottle weighs the same.",
+        "win": "The needle won't budge! A piece!",
+        "miss": "Close the bottle tight!",
+        "miss_conditions": "Pick vinegar and soda!"
+      }
+    ]
+  },
+  "story": {
+    "keeper": "Soon we have to light the lighthouse again. But what if the fire spreads? We should get ready to put it out first.",
+    "before": [
+      {
+        "text": "Vinegar and baking soda can make a gas that puts out fire. First let's find out with a balloon whether that gas is made."
+      }
+    ],
+    "clue": "A piece is locked in the box on the scale! The scale has to be right to open it.",
+    "map_clue": "Below the lighthouse hill, at the balloon shop!"
+  },
+  "kid": {
+    "intro": "This is the bubble lab. When two substances are mixed, a completely new substance can be made. This is called a **reaction**.",
+    "title": "Tap the spoon and blow up the balloon!",
+    "place": "Bubble balloon",
+    "say": "When vinegar and baking soda meet they make a gas and the balloon fills. A closed bottle weighs the same.",
+    "tip": "Tap the spoon.",
+    "cards": { "balloon": "Balloon", "bottle": "Bottle", "scale": "Scale" },
+    "picks": {
+      "cond": [
+        { "label": "Vinegar and soda" },
+        { "label": "Vinegar only" },
+        { "label": "Soda and water" }
+      ]
+    }
+  },
+  "note": {
+    "law": "Vinegar and baking soda make carbon dioxide when they meet. A closed bottle weighs the same even though gas is made.",
+    "learn": "When vinegar (about 5 % acetic acid) meets baking soda (sodium bicarbonate) it makes carbon dioxide gas, water and sodium acetate (conservation of mass: a closed bottle weighs the same before and after). In this lab 5 g of soda makes about 2.6 g of carbon dioxide (about 1.4 l at room temperature). When the soda is used up the fizz stops, and the balloon grows with the volume of gas made (the rule model: a curve that slows as the soda runs out, 95 % in about 3 seconds). With vinegar only, or soda that only dissolves in plain water, there is nothing to meet and no gas. In stage 3 the scale's needle stays on its first mark to the end; the plate's tiny shiver while the bottle fizzes is only for looks, the weight number does not change. With the cap off, gas escapes and the weight drops. Here the balloon is the bottle's cap.",
+    "talk": [
+      "What would an open bottle weigh without the balloon?",
+      "What else fizzes besides vinegar and baking soda?"
+    ],
+    "formula": "CH3COOH + NaHCO3 → CH3COONa + H2O + CO2, weight of the closed bottle: before = after",
+    "numbers": [{ "label": "Balloon" }, { "label": "Bottle" }, { "label": "Scale" }]
+  },
+  "observations": [{ "label": "Balloon" }, { "label": "Bottle" }, { "label": "Scale" }],
+  "graph": {
+    "title": "Gas made and the closed bottle's weight after the soda goes in",
+    "x": { "label": "Time since the soda went in" },
+    "y": { "label": "Gas (% of the most it can make) and weight (% of the first)" },
+    "series": [{ "label": "Gas made" }, { "label": "Closed bottle's weight" }, { "label": "Now" }]
+  }
+}
