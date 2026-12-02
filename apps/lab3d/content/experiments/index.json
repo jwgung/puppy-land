@@ -36,7 +36,9 @@
       "melt-cook.json",
       "dough.json",
       "clean-water.json",
-      "soap.json"
+      "soap.json",
+      "cabbage.json",
+      "tooth.json"
     ]
   }
 }

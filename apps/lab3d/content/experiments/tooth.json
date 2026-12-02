@@ -1,0 +1,133 @@
+{
+  "id": "tooth",
+  "version": 1,
+  "icon": "◐",
+  "law": {},
+  "scene": "res://experiments/tooth/tooth.gd",
+  "bench_id": "TH",
+  "camera": {
+    "target": [0.3, 2.6, 0.3],
+    "distance": 8.5,
+    "distance_range": [1.5, 30.0],
+    "yaw_range_deg": [-100.0, 100.0],
+    "pitch_range_deg": [-89.0, -2.0],
+    "pan_radius": 6.0,
+    "default_mode": "front",
+    "views": {
+      "front": { "yaw_deg": 0.0, "pitch_deg": -12.0 },
+      "three_quarter": { "yaw_deg": 24.0, "pitch_deg": -20.0 },
+      "top": { "yaw_deg": 0.0, "pitch_deg": -89.0, "distance": 16.0 },
+      "side": { "yaw_deg": 90.0, "pitch_deg": -12.0, "distance": 14.0 },
+      "follow": { "yaw_deg": 0.0, "pitch_deg": -14.0, "distance": 9.0, "target": [0.0, 1.9, 0.3] }
+    }
+  },
+  "controls": [
+    {
+      "id": "acid",
+      "type": "choice",
+      "default": "vinegar",
+      "options": [{ "id": "vinegar" }, { "id": "drink" }]
+    },
+    {
+      "id": "paste",
+      "type": "choice",
+      "default": "none",
+      "options": [{ "id": "none" }, { "id": "fluoride" }]
+    }
+  ],
+  "actions": [{ "id": "reset", "style": "primary" }],
+  "key_observations": ["shell", "cup", "paste"],
+  "predict": {
+    "question_face": "thinking",
+    "choices": [{ "id": "soft", "picture": "tooth_soft" }, { "id": "hard", "picture": "tooth_hard" }],
+    "answer": "soft",
+    "stage": 1,
+    "bridge_face": "happy"
+  },
+  "missions": {
+    "judge_on": ["soft", "firm"],
+    "stages": [
+      {
+        "observe": "",
+        "judge_on": ["soft"],
+        "miss_on": ["soaking", "firm"],
+        "conditions": { "acid": "vinegar", "paste": "none" },
+        "say_face": "explain",
+        "win_face": "happy",
+        "miss_face": "thinking",
+        "miss_conditions_face": "thinking"
+      },
+      {
+        "observe": "",
+        "judge_on": ["soft"],
+        "miss_on": ["soaking", "firm"],
+        "conditions": { "acid": "drink", "paste": "none" },
+        "say_face": "explain",
+        "win_face": "surprised",
+        "miss_face": "thinking",
+        "miss_conditions_face": "thinking"
+      },
+      {
+        "observe": "",
+        "judge_on": ["firm"],
+        "miss_on": ["soft"],
+        "conditions": { "acid": "vinegar", "paste": "fluoride" },
+        "say_face": "explain",
+        "win_face": "happy",
+        "miss_face": "thinking",
+        "miss_conditions_face": "thinking"
+      }
+    ]
+  },
+  "story": {
+    "keeper_face": "worried",
+    "before": [{ "speaker": "cat", "face": "worried" }],
+    "clue_face": "thinking",
+    "map_clue_face": "explain"
+  },
+  "kid": {
+    "intro_face": "explain",
+    "card": "shell",
+    "say_face": "explain",
+    "picks": {
+      "acid": [
+        { "value": "vinegar", "picture": "tooth_vinegar" },
+        { "value": "drink", "picture": "tooth_drink" }
+      ],
+      "paste": [
+        { "value": "none", "picture": "tooth_bare" },
+        { "value": "fluoride", "picture": "tooth_paste" }
+      ]
+    }
+  },
+  "note": { "numbers": [{ "ids": ["shell"] }, { "ids": ["cup"] }, { "ids": ["paste"] }], "graph": true },
+  "cast": {
+    "dugi": { "at": [-4.8, -0.2], "explain_on": ["soft", "firm"], "delay_s": 0.6 },
+    "puppy": { "at": [4.0, 1.1] },
+    "yaongi": { "at": [5.5, 0.2] }
+  },
+  "observations": [{ "id": "shell" }, { "id": "cup" }, { "id": "paste" }],
+  "manipulation": {
+    "grab_radius": 72.0,
+    "objects": [
+      {
+        "id": "shell",
+        "surface": "table",
+        "snap": 0.0,
+        "height": false,
+        "marker": false,
+        "guide_to": "min"
+      }
+    ]
+  },
+  "graph": {
+    "x": { "unit": "d", "max": 2.0 },
+    "y": { "unit": "%", "min_max": 100.0 },
+    "series": [
+      { "id": "vinegar", "color": "#d9a400", "style": "line" },
+      { "id": "drink", "color": "#ff7a1a", "style": "line" },
+      { "id": "fluoride", "color": "#4aa8f5", "style": "line" },
+      { "id": "now", "color": "#ff3b3b", "style": "points" }
+    ]
+  }
+}

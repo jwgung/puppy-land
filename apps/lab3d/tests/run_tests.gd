@@ -246,11 +246,22 @@
 ##    catches the soil, charcoal the colour and smell, only boiling clears the germs), the judging (a tilt and
 ##    the touch stand-in judge the same), the bellows, the places, no number, what matters in view, the spot,
 ##    the opening and the piece.
-## 25g. 비누로 손 씻기 (tests/soap_checks.gd, #161 2026-12-01): Curie Island's sixth lab, its lines against
+## 25i. 비누로 손 씻기 (tests/soap_checks.gd, #161 2026-12-01): Curie Island's sixth lab, its lines against
 ##    docs/islands/curie-lines.md 6 (the soap-grain card on the question's reason), the model against the textbook
 ##    (soil off with water, oil only with soap, the germs with soap in 20 s of rubbing), the one-finger rub judged
 ##    in the lab (a slow drag or a still finger is none; clean is judged while still rubbed), the Manipulator's
 ##    drag and hand guide, the places, no number, what matters in view, the spot, the opening and the piece.
+## 25g. 신 것과 미끈한 것 (tests/cabbage_checks.gd, #162 2026-12-01): Curie Island's seventh lab, its lines against
+##    docs/islands/curie-lines.md 7 (the detergent warning), the model against the textbook (the pH of vinegar, lemon, soapy
+##    water and baking soda water, the colours' bands, soda eating an acid up and stopping at its own pH), the judging (too
+##    much soda goes green, vinegar puts it right), the dropper's press and the bread cat, the thing buttons and the cups, the
+##    water's colour, no number, what matters in view, the spot, the pictures, the opening and the piece.
+## 25h. 이 지키기 (tests/tooth_checks.gd, #163 2026-12-01): Curie Island's eighth lab, its lines against
+##    docs/islands/curie-lines.md 8 (stages 1-2's miss 밤이 지날 때까지), the model against the textbook (vinegar
+##    softens the eggshell in a day, the weaker sour drink in two, fluoride toothpaste holds it back to a
+##    tenth), the two condition rows locked while the time runs, the judging, the shell dragged into the cup,
+##    the night, the look, the finished round, no number, what matters in view, the ring, the spot, the
+##    pictures, the opening and the piece in the egg.
 ## 24l. the hutton cast (tests/hutton_cast_checks.gd, #114 2026-11-10): in every Hutton lab on the
 ##    tablet and the phone, Puppy's result bubble clear of Dugi's open box and portrait, Puppy at most
 ##    half under them.
@@ -584,6 +595,16 @@ func _run() -> void:
 	_expect(soap != null and soap.can_instantiate(), "soap checks compile", "")
 	if soap != null and soap.can_instantiate():
 		await soap.new(self, _expect).run()
+	print("== 신 것과 미끈한 것 (#162): Curie Island's seventh lab, its lines, model, judging, dropper, colours, view and piece ==")
+	var cabbage: GDScript = load("res://tests/cabbage_checks.gd")
+	_expect(cabbage != null and cabbage.can_instantiate(), "cabbage checks compile", "")
+	if cabbage != null and cabbage.can_instantiate():
+		await cabbage.new(self, _expect).run()
+	print("== 이 지키기 (#163): Curie Island's eighth lab, its lines, model, judging, the shell into the cup, view and piece ==")
+	var tooth: GDScript = load("res://tests/tooth_checks.gd")
+	_expect(tooth != null and tooth.can_instantiate(), "tooth checks compile", "")
+	if tooth != null and tooth.can_instantiate():
+		await tooth.new(self, _expect).run()
 	print("== the hutton cast (#114): Puppy and his bubble clear of Dugi's box in every lab ==")
 	var hutton_cast: GDScript = load("res://tests/hutton_cast_checks.gd")
 	_expect(hutton_cast != null and hutton_cast.can_instantiate(), "hutton cast checks compile", "")
