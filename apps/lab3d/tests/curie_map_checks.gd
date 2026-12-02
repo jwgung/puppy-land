@@ -15,8 +15,8 @@ const PHONE := Vector2(1560, 720)
 const ORDER := ["diffusion", "dissolving", "melt-cook", "dough", "clean-water", "soap", "cabbage", "tooth",
 	"bubble", "fire", "rust", "flame-color"]
 const ZONES := {"kitchen": "meadow", "spring": "pond", "lighthouse": "hill"}
-## The spots that are labs already (#156, #157, #158, #159, #160, #161, #162, #163, #164 on): the others are places in the making.
-const LABS := ["diffusion", "dissolving", "melt-cook", "dough", "clean-water", "soap", "cabbage", "tooth", "bubble", "fire"]
+## The spots that are labs already (#156, #157, #158, #159, #160, #161, #162, #163, #164, #165, #166 on): the others are places in the making.
+const LABS := ["diffusion", "dissolving", "melt-cook", "dough", "clean-water", "soap", "cabbage", "tooth", "bubble", "fire", "rust"]
 ## The island's turn (curie.json turn_deg, 2026-11-16 user pick A): the flask's neck this far round from +x.
 const TURN := -25.0
 
