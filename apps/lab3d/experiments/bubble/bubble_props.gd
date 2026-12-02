@@ -1,5 +1,5 @@
 ## The 거품 풍선 lab's props (#164; Curie Island's ninth spot, docs/islands/curie-missions.md 9): meshes only,
-## posed from the model and the pour's clock by BubbleLab._redraw() / advance(). The open-air table (KitchenSet), and on it:
+## posed from the model and the pour's clock by advance(). The open-air table (KitchenSet), and on it:
 ## - a glass bottle of vinegar (water for the "소다와 물" condition) with a small balloon standing on its mouth
 ##   until gas comes; the glass, the bottle's rims and the balloon's band are one see-through mesh;
 ## - tiny bubbles that rise in the liquid all the time (so the bottle is never still), a foam that climbs the bottle and
@@ -30,8 +30,6 @@ const LIQUID_R := 0.455
 const GLASS := Color(0.86, 0.95, 1.0, 0.26)
 const VINEGAR_COLOR := Color(0.88, 0.62, 0.22, 0.66)
 const WATER_COLOR := Color(0.62, 0.84, 0.96, 0.62)
-const BALLOON_COLOR := Color("ff5d86")
-const BALLOON_TOP := Color("ff8fae")
 const BALLOON_DEEP := Color("e8326a")
 const BALLOON_DEEP_LIGHT := Color("ff5c8e")
 const SODA_WHITE := Color("fbfbf6")
@@ -601,7 +599,7 @@ static func _scale_mesh() -> Mesh:
 	b.add_rounded_box(Transform3D(Basis(), Vector3(x, top + SCALE_H * 0.4, BOTTLE_Z)), Vector3(1.5, SCALE_H * 0.8, 1.0), 0.05, 2, body, body.lightened(0.2))
 	b.add_rounded_box(Transform3D(Basis(), Vector3(x + DIAL_DX, top + 0.47, BOTTLE_Z)), Vector3(0.8, 0.94, 0.5), 0.06, 2, body, body.lightened(0.15))
 	var face := _dial_center()
-	b.add_cylinder(Transform3D(Basis(Vector3.RIGHT, PI * 0.5), face + Vector3(0.0, 0.0, 0.0)), 0.34, 0.34, 0.02, 24, Color("fbfdff"), true, Color("fbfdff"))
+	b.add_cylinder(Transform3D(Basis(Vector3.RIGHT, PI * 0.5), face), 0.34, 0.34, 0.02, 24, Color("fbfdff"), true, Color("fbfdff"))
 	for k in 9:
 		var a := lerpf(-2.3, 2.3, k / 8.0)
 		var d := Vector3(sin(a), cos(a), 0.0)

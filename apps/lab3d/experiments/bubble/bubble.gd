@@ -174,7 +174,7 @@ func _process(delta: float) -> void:
 	var m := model as BubbleModel
 	if pour_t >= 0.0:
 		pour_t += delta
-		if not m.poured() and pour_t >= BubbleProps.GRAINS_FROM + 0.4:
+		if not m.poured() and pour_t >= BubbleProps.GRAINS_FROM + BubbleProps.FALL_S:
 			m.pour()
 			since = 0.0
 			_show()
