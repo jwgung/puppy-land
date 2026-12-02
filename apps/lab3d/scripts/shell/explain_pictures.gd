@@ -16,7 +16,7 @@
 class_name ExplainPictures
 extends RefCounted
 
-const KINDS := ["axis", "morning_evening", "sea_breeze", "river", "particles", "yeast"]
+const KINDS := ["axis", "morning_evening", "sea_breeze", "river", "particles", "yeast", "soap_grain"]
 ## The card's width : height (DialogueBox.CARD_SIZE has it too) and its drawing space (the mockup's).
 const ASPECT := 1.5
 const DESIGN := Vector2(432.0, 432.0 / ASPECT)
@@ -114,6 +114,8 @@ static func draw_card(canvas: CanvasItem, kind: String, rect: Rect2) -> void:
 			_particles(pen)
 		"yeast":
 			_yeast(pen)
+		"soap_grain":   # #161: a soap grain's one end in the oil, the other in the water (SoapPictures)
+			SoapPictures.explain(pen)
 	pen.card_front()
 	canvas.draw_set_transform_matrix(Transform2D.IDENTITY)
 

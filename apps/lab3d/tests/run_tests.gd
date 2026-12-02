@@ -246,6 +246,11 @@
 ##    catches the soil, charcoal the colour and smell, only boiling clears the germs), the judging (a tilt and
 ##    the touch stand-in judge the same), the bellows, the places, no number, what matters in view, the spot,
 ##    the opening and the piece.
+## 25i. 비누로 손 씻기 (tests/soap_checks.gd, #161 2026-12-01): Curie Island's sixth lab, its lines against
+##    docs/islands/curie-lines.md 6 (the soap-grain card on the question's reason), the model against the textbook
+##    (soil off with water, oil only with soap, the germs with soap in 20 s of rubbing), the one-finger rub judged
+##    in the lab (a slow drag or a still finger is none; clean is judged while still rubbed), the Manipulator's
+##    drag and hand guide, the places, no number, what matters in view, the spot, the opening and the piece.
 ## 25g. 신 것과 미끈한 것 (tests/cabbage_checks.gd, #162 2026-12-01): Curie Island's seventh lab, its lines against
 ##    docs/islands/curie-lines.md 7 (the detergent warning), the model against the textbook (the pH of vinegar, lemon, soapy
 ##    water and baking soda water, the colours' bands, soda eating an acid up and stopping at its own pH), the judging (too
@@ -585,6 +590,11 @@ func _run() -> void:
 	_expect(clean_water != null and clean_water.can_instantiate(), "clean-water checks compile", "")
 	if clean_water != null and clean_water.can_instantiate():
 		await clean_water.new(self, _expect).run()
+	print("== 비누로 손 씻기 (#161): Curie Island's sixth lab, its lines, model, rub, judging, view and piece ==")
+	var soap: GDScript = load("res://tests/soap_checks.gd")
+	_expect(soap != null and soap.can_instantiate(), "soap checks compile", "")
+	if soap != null and soap.can_instantiate():
+		await soap.new(self, _expect).run()
 	print("== 신 것과 미끈한 것 (#162): Curie Island's seventh lab, its lines, model, judging, dropper, colours, view and piece ==")
 	var cabbage: GDScript = load("res://tests/cabbage_checks.gd")
 	_expect(cabbage != null and cabbage.can_instantiate(), "cabbage checks compile", "")

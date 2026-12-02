@@ -29,6 +29,8 @@ const KINDS := ["earth", "moon", "jupiter", "box", "slide_steel", "slide_wood", 
 	"dough_yeast", "dough_plain",
 	# #160 (깨끗한 물 만들기): what does a filter hold: nothing, sand, or sand and charcoal?
 	"filter_empty", "filter_sand", "filter_charcoal",
+	# #161 (비누로 손 씻기): water only, or soap?
+	"wash_water", "wash_soap",
 	# #162 (신 것과 미끈한 것): the four things to drop in the cabbage water: vinegar, lemon, soapy water, baking soda
 	"sub_vinegar", "sub_lemon", "sub_soap", "sub_soda",
 	# #163 (이 지키기): the cup (vinegar / a sour drink) and the toothpaste (none / fluoride)
@@ -157,6 +159,8 @@ static func draw(canvas: Control, kind: String, size := 0.5, count := 1) -> void
 			water_glass(canvas, r, kind == "water_hot")
 		"filter_empty", "filter_sand", "filter_charcoal":   # #160 (깨끗한 물 만들기): the filter column
 			CleanWaterPictures.column(canvas, r, ["filter_empty", "filter_sand", "filter_charcoal"].find(kind))
+		"wash_water", "wash_soap":   # #161 (비누로 손 씻기): water from a tap, or a soap bar with bubbles
+			SoapPictures.wash(canvas, r, kind == "wash_soap")
 		"sub_vinegar", "sub_lemon", "sub_soap", "sub_soda":   # #162 (신 것과 미끈한 것): the thing to drop in
 			CabbagePictures.thing(canvas, r, ["sub_vinegar", "sub_lemon", "sub_soap", "sub_soda"].find(kind))
 		"tooth_vinegar", "tooth_drink":   # #163 (이 지키기): a bubbling glass of vinegar or of a sour drink

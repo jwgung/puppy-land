@@ -80,6 +80,8 @@ static func add(b: ArtMeshBuilder, id: String, xf: Transform3D) -> float:
 			return _dough(b, xf)
 		"clean-water":
 			return _clean_water(b, xf)
+		"soap":
+			return _soap(b, xf)
 		"cabbage":
 			return _cabbage(b, xf)
 		"tooth":
@@ -747,6 +749,20 @@ static func _clean_water(b: ArtMeshBuilder, xf: Transform3D) -> float:
 	b.add_cylinder(xf * Transform3D(Basis(), Vector3(0.3, 0.28, 0.1)), 0.12, 0.12, 0.42, 10, Color("dceefa"), true, CleanWaterProps.SAND)
 	b.add_cylinder(xf * Transform3D(Basis(), Vector3(0.3, 0.36, 0.1)), 0.125, 0.125, 0.14, 10, CleanWaterProps.SAND, false)
 	b.add_cylinder(xf * Transform3D(Basis(Vector3.BACK, deg_to_rad(30.0)), Vector3(0.55, 0.85, 0.1)), 0.16, 0.13, 0.24, 10, CleanWaterProps.KETTLE, true, CleanWaterProps.KETTLE_DARK)
+	return 1.35
+
+
+## The curie island's 비누로 손 씻기 (#161, "비누 거품 빨래터"): a little stone wash basin with water, a wooden
+## spout over it, a pink soap bar on its rim and soap bubbles above.
+static func _soap(b: ArtMeshBuilder, xf: Transform3D) -> float:
+	_box(b, xf, Vector3(0.0, 0.16, 0.0), Vector3(0.9, 0.32, 0.5), SoapProps.STONE, SoapProps.STONE_TOP)
+	_box(b, xf, Vector3(0.0, 0.33, 0.0), Vector3(0.74, 0.02, 0.36), SoapProps.WATER)
+	_rod(b, xf, Vector3(-0.55, 0.0, -0.15), Vector3(-0.55, 0.85, -0.15), 0.04, SoapProps.WOOD)
+	_rod(b, xf, Vector3(-0.55, 0.82, -0.15), Vector3(-0.15, 0.82, 0.0), 0.05, SoapProps.WOOD_LIGHT)
+	_box(b, xf, Vector3(0.28, 0.38, 0.12), Vector3(0.24, 0.1, 0.16), SoapProps.SOAP_BAR, SoapProps.SOAP_BAR.lightened(0.2))
+	_ball(b, xf, Vector3(0.12, 0.62, 0.05), 0.09, Color("e6f4ff"))
+	_ball(b, xf, Vector3(0.3, 0.78, 0.0), 0.12, Color("e6f4ff"))
+	_ball(b, xf, Vector3(0.05, 0.95, -0.05), 0.07, Color("e6f4ff"))
 	return 1.35
 
 

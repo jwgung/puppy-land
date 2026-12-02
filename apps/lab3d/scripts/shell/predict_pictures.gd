@@ -46,6 +46,8 @@ const KINDS := ["long_arc", "same_arc", "fall_together", "fall_heavy_first", "li
 	"dough_warm", "dough_cold",
 	# #160 (깨끗한 물 만들기): is sand-filtered water fine to drink, or must it be boiled?
 	"drink_ok", "drink_boil",
+	# #161 (비누로 손 씻기): does water alone wash butter off a hand, or is soap needed?
+	"oil_water", "oil_soap",
 	# #162 (신 것과 미끈한 것): does vinegar turn purple cabbage water red or green?
 	"cabbage_red", "cabbage_green",
 	# #163 (이 지키기): does an eggshell soaked in vinegar go soft or stay as it is?
@@ -130,6 +132,8 @@ static func draw(canvas: Control, kind: String) -> void:
 			_salt_glass(canvas, r, kind == "salt_stays")
 		"drink_ok", "drink_boil":
 			CleanWaterPictures.predict(canvas, r, kind == "drink_boil", STRONG, PALE)
+		"oil_water", "oil_soap":
+			SoapPictures.predict(canvas, r, kind == "oil_soap", STRONG, PALE)
 		"cabbage_red", "cabbage_green":
 			CabbagePictures.predict(canvas, r, kind == "cabbage_green", STRONG, PALE)
 		"tooth_soft", "tooth_hard":

@@ -1,0 +1,123 @@
+{
+  "id": "soap",
+  "version": 1,
+  "icon": "◎",
+  "law": {},
+  "scene": "res://experiments/soap/soap.gd",
+  "bench_id": "HW",
+  "camera": {
+    "target": [0.3, 1.02, 0.0],
+    "distance": 3.6,
+    "distance_range": [1.5, 30.0],
+    "yaw_range_deg": [-100.0, 100.0],
+    "pitch_range_deg": [-89.0, -2.0],
+    "pan_radius": 6.0,
+    "default_mode": "front",
+    "views": {
+      "front": { "yaw_deg": 0.0, "pitch_deg": -18.0 },
+      "three_quarter": { "yaw_deg": 24.0, "pitch_deg": -18.0 },
+      "top": { "yaw_deg": 0.0, "pitch_deg": -89.0, "distance": 16.0 },
+      "side": { "yaw_deg": 90.0, "pitch_deg": -10.0, "distance": 14.0 },
+      "follow": { "yaw_deg": 0.0, "pitch_deg": -18.0, "distance": 3.6, "target": [0.3, 1.02, 0.0] }
+    }
+  },
+  "controls": [
+    {
+      "id": "wash",
+      "type": "choice",
+      "default": "water",
+      "options": [{ "id": "water" }, { "id": "soap" }]
+    }
+  ],
+  "actions": [
+    { "id": "reset", "style": "primary" }
+  ],
+  "key_observations": ["hands", "germs", "rub"],
+  "predict": {
+    "question_face": "thinking",
+    "choices": [
+      { "id": "water", "picture": "oil_water" },
+      { "id": "soap", "picture": "oil_soap" }
+    ],
+    "answer": "soap",
+    "reason_picture": "soap_grain",
+    "bridge_face": "happy"
+  },
+  "missions": {
+    "judge_on": ["clean", "oil_gone", "germ_free"],
+    "stages": [
+      {
+        "observe": "",
+        "judge_on": ["clean"],
+        "miss_on": ["dirty", "clean"],
+        "conditions": { "wash": "water" },
+        "say_face": "explain",
+        "win_face": "happy",
+        "miss_face": "thinking",
+        "miss_conditions_face": "thinking"
+      },
+      {
+        "observe": "",
+        "judge_on": ["oil_gone"],
+        "miss_on": ["greasy"],
+        "conditions": { "wash": "soap" },
+        "say_face": "explain",
+        "win_face": "happy",
+        "miss_face": "thinking",
+        "miss_conditions_face": "thinking"
+      },
+      {
+        "observe": "",
+        "judge_on": ["germ_free"],
+        "miss_on": ["germy"],
+        "conditions": { "wash": "soap" },
+        "card": "germs",
+        "say_face": "explain",
+        "win_face": "happy",
+        "miss_face": "thinking",
+        "miss_conditions_face": "thinking"
+      }
+    ]
+  },
+  "story": {
+    "keeper_face": "worried",
+    "before": [{ "speaker": "dugi", "face": "explain" }],
+    "clue_face": "thinking",
+    "map_clue_face": "explain"
+  },
+  "kid": {
+    "intro_face": "explain",
+    "card": "hands",
+    "say_face": "explain",
+    "picks": {
+      "wash": [
+        { "value": "water", "picture": "wash_water" },
+        { "value": "soap", "picture": "wash_soap" }
+      ]
+    }
+  },
+  "note": {
+    "numbers": [{ "ids": ["hands"] }, { "ids": ["germs"] }, { "ids": ["rub"] }],
+    "graph": true
+  },
+  "cast": {
+    "dugi": { "at": [-2.3, -1.8], "explain_on": ["clean", "oil_gone", "germ_free"], "delay_s": 0.6 },
+    "puppy": { "at": [-0.6, -5.0] },
+    "yaongi": { "at": [4.25, -4.4] }
+  },
+  "observations": [{ "id": "hands" }, { "id": "germs" }, { "id": "rub" }],
+  "graph": {
+    "x": { "unit": "s", "max": 8.0 },
+    "y": { "unit": "%", "min_max": 100.0 },
+    "series": [
+      { "id": "left", "color": "#e0603a", "style": "line" },
+      { "id": "now", "color": "#ff3b3b", "style": "points" }
+    ]
+  },
+  "manipulation": {
+    "grab_radius": 72.0,
+    "objects": [
+      { "id": "hands", "surface": "rub", "guide": "pump", "guide_to": "max", "marker": false }
+    ]
+  }
+}

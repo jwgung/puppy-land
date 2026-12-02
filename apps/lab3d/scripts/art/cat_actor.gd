@@ -24,7 +24,9 @@
 ##                           leaning with the effort
 ##   grab(root, yaw, pts)    both paws on two points from where the actor stands (on a stand the lab
 ##                           draws): it leans forward or back until its shoulders reach them (the arms
-##                           stretch the rest); `effort` squashes the bread bag a little (pressing)
+##                           stretch the rest); `effort` squashes the bread bag a little (pressing);
+##                           with `upright_paws` each arm is also rolled about its axis so the paw's
+##                           top stays up (no sideways wrist bend; off by default, the soap lab sets it)
 ##   pull(grip, dir, ...)    both paws on a grip (a rope end, a ball) reached along `dir`: the actor
 ##                           stands where its paws reach it, on its floor or hanging from it when the
 ##                           grip is high (it jumps up to it), leaning back with the effort
@@ -97,6 +99,14 @@ var carried: Callable
 var push_face: Callable
 ## Pushing: the paws stay this far (m, along z) from the middle of the face at most.
 var push_half_width := 0.2
+## Keep each paw upright about its arm (off by default: every lab but the soap's): after an arm is
+## turned to its point (the shortest turn from its rest pose), it is also rolled about its own line so
+## the paw's top (the arm mesh's +y, its toe lines) lies in the upright plane through that line, its top
+## up. Why: the shortest turn of an arm aimed in, forward and down leaves the paw's top tipped inwards
+## (the soap lab's paws by 4 deg at rest, up to 13.5 deg at the rub's ends: the paws read as wrists bent
+## in, 2026-12-01 user "손목이 꺾여 보인다"). The two arms' rolls come out mirror images (opposite signs)
+## for mirror-image points; the hand stays on the arm's line, so its point does not move.
+var upright_paws := false
 
 var mode := "free"                  # free / hold / throw / follow / push / grab / pull / walk
 ## Height of the base above the floor hold() was given (the lab draws a stand that tall).
@@ -879,6 +889,8 @@ func _aim(i: int, d: Vector3) -> void:
 	var local := rb.inverse() * d
 	var to := local.normalized()   # rig space
 	var turn := Basis(Quaternion(look.hand_rest[i].normalized(), to))
+	if upright_paws:
+		turn = Basis(to, _upright_roll(to, turn * (_arm_rest[i].orthonormalized() * Vector3.UP), (rb.inverse() * Vector3.UP).normalized())) * turn
 	var stretch := Basis.IDENTITY
 	var k := _stretch[i] / (rb * to).length() if _squash != 1.0 else _stretch[i]
 	if k != 1.0:
@@ -886,3 +898,16 @@ func _aim(i: int, d: Vector3) -> void:
 			for c in 3:
 				stretch[c][r] += (k - 1.0) * to[r] * to[c]
 	arms[i].transform = Transform3D(stretch * turn * _arm_rest[i], look.shoulders[i])
+
+
+## The roll (rad, about the arm's line `axis`, rig space) that brings the paw's top `top` into the
+## upright plane through the line, on the side of `up` (both projected across the line); 0 when the line
+## is upright.
+static func _upright_roll(axis: Vector3, top: Vector3, up: Vector3) -> float:
+	var t := top - axis * top.dot(axis)
+	var u := up - axis * up.dot(axis)
+	if t.length_squared() < 1e-8 or u.length_squared() < 1e-8:
+		return 0.0
+	t = t.normalized()
+	u = u.normalized()
+	return atan2(axis.dot(t.cross(u)), t.dot(u))
