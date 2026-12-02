@@ -51,7 +51,9 @@ const KINDS := ["long_arc", "same_arc", "fall_together", "fall_heavy_first", "li
 	# #162 (신 것과 미끈한 것): does vinegar turn purple cabbage water red or green?
 	"cabbage_red", "cabbage_green",
 	# #163 (이 지키기): does an eggshell soaked in vinegar go soft or stay as it is?
-	"tooth_soft", "tooth_hard"]
+	"tooth_soft", "tooth_hard",
+	# #164 (거품 풍선): does vinegar with baking soda fizz and fill the balloon, or does nothing happen?
+	"bubble_fizz", "bubble_none"]
 const STRONG := Color("e2683c")
 const PALE := Color("c9b892")
 const GROUND := Color("8a6a46")
@@ -138,6 +140,8 @@ static func draw(canvas: Control, kind: String) -> void:
 			CabbagePictures.predict(canvas, r, kind == "cabbage_green", STRONG, PALE)
 		"tooth_soft", "tooth_hard":
 			ToothPictures.predict(canvas, r, kind == "tooth_soft", STRONG, PALE)
+		"bubble_fizz", "bubble_none":
+			BubblePictures.predict(canvas, r, kind == "bubble_fizz", STRONG, PALE)
 		"melt_sets", "melt_stays":
 			MeltCookPictures.predict(canvas, r, kind == "melt_sets", STRONG, PALE)
 		"dough_warm", "dough_cold":

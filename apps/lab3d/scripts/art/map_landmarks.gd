@@ -86,6 +86,8 @@ static func add(b: ArtMeshBuilder, id: String, xf: Transform3D) -> float:
 			return _cabbage(b, xf)
 		"tooth":
 			return _tooth(b, xf)
+		"bubble":
+			return _bubble(b, xf)
 	_rod(b, xf, Vector3.ZERO, Vector3(0.0, 1.0, 0.0), 0.08, ArtPalette.BLUE)
 	_ball(b, xf, Vector3(0.0, 1.15, 0.0), 0.2, ArtPalette.WHITE)
 	return 1.35
@@ -789,6 +791,20 @@ static func _tooth(b: ArtMeshBuilder, xf: Transform3D) -> float:
 	_rod(b, xf, Vector3(0.72, 0.09, 0.15), Vector3(0.82, 0.09, 0.15), 0.06, ToothProps.TUBE_CAP, 8)
 	_rod(b, xf, Vector3(-0.2, 0.5, -0.35), Vector3(-0.2, 1.05, -0.35), 0.035, ArtPalette.WOOD_GRAIN)
 	_box(b, xf, Vector3(-0.2, 1.0, -0.35), Vector3(0.5, 0.3, 0.06), ToothProps.TUBE_BODY, ToothProps.TUBE_BAND)
+	return 1.35
+
+
+## The curie island's 거품 풍선 (#164, "풍선 가게"): a glass bottle of amber vinegar with a pink balloon on its mouth, a bigger pink
+## balloon floating on a string beside it, a little shop sign on a post.
+static func _bubble(b: ArtMeshBuilder, xf: Transform3D) -> float:
+	b.add_cylinder(xf * Transform3D(Basis(), Vector3(-0.25, 0.0, 0.0)), 0.3, 0.3, 0.55, 10, Color("dceefa"), true, Color("e6b85a"))
+	b.add_cylinder(xf * Transform3D(Basis(), Vector3(-0.25, 0.55, 0.0)), 0.3, 0.13, 0.22, 10, Color("dceefa"))
+	b.add_cylinder(xf * Transform3D(Basis(), Vector3(-0.25, 0.77, 0.0)), 0.13, 0.13, 0.2, 8, Color("dceefa"))
+	_ball(b, xf, Vector3(-0.25, 1.18, 0.0), 0.26, Color("ff5d86"))
+	_rod(b, xf, Vector3(0.5, 0.0, 0.1), Vector3(0.5, 0.8, 0.1), 0.012, Color("c9b892"), 4)
+	_ball(b, xf, Vector3(0.5, 1.05, 0.1), 0.3, Color("ff8fae"))
+	_rod(b, xf, Vector3(-0.2, 0.0, -0.4), Vector3(-0.2, 1.0, -0.4), 0.035, ArtPalette.WOOD_GRAIN)
+	_box(b, xf, Vector3(-0.2, 1.0, -0.4), Vector3(0.5, 0.3, 0.06), Color("ff5d86"), Color("ff8fae"))
 	return 1.35
 
 

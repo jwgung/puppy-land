@@ -107,6 +107,9 @@ var push_half_width := 0.2
 ## in, 2026-12-01 user "손목이 꺾여 보인다"). The two arms' rolls come out mirror images (opposite signs)
 ## for mirror-image points; the hand stays on the arm's line, so its point does not move.
 var upright_paws := false
+## A roll of the head about the world's z axis (towards the camera), rad, added after the head's own pose (a head
+## tilt, "갸웃", when it does not understand; the bubble lab sets it). 0 (default): no effect.
+var head_tilt := 0.0
 
 var mode := "free"                  # free / hold / throw / follow / push / grab / pull / walk
 ## Height of the base above the floor hold() was given (the lab draws a stand that tall).
@@ -726,6 +729,9 @@ func _pose() -> void:
 		# Idle: a slow nod and tilt (the model has no separate eyes to blink); a nod on a cheer.
 		var nod := 0.05 * sin(_clock * 0.9) + 0.18 * cheer_k + 0.1 * squint
 		head.rotation = Vector3(nod, _head_yaw, 0.06 * sin(_clock * 1.3))
+		if head_tilt != 0.0:
+			# About the world's z (the camera's axis): the head is turned to what it looks at, a roll of its own would nod it.
+			head.basis = Basis(Vector3.BACK, head_tilt) * head.basis
 	if tail != null:
 		tail.rotation = Vector3(0.1 * sin(_clock * 1.7 + 1.0), 0.0, 0.22 * sin(_clock * 2.3) + 0.2 * cheer_k)
 	if tail2 != null:
