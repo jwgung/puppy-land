@@ -1,0 +1,318 @@
+{
+  "id": "rust",
+  "version": 1,
+  "icon": "◐",
+  "law": {},
+  "scene": "res://experiments/rust/rust.gd",
+  "bench_id": "RU",
+  "camera": {
+    "target": [
+      0.3,
+      2.6,
+      0.3
+    ],
+    "distance": 8.5,
+    "distance_range": [
+      1.5,
+      30.0
+    ],
+    "yaw_range_deg": [
+      -100.0,
+      100.0
+    ],
+    "pitch_range_deg": [
+      -89.0,
+      -2.0
+    ],
+    "pan_radius": 6.0,
+    "default_mode": "front",
+    "views": {
+      "front": {
+        "yaw_deg": 0.0,
+        "pitch_deg": -12.0
+      },
+      "three_quarter": {
+        "yaw_deg": 24.0,
+        "pitch_deg": -20.0
+      },
+      "top": {
+        "yaw_deg": 0.0,
+        "pitch_deg": -89.0,
+        "distance": 16.0
+      },
+      "side": {
+        "yaw_deg": 90.0,
+        "pitch_deg": -12.0,
+        "distance": 14.0
+      },
+      "follow": {
+        "yaw_deg": 0.0,
+        "pitch_deg": -14.0,
+        "distance": 9.0,
+        "target": [
+          0.0,
+          1.9,
+          0.3
+        ]
+      }
+    }
+  },
+  "controls": [
+    {
+      "id": "bowl",
+      "type": "choice",
+      "default": "water",
+      "options": [
+        {
+          "id": "dry"
+        },
+        {
+          "id": "water"
+        },
+        {
+          "id": "salt"
+        }
+      ]
+    },
+    {
+      "id": "oil",
+      "type": "choice",
+      "default": "plain",
+      "options": [
+        {
+          "id": "plain"
+        },
+        {
+          "id": "oiled"
+        }
+      ]
+    }
+  ],
+  "actions": [
+    {
+      "id": "reset",
+      "style": "primary"
+    }
+  ],
+  "key_observations": [
+    "nail",
+    "bowl",
+    "oil"
+  ],
+  "predict": {
+    "question_face": "thinking",
+    "choices": [
+      {
+        "id": "dry",
+        "picture": "rust_dry_bowl"
+      },
+      {
+        "id": "water",
+        "picture": "rust_water_bowl"
+      }
+    ],
+    "answer": "water",
+    "bridge_face": "happy"
+  },
+  "missions": {
+    "judge_on": [
+      "rusty",
+      "quick",
+      "clean"
+    ],
+    "stages": [
+      {
+        "observe": "",
+        "judge_on": [
+          "rusty"
+        ],
+        "miss_on": [
+          "clean",
+          "quick"
+        ],
+        "conditions": {
+          "bowl": "water",
+          "oil": "plain"
+        },
+        "say_face": "explain",
+        "win_face": "happy",
+        "miss_face": "thinking",
+        "miss_conditions_face": "thinking"
+      },
+      {
+        "observe": "",
+        "judge_on": [
+          "quick"
+        ],
+        "miss_on": [
+          "clean",
+          "rusty"
+        ],
+        "conditions": {
+          "bowl": "salt",
+          "oil": "plain"
+        },
+        "say_face": "explain",
+        "win_face": "surprised",
+        "miss_face": "thinking",
+        "miss_conditions_face": "thinking"
+      },
+      {
+        "observe": "",
+        "judge_on": [
+          "clean"
+        ],
+        "miss_on": [
+          "rusty",
+          "quick"
+        ],
+        "conditions": {
+          "bowl": "salt",
+          "oil": "oiled"
+        },
+        "say_face": "explain",
+        "win_face": "happy",
+        "miss_face": "thinking",
+        "miss_conditions_face": "thinking"
+      }
+    ]
+  },
+  "story": {
+    "keeper_face": "thinking",
+    "clue_face": "surprised",
+    "map_clue_face": "explain"
+  },
+  "kid": {
+    "intro_face": "explain",
+    "card": "nail",
+    "say_face": "explain",
+    "picks": {
+      "bowl": [
+        {
+          "value": "dry",
+          "picture": "rust_bowl_dry"
+        },
+        {
+          "value": "water",
+          "picture": "rust_bowl_water"
+        },
+        {
+          "value": "salt",
+          "picture": "rust_bowl_salt"
+        }
+      ],
+      "oil": [
+        {
+          "value": "plain",
+          "picture": "rust_nail_bare"
+        },
+        {
+          "value": "oiled",
+          "picture": "rust_nail_oil"
+        }
+      ]
+    }
+  },
+  "note": {
+    "numbers": [
+      {
+        "ids": [
+          "nail"
+        ]
+      },
+      {
+        "ids": [
+          "bowl"
+        ]
+      },
+      {
+        "ids": [
+          "oil"
+        ]
+      }
+    ],
+    "graph": true
+  },
+  "cast": {
+    "dugi": {
+      "at": [
+        -4.8,
+        -0.2
+      ],
+      "explain_on": [
+        "rusty",
+        "quick",
+        "clean"
+      ],
+      "delay_s": 0.6
+    },
+    "puppy": {
+      "at": [
+        4.0,
+        1.1
+      ]
+    },
+    "yaongi": {
+      "at": [
+        5.5,
+        0.2
+      ]
+    }
+  },
+  "observations": [
+    {
+      "id": "nail"
+    },
+    {
+      "id": "bowl"
+    },
+    {
+      "id": "oil"
+    }
+  ],
+  "manipulation": {
+    "grab_radius": 72.0,
+    "objects": [
+      {
+        "id": "nail",
+        "surface": "table",
+        "snap": 0.0,
+        "height": false,
+        "marker": false,
+        "guide_to": "min"
+      }
+    ]
+  },
+  "graph": {
+    "x": {
+      "unit": "d",
+      "max": 2.0
+    },
+    "y": {
+      "unit": "%",
+      "min_max": 100.0
+    },
+    "series": [
+      {
+        "id": "water",
+        "color": "#4aa8f5",
+        "style": "line"
+      },
+      {
+        "id": "salt",
+        "color": "#d9a400",
+        "style": "line"
+      },
+      {
+        "id": "oiled",
+        "color": "#9b6bff",
+        "style": "line"
+      },
+      {
+        "id": "now",
+        "color": "#ff3b3b",
+        "style": "points"
+      }
+    ]
+  }
+}

@@ -269,6 +269,12 @@
 ##    balloon fills without a jump, the foam, the cat's cheer and head tilt), the scale (the needle never moves, the mark, the
 ##    plate's shiver), the bottle's stage place, the finished round, the draw and MultiMesh budgets, no number, what matters in
 ##    view, the spot, the pictures, the opening and the piece in the chest on the scale.
+## 25j. 녹슨 쇠 (tests/rust_checks.gd, #166 2026-12-02): Curie Island's eleventh lab, its lines against
+##    docs/islands/curie-lines.md 11, the model (no rust in a dry bowl, salt water faster than water, oil holds it back), the
+##    two condition rows locked while the time runs, the judging, the nail dragged into the bowl, the motion (the rust
+##    continuous in time, the nail's sway and press, the cat's cheer and head tilt, the ripples and bubbles), the night, the
+##    finished round, the draw and MultiMesh budgets, no number, what matters in view, the ring, the spot, the pictures, the
+##    opening and the piece in the tool chest.
 ## 24l. the hutton cast (tests/hutton_cast_checks.gd, #114 2026-11-10): in every Hutton lab on the
 ##    tablet and the phone, Puppy's result bubble clear of Dugi's open box and portrait, Puppy at most
 ##    half under them.
@@ -617,6 +623,11 @@ func _run() -> void:
 	_expect(bubble != null and bubble.can_instantiate(), "bubble checks compile", "")
 	if bubble != null and bubble.can_instantiate():
 		await bubble.new(self, _expect).run()
+	print("== 녹슨 쇠 (#166): Curie Island's eleventh lab, its lines, model, judging, the nail dragged into the bowl, the motion, budget, view and piece ==")
+	var rust: GDScript = load("res://tests/rust_checks.gd")
+	_expect(rust != null and rust.can_instantiate(), "rust checks compile", "")
+	if rust != null and rust.can_instantiate():
+		await rust.new(self, _expect).run()
 	print("== the hutton cast (#114): Puppy and his bubble clear of Dugi's box in every lab ==")
 	var hutton_cast: GDScript = load("res://tests/hutton_cast_checks.gd")
 	_expect(hutton_cast != null and hutton_cast.can_instantiate(), "hutton cast checks compile", "")
