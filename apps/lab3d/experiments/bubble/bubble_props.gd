@@ -121,21 +121,21 @@ func build(parent: Node3D) -> void:
 	bottle = Node3D.new()
 	bottle.name = "Bottle"
 	parent.add_child(bottle)
-	liquid_material = _see_through(0)
+	liquid_material = see_through(0)
 	liquid_material.albedo_color = Color.WHITE
-	liquid = ArtKit.instance(_liquid_mesh(), liquid_material)
+	liquid = ArtKit.instance(liquid_mesh(), liquid_material)
 	liquid.name = "Liquid"
 	bottle.add_child(liquid)
 	cloud = ArtKit.instance(SoftCloud.mesh(), SoftCloud.material(SODA_WHITE, 0.0, 1))
 	cloud.name = "SodaCloud"
 	cloud.visible = false
 	bottle.add_child(cloud)
-	bubbles = _multi("Bubbles", _sphere_mesh(Color(1, 1, 1, 0.6), 0.05), BUBBLES, _bubble_material())
+	bubbles = multi("Bubbles", sphere_mesh(Color(1, 1, 1, 0.6), 0.05), BUBBLES, bubble_material())
 	bottle.add_child(bubbles)
-	foam = _multi("Foam", _sphere_mesh(Color("fff4de"), 1.0), FOAM, ArtKit.lit_material())
+	foam = multi("Foam", sphere_mesh(Color("fff4de"), 1.0), FOAM, ArtKit.lit_material())
 	bottle.add_child(foam)
 	# The glass, the two rims and the balloon's band in one see-through mesh (one draw).
-	var shell := ArtKit.instance(_shell_mesh(), _see_through(2))
+	var shell := ArtKit.instance(shell_mesh(), see_through(2))
 	shell.name = "Shell"
 	bottle.add_child(shell)
 	balloon_pivot = Node3D.new()
@@ -145,7 +145,7 @@ func build(parent: Node3D) -> void:
 	balloon = ArtKit.instance(_balloon_mesh_at(0.0), _balloon_material())
 	balloon.name = "Balloon"
 	balloon_pivot.add_child(balloon)
-	grains = _multi("Grains", _sphere_mesh(SODA_WHITE, GRAIN_R, 12), GRAINS + 1, ArtKit.lit_material())
+	grains = multi("Grains", sphere_mesh(SODA_WHITE, GRAIN_R, 12), GRAINS + 1, ArtKit.lit_material())
 	parent.add_child(grains)
 	spoon = Node3D.new()
 	spoon.name = "Spoon"
@@ -434,7 +434,7 @@ static func _radius_at(y: float) -> float:
 
 # --- meshes -----------------------------------------------------------------------------------------
 
-static func _see_through(priority: int) -> StandardMaterial3D:
+static func see_through(priority: int) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -445,13 +445,13 @@ static func _see_through(priority: int) -> StandardMaterial3D:
 	return m
 
 
-static func _bubble_material() -> StandardMaterial3D:
-	var m := _see_through(1)
+static func bubble_material() -> StandardMaterial3D:
+	var m := see_through(1)
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	return m
 
 
-static func _multi(node_name: String, mesh: Mesh, count: int, material: Material) -> MultiMeshInstance3D:
+static func multi(node_name: String, mesh: Mesh, count: int, material: Material) -> MultiMeshInstance3D:
 	var mmi := MultiMeshInstance3D.new()
 	mmi.name = node_name
 	mmi.multimesh = MultiMesh.new()
@@ -463,7 +463,7 @@ static func _multi(node_name: String, mesh: Mesh, count: int, material: Material
 	return mmi
 
 
-static func _sphere_mesh(color: Color, radius: float, sides := 8) -> Mesh:
+static func sphere_mesh(color: Color, radius: float, sides := 8) -> Mesh:
 	var b := ArtKit.builder()
 	b.flat = false
 	b.ao_min = 1.0
@@ -471,18 +471,20 @@ static func _sphere_mesh(color: Color, radius: float, sides := 8) -> Mesh:
 	return b.commit()
 
 
-## The liquid: a cylinder `LIQUID_H` tall (the lab scales nothing: the top wobbles through the bubbles and the foam).
-static func _liquid_mesh() -> Mesh:
+## The liquid: a cylinder `height` tall (LIQUID_H: the lab scales nothing, the top wobbles through the bubbles and the foam;
+## the 불이 타려면 lab (#165) fills the whole body and cuts it at a level line).
+static func liquid_mesh(height := LIQUID_H) -> Mesh:
 	var b := ArtKit.builder()
 	b.flat = false
 	b.ao_min = 1.0
 	var c := Color.WHITE
-	b.add_cylinder(Transform3D(Basis(), Vector3(0.0, 0.05, 0.0)), LIQUID_R, LIQUID_R, LIQUID_H - 0.05, 24, c, true, c.lightened(0.15))
+	b.add_cylinder(Transform3D(Basis(), Vector3(0.0, 0.05, 0.0)), LIQUID_R, LIQUID_R, height - 0.05, 24, c, true, c.lightened(0.15))
 	return b.commit()
 
 
-## The glass: body, shoulder and neck as one see-through shell with a light stripe on the front left.
-static func _shell_mesh() -> Mesh:
+## The glass: body, shoulder and neck as one see-through shell with a light stripe on the front left; `band`: the balloon's
+## neck band on the mouth (the 불이 타려면 lab's bottle, #165, has its balloon taken off).
+static func shell_mesh(band := true) -> Mesh:
 	var b := ArtKit.builder()
 	b.flat = false
 	b.ao_min = 1.0
@@ -500,10 +502,11 @@ static func _shell_mesh() -> Mesh:
 		b.add_triangle([p[0], p[1], p[2]], [shine, shine, shine], Vector3.BACK)
 		b.add_triangle([p[0], p[2], p[3]], [shine, shine, shine], Vector3.BACK)
 		a -= 0.22
-	# The mouth's rim and the foot's ring (opaque inside the see-through mesh) and the balloon's neck band on the mouth (always there).
+	# The mouth's rim and the foot's ring (opaque inside the see-through mesh) and the balloon's neck band on the mouth.
 	b.add_cylinder(Transform3D(Basis(), Vector3(0.0, MOUTH_Y - 0.04, 0.0)), NECK_R + 0.02, NECK_R + 0.02, 0.05, 16, GlassCup.RIM, false)
 	b.add_cylinder(Transform3D(), BODY_R + 0.02, BODY_R + 0.01, 0.07, 24, GlassCup.RIM, true, GlassCup.FOOT_TOP)
-	b.add_cylinder(Transform3D(Basis(), Vector3(0.0, MOUTH_Y - 0.14, 0.0)), NECK_R + 0.065, NECK_R + 0.055, 0.16, 16, BALLOON_DEEP, true, BALLOON_DEEP_LIGHT)
+	if band:
+		b.add_cylinder(Transform3D(Basis(), Vector3(0.0, MOUTH_Y - 0.14, 0.0)), NECK_R + 0.065, NECK_R + 0.055, 0.16, 16, BALLOON_DEEP, true, BALLOON_DEEP_LIGHT)
 	return b.commit()
 
 

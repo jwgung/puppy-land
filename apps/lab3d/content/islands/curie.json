@@ -31,7 +31,7 @@
       "height": 1.6,
       "spots": [
         ["bubble", [3.6, -4.3], 150.0],
-        ["candle", [6.3, -8.3], 170.0],
+        ["fire", [6.3, -8.3], 170.0],
         ["rust", [8.6, -5.4], 180.0],
         ["flame-color", [20.2, 0.0], -90.0]
       ]
@@ -105,5 +105,5 @@
   "piece": "lens",
   "keeper": "yaongi",
   "lookout": "flame-color",
-  "order": ["diffusion", "dissolving", "melt-cook", "dough", "clean-water", "soap", "cabbage", "tooth", "bubble", "candle", "rust", "flame-color"]
+  "order": ["diffusion", "dissolving", "melt-cook", "dough", "clean-water", "soap", "cabbage", "tooth", "bubble", "fire", "rust", "flame-color"]
 }
