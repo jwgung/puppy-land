@@ -39,7 +39,8 @@
       "soap.json",
       "cabbage.json",
       "tooth.json",
-      "bubble.json"
+      "bubble.json",
+      "rust.json"
     ]
   }
 }

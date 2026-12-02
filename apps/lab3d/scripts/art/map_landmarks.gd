@@ -88,6 +88,8 @@ static func add(b: ArtMeshBuilder, id: String, xf: Transform3D) -> float:
 			return _tooth(b, xf)
 		"bubble":
 			return _bubble(b, xf)
+		"rust":
+			return _rust(b, xf)
 	_rod(b, xf, Vector3.ZERO, Vector3(0.0, 1.0, 0.0), 0.08, ArtPalette.BLUE)
 	_ball(b, xf, Vector3(0.0, 1.15, 0.0), 0.2, ArtPalette.WHITE)
 	return 1.35
@@ -805,6 +807,19 @@ static func _bubble(b: ArtMeshBuilder, xf: Transform3D) -> float:
 	_ball(b, xf, Vector3(0.5, 1.05, 0.1), 0.3, Color("ff8fae"))
 	_rod(b, xf, Vector3(-0.2, 0.0, -0.4), Vector3(-0.2, 1.0, -0.4), 0.035, ArtPalette.WOOD_GRAIN)
 	_box(b, xf, Vector3(-0.2, 1.0, -0.4), Vector3(0.5, 0.3, 0.06), Color("ff5d86"), Color("ff8fae"))
+	return 1.35
+
+
+## The curie island's 녹슨 쇠 (#166, "연장 창고"): a wide glass bowl of water with a rusty nail leaning in it, a nail lying
+## beside it and a little shed sign on a post.
+static func _rust(b: ArtMeshBuilder, xf: Transform3D) -> float:
+	b.add_cylinder(xf * Transform3D(Basis(), Vector3(-0.2, 0.0, 0.0)), 0.4, 0.5, 0.3, 10, Color("dceefa"), true, Color("a9d8f2"))
+	_rod(b, xf, Vector3(-0.35, 0.1, 0.0), Vector3(-0.05, 0.85, 0.0), 0.045, RustProps.BLOB_OLD)
+	_ball(b, xf, Vector3(-0.05, 0.86, 0.0), 0.1, RustProps.METAL_HEAD)
+	_ball(b, xf, Vector3(-0.22, 0.5, 0.06), 0.06, RustProps.BLOB_YOUNG)
+	_rod(b, xf, Vector3(0.45, 0.05, 0.25), Vector3(0.9, 0.05, 0.25), 0.04, RustProps.METAL)
+	_rod(b, xf, Vector3(-0.2, 0.3, -0.4), Vector3(-0.2, 1.0, -0.4), 0.035, ArtPalette.WOOD_GRAIN)
+	_box(b, xf, Vector3(-0.2, 1.0, -0.4), Vector3(0.5, 0.3, 0.06), RustProps.BLOB_YOUNG, RustProps.BLOB_OLD)
 	return 1.35
 
 

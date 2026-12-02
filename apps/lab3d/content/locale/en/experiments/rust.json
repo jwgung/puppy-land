@@ -1,0 +1,192 @@
+{
+  "title": "Why does iron rust?",
+  "category": "Matter and change",
+  "question": "What happens to a nail left in water?",
+  "steps": [
+    "Drag the nail into the bowl.",
+    "Once it is in, the time runs by itself. While it runs the buttons at the bottom left are locked.",
+    "Use the buttons at the bottom left to change the bowl and the nail."
+  ],
+  "observe": "Iron meets water and air (oxygen) and slowly turns into rust. In a dry bowl there is no water, so it hardly rusts. In salt water it rusts faster. Oil keeps the water and air off the iron, so it does not rust.",
+  "terms": [
+    {
+      "name": "Rust",
+      "description": "What iron turns into when it meets water and air: a red, crumbly powder."
+    },
+    {
+      "name": "Oxygen",
+      "description": "A gas in the air. Iron needs it, with water, to rust."
+    }
+  ],
+  "law": {
+    "equation": "iron + water + oxygen → rust",
+    "title": "Iron rusts with water and air, and faster in salt water",
+    "description": "Iron that meets water and air slowly turns into rust. It rusts faster in salt water, and with oil on it the water and air cannot reach it, so it does not rust."
+  },
+  "tip": "Drag the nail into the bowl and the time runs by itself. Drag the nail again and the time stops; put it in the bowl and it goes on.",
+  "tip_short": "Drag the nail into the bowl",
+  "controls": [
+    {
+      "label": "Bowl",
+      "options": [
+        {
+          "label": "Dry bowl"
+        },
+        {
+          "label": "Water"
+        },
+        {
+          "label": "Salt water"
+        }
+      ]
+    },
+    {
+      "label": "Nail",
+      "options": [
+        {
+          "label": "As it is"
+        },
+        {
+          "label": "Oiled"
+        }
+      ]
+    }
+  ],
+  "actions": [
+    {
+      "label": "Start over"
+    }
+  ],
+  "predict": {
+    "question": "Dry bowl or water bowl: where will the nail rust?",
+    "choices": [
+      {
+        "label": "Dry bowl",
+        "guess": "I think it rusts in the dry bowl!"
+      },
+      {
+        "label": "Water bowl",
+        "guess": "I think it rusts in the water bowl!"
+      }
+    ],
+    "reason": "Iron rusts only when it meets water and air together.",
+    "bridge": "Let's put one in and see!"
+  },
+  "missions": {
+    "stages": [
+      {
+        "text": "Make the nail rust!",
+        "say": "Iron that meets water and air slowly turns into rust. In a dry place it hardly rusts.",
+        "win": "Red rust appeared!",
+        "miss": "Put it in the water bowl!",
+        "miss_conditions": "Pick the water bowl!"
+      },
+      {
+        "text": "Make it rust faster!",
+        "say": "Iron rusts much faster in salt water. The sea wind has salt in it too.",
+        "win": "So the lens rim rusted like this!",
+        "miss": "Put it in the salt water!",
+        "miss_conditions": "Pick the salt water bowl!"
+      },
+      {
+        "text": "Will an oiled nail rust?",
+        "say": "Wrapped in oil or paint, water and air cannot reach the iron. So it does not rust.",
+        "win": "Shiny just as before! A piece!",
+        "miss": "Put oil on it!",
+        "miss_conditions": "Pick the oiled nail!"
+      }
+    ]
+  },
+  "story": {
+    "keeper": "This is the shed for the lighthouse tools. But all the nails are covered in red powder.",
+    "clue": "Red powder! The same as on the lens rim!",
+    "map_clue": "On the lighthouse hill, where the tool shed is!"
+  },
+  "kid": {
+    "intro": "This is the rust lab. When iron meets water and air and turns into a red crumbly powder, that is called **rust**.",
+    "title": "Let's put the nail in the bowl!",
+    "place": "Rusty iron",
+    "say": "Iron rusts with water and air. It rusts faster in salt water, and oil keeps it from rusting.",
+    "tip": "Drag the nail into the bowl.",
+    "cards": {
+      "nail": "Nail",
+      "bowl": "Bowl",
+      "oil": "Oil"
+    },
+    "picks": {
+      "bowl": [
+        {
+          "label": "Dry bowl"
+        },
+        {
+          "label": "Water"
+        },
+        {
+          "label": "Salt water"
+        }
+      ],
+      "oil": [
+        {
+          "label": "As it is"
+        },
+        {
+          "label": "Oiled"
+        }
+      ]
+    }
+  },
+  "note": {
+    "law": "Iron that meets water and air rusts. It rusts faster in salt water, and oil keeps it from rusting.",
+    "learn": "Iron that meets water and oxygen forms rust (iron oxide-hydroxide). With no water it hardly rusts. Salt dissolved in water carries current better and speeds up the rusting, which is why iron by the sea rusts fast. In this lab the nail is rusted over in two days in water and one day in salt water (play values). An oiled nail keeps the water and oxygen off, so in the same day it stays almost as it was (here it rusts at 6 % of the bare nail's rate). Paint or plating protect iron the same way. Rust crumbles iron, which weakens parts that must hold tight, like the lighthouse lens rim.",
+    "talk": [
+      "Can we find something rusty at home?",
+      "Why are iron railings by the sea painted so often?"
+    ],
+    "formula": "4 Fe + 3 O2 + 6 H2O → 4 Fe(OH)3 (rust), time to rust: water 2 days, salt water 1 day, an oiled nail 6 % of the rate",
+    "numbers": [
+      {
+        "label": "Nail"
+      },
+      {
+        "label": "Bowl"
+      },
+      {
+        "label": "Oil"
+      }
+    ]
+  },
+  "observations": [
+    {
+      "label": "Nail"
+    },
+    {
+      "label": "Bowl"
+    },
+    {
+      "label": "Oil"
+    }
+  ],
+  "graph": {
+    "title": "Time gone by and how rusty the nail is",
+    "x": {
+      "label": "Time gone by (fast forward)"
+    },
+    "y": {
+      "label": "How rusty"
+    },
+    "series": [
+      {
+        "label": "Water"
+      },
+      {
+        "label": "Salt water"
+      },
+      {
+        "label": "Oiled nail in salt water"
+      },
+      {
+        "label": "Now"
+      }
+    ]
+  }
+}
