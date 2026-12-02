@@ -88,6 +88,8 @@ static func add(b: ArtMeshBuilder, id: String, xf: Transform3D) -> float:
 			return _tooth(b, xf)
 		"bubble":
 			return _bubble(b, xf)
+		"fire":
+			return _fire(b, xf)
 	_rod(b, xf, Vector3.ZERO, Vector3(0.0, 1.0, 0.0), 0.08, ArtPalette.BLUE)
 	_ball(b, xf, Vector3(0.0, 1.15, 0.0), 0.2, ArtPalette.WHITE)
 	return 1.35
@@ -805,6 +807,18 @@ static func _bubble(b: ArtMeshBuilder, xf: Transform3D) -> float:
 	_ball(b, xf, Vector3(0.5, 1.05, 0.1), 0.3, Color("ff8fae"))
 	_rod(b, xf, Vector3(-0.2, 0.0, -0.4), Vector3(-0.2, 1.0, -0.4), 0.035, ArtPalette.WOOD_GRAIN)
 	_box(b, xf, Vector3(-0.2, 1.0, -0.4), Vector3(0.5, 0.3, 0.06), Color("ff5d86"), Color("ff8fae"))
+	return 1.35
+
+
+## The curie island's 불이 타려면 (#165, "촛불 오두막"): a little wooden hut with a red roof, a candle burning on a saucer in front
+## of it and a glass cup upside down beside the candle.
+static func _fire(b: ArtMeshBuilder, xf: Transform3D) -> float:
+	_box(b, xf, Vector3(0.0, 0.35, -0.35), Vector3(0.8, 0.7, 0.6), ArtPalette.WOOD, ArtPalette.WOOD_GRAIN)
+	b.add_cylinder(xf * Transform3D(Basis(Vector3.UP, PI * 0.25), Vector3(0.0, 0.7, -0.35)), 0.6, 0.0, 0.5, 4, Color("e0614a"))
+	b.add_cylinder(xf * Transform3D(Basis(), Vector3(-0.3, 0.0, 0.35)), 0.2, 0.22, 0.05, 10, Color("e0614a"))
+	b.add_cylinder(xf * Transform3D(Basis(), Vector3(-0.3, 0.05, 0.35)), 0.09, 0.09, 0.35, 10, Color("fff3da"), true, Color("fffaf0"))
+	_ball(b, xf, Vector3(-0.3, 0.52, 0.35), 0.09, Color("ffc61a"))
+	b.add_cylinder(xf * Transform3D(Basis(), Vector3(0.35, 0.0, 0.35)), 0.2, 0.18, 0.5, 10, Color("dceefa"))
 	return 1.35
 
 

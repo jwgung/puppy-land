@@ -53,7 +53,9 @@ const KINDS := ["long_arc", "same_arc", "fall_together", "fall_heavy_first", "li
 	# #163 (이 지키기): does an eggshell soaked in vinegar go soft or stay as it is?
 	"tooth_soft", "tooth_hard",
 	# #164 (거품 풍선): does vinegar with baking soda fizz and fill the balloon, or does nothing happen?
-	"bubble_fizz", "bubble_none"]
+	"bubble_fizz", "bubble_none"] \
+	# #165 (불이 타려면): does a candle under a cup go out or keep burning? (listed once, in FirePictures)
+	+ FirePictures.PREDICT_KINDS
 const STRONG := Color("e2683c")
 const PALE := Color("c9b892")
 const GROUND := Color("8a6a46")
@@ -75,6 +77,9 @@ const INK := Color("2a3cb0")            # the ink in the glasses (ink_*, #156)
 ## Draws `kind` filling `canvas` (an unknown kind draws the ground only).
 static func draw(canvas: Control, kind: String) -> void:
 	var r := Rect2(Vector2.ZERO, canvas.size).grow(-6.0)
+	if kind in FirePictures.PREDICT_KINDS:   # #165 (불이 타려면): the candle under a cup, out or still burning
+		FirePictures.predict(canvas, r, kind == FirePictures.PREDICT_KINDS[0], STRONG, PALE)
+		return
 	match kind:
 		"long_arc", "same_arc":
 			_throws(canvas, r, kind == "long_arc")
