@@ -57,7 +57,9 @@ const KINDS := ["long_arc", "same_arc", "fall_together", "fall_heavy_first", "li
 	# #165 (불이 타려면): does a candle under a cup go out or keep burning? (listed once, in FirePictures)
 	+ FirePictures.PREDICT_KINDS \
 	# #166 (녹슨 쇠): does the nail rust in a dry bowl or in water? (listed once, in RustPictures)
-	+ RustPictures.PREDICT_KINDS
+	+ RustPictures.PREDICT_KINDS \
+	# #167 (불꽃 색): does salt turn the fire yellow or blue? (listed once, in FlamePictures)
+	+ FlamePictures.PREDICT_KINDS
 const STRONG := Color("e2683c")
 const PALE := Color("c9b892")
 const GROUND := Color("8a6a46")
@@ -83,6 +85,9 @@ static func draw(canvas: Control, kind: String) -> void:
 		FirePictures.predict(canvas, r, kind == FirePictures.PREDICT_KINDS[0], STRONG, PALE)
 	if kind in RustPictures.PREDICT_KINDS:   # #166 (녹슨 쇠): a nail in a dry bowl or in a bowl of water
 		RustPictures.predict(canvas, r, kind, STRONG, PALE)
+		return
+	if kind in FlamePictures.PREDICT_KINDS:   # #167 (불꽃 색): salt into the fire, burning yellow or blue
+		FlamePictures.predict(canvas, r, kind == FlamePictures.PREDICT_KINDS[0], STRONG, PALE)
 		return
 	match kind:
 		"long_arc", "same_arc":

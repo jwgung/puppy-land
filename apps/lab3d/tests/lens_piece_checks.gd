@@ -36,7 +36,7 @@ func check_data() -> void:
 	var curie := Island.by_id("curie")
 	if curie.piece != Island.PIECE_LENS or PieceArt.of_island("curie") != PieceArt.LENS:
 		problems.append("curie gives %s" % curie.piece)
-	if curie.flame_spot() != "flame-color" or curie.held_spot() != "flame-color" or curie.flame_spot() != str(curie.order[Island.LENS_PIECES]):
+	if curie.flame_spot() != "flame" or curie.held_spot() != "flame" or curie.flame_spot() != str(curie.order[Island.LENS_PIECES]):
 		problems.append("curie's flame spot %s, held %s" % [curie.flame_spot(), curie.held_spot()])
 	if curie.slot_of("diffusion") != 0 or curie.slot_of("rust") != 10 or curie.slot_of("nowhere") != -1:
 		problems.append("slots %d %d %d" % [curie.slot_of("diffusion"), curie.slot_of("rust"), curie.slot_of("nowhere")])
