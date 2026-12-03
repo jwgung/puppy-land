@@ -92,6 +92,8 @@ static func add(b: ArtMeshBuilder, id: String, xf: Transform3D) -> float:
 			return _fire(b, xf)
 		"rust":
 			return _rust(b, xf)
+		"flame":
+			return _flame(b, xf)
 	_rod(b, xf, Vector3.ZERO, Vector3(0.0, 1.0, 0.0), 0.08, ArtPalette.BLUE)
 	_ball(b, xf, Vector3(0.0, 1.15, 0.0), 0.2, ArtPalette.WHITE)
 	return 1.35
@@ -834,6 +836,20 @@ static func _rust(b: ArtMeshBuilder, xf: Transform3D) -> float:
 	_rod(b, xf, Vector3(0.45, 0.05, 0.25), Vector3(0.9, 0.05, 0.25), 0.04, RustProps.METAL)
 	_rod(b, xf, Vector3(-0.2, 0.3, -0.4), Vector3(-0.2, 1.0, -0.4), 0.035, ArtPalette.WOOD_GRAIN)
 	_box(b, xf, Vector3(-0.2, 1.0, -0.4), Vector3(0.5, 0.3, 0.06), RustProps.BLOB_YOUNG, RustProps.BLOB_OLD)
+	return 1.35
+
+
+## The curie island's 불꽃 색 (#167, "무지개 등대", beside the rainbow lighthouse): a brass brazier with a fire in it (a
+## yellow, a green and a red tongue) and the three powder jars on a little stand.
+static func _flame(b: ArtMeshBuilder, xf: Transform3D) -> float:
+	b.add_cylinder(xf * Transform3D(Basis(), Vector3(-0.2, 0.0, 0.0)), 0.3, 0.18, 0.3, 10, FlameProps.BRASS.darkened(0.12))
+	b.add_cylinder(xf * Transform3D(Basis(), Vector3(-0.2, 0.3, 0.0)), 0.2, 0.42, 0.25, 10, FlameProps.BRASS, true, FlameProps.COAL)
+	var tongues := [FlameProps.YELLOW, FlameProps.GREEN, FlameProps.RED]
+	for k in tongues.size():
+		b.add_cylinder(xf * Transform3D(Basis(), Vector3(-0.38 + 0.18 * k, 0.55, 0.0)), 0.1, 0.0, 0.45 + 0.15 * (k % 2), 6, tongues[k][1])
+	_box(b, xf, Vector3(0.55, 0.15, 0.3), Vector3(0.6, 0.3, 0.3), ArtPalette.WOOD, ArtPalette.WOOD.lightened(0.15))
+	for k in FlameModel.SEQUENCE.size():
+		b.add_cylinder(xf * Transform3D(Basis(), Vector3(0.37 + 0.18 * k, 0.3, 0.3)), 0.07, 0.07, 0.16, 8, FlameProps.POWDERS[FlameModel.SEQUENCE[k]])
 	return 1.35
 
 

@@ -2,8 +2,9 @@
 ## (three zones: the kitchen village on a meadow, the spring village round its pond, the lighthouse
 ## hill; 12 spots in the story's order; the lighthouse), its map is laid out on land (every stage on
 ## the grass and out of the pond, 2.5 m apart, the paths on the grass, the trees and rocks clear),
-## and while its spots are not all labs yet (LABS: #156 the first) it is an island in the making: never
-## open, even after the hutton island, and its card says 곧 만나요 (docs/islands/curie.md). The island is a flask (2026-11-13 user "섬 모양 자체를 플라스크로"): its neck reaches out to the mouth where the rainbow
+## and while its list entry says "making" (#167: every spot a lab, the finale #168 and the release #170 still to come;
+## LABS: #156 the first) it is an island in the making: never open, even after the hutton island, and its card says
+## 곧 만나요 (docs/islands/curie.md). The island is a flask (2026-11-13 user "섬 모양 자체를 플라스크로"): its neck reaches out to the mouth where the rainbow
 ## lighthouse stands on the rock lip, not on the sand; broken neck or village data says what is wrong.
 ## The flask lies at a slant (2026-11-16 user "방향을 좀 바꿔줄래? 비스듬하게", pick A): turn_deg -25
 ## turns the whole island, its neck up and to the right (away from the default view), nothing moved
@@ -13,10 +14,10 @@ extends RefCounted
 const UI_THEME := "res://scripts/app/ui_theme.gd"
 const PHONE := Vector2(1560, 720)
 const ORDER := ["diffusion", "dissolving", "melt-cook", "dough", "clean-water", "soap", "cabbage", "tooth",
-	"bubble", "fire", "rust", "flame-color"]
+	"bubble", "fire", "rust", "flame"]
 const ZONES := {"kitchen": "meadow", "spring": "pond", "lighthouse": "hill"}
-## The spots that are labs already (#156, #157, #158, #159, #160, #161, #162, #163, #164, #165, #166 on): the others are places in the making.
-const LABS := ["diffusion", "dissolving", "melt-cook", "dough", "clean-water", "soap", "cabbage", "tooth", "bubble", "fire", "rust"]
+## The spots that are labs already (#156 to #167: all twelve; the island stays in the making by its list entry until #170).
+const LABS := ["diffusion", "dissolving", "melt-cook", "dough", "clean-water", "soap", "cabbage", "tooth", "bubble", "fire", "rust", "flame"]
 ## The island's turn (curie.json turn_deg, 2026-11-16 user pick A): the flask's neck this far round from +x.
 const TURN := -25.0
 
@@ -50,7 +51,7 @@ func check_data() -> void:
 			problems.append("zone %s" % zone)
 	if island.spots() != ORDER:
 		problems.append("map order %s (zone by zone, as the story goes)" % str(island.map_spots()))
-	if not island.features.has("lighthouse") or island.lookout != "flame-color":
+	if not island.features.has("lighthouse") or island.lookout != "flame":
 		problems.append("lighthouse %s, lookout %s" % [str(island.features.get("lighthouse")), island.lookout])
 	if Island.opens_after("curie") != "hutton":
 		problems.append("opens after %s" % Island.opens_after("curie"))
@@ -77,7 +78,7 @@ func check_flask() -> void:
 		var flame: Dictionary = {}
 		for zone in island.zones:
 			for spot in island.zones[zone].spots:
-				if spot[0] == "flame-color":
+				if spot[0] == "flame":
 					flame = {"at": Vector2(spot[1][0], spot[1][1])}
 		if flame.is_empty() or flame.at.dot(dir) < map.coast_radius(deg_to_rad(float(neck[0])) + 0.5, false):
 			problems.append("the flame spot is not out in the neck")
@@ -180,7 +181,7 @@ func check_in_making() -> void:
 	var done := {}
 	for id in Island.by_id("hutton").spots():
 		done[id] = MissionRound.missions(ExperimentRegistry.find(id)).get("stages", []).size()
-	if island.playable() or Island.is_open("curie", done):
+	if island.playable() or Island.is_open("curie", done) or not bool(Island.entry("curie").get("making", false)):
 		problems.append("open in the making (playable %s)" % island.playable())
 	if IslandStore.product_of("curie") != "":
 		problems.append("a product before it is playable: %s" % IslandStore.product_of("curie"))

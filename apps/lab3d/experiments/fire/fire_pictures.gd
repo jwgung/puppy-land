@@ -36,8 +36,9 @@ static func candle(canvas: Control, foot: Vector2, tall: float) -> Vector2:
 	return top + Vector2(0.0, -tall * 0.14)
 
 
-## A flame on the wick top `at`, `size` tall: a drop, round below and pointed above, with a pale core.
-static func flame(canvas: Control, at: Vector2, size: float) -> void:
+## A flame on the wick top `at`, `size` tall: a drop, round below and pointed above, with a pale core; a candle's colours
+## unless others are given (the 불꽃 색 spot's pictures, #167).
+static func flame(canvas: Control, at: Vector2, size: float, body := FLAME, rim := FLAME_RIM, pale := FLAME_CORE) -> void:
 	var points := PackedVector2Array()
 	var core := PackedVector2Array()
 	for k in 24:
@@ -50,9 +51,9 @@ static func flame(canvas: Control, at: Vector2, size: float) -> void:
 		points.append(Vector2(2.0 * at.x - p.x, p.y))
 		var q := core[k]
 		core.append(Vector2(2.0 * at.x - q.x, q.y))
-	canvas.draw_colored_polygon(points, FLAME)
-	canvas.draw_polyline(points, FLAME_RIM, 2.0, true)
-	canvas.draw_colored_polygon(core, FLAME_CORE)
+	canvas.draw_colored_polygon(points, body)
+	canvas.draw_polyline(points, rim, 2.0, true)
+	canvas.draw_colored_polygon(core, pale)
 
 
 ## A wavy wisp of smoke rising from `at`, `size` tall.

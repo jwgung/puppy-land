@@ -277,6 +277,14 @@
 ##    gas pool, the bottle's level liquid and bubbles), the cat (cheer, stepping back, holding the bottle off the table), the
 ##    finished round, the draw and MultiMesh budgets, no number, the screen, what matters in view, the spot, the pictures,
 ##    the opening and the piece in the glass box.
+## 25l. 불꽃 색 (tests/flame_checks.gd, #167 2026-12-03): Curie Island's twelfth lab (the big scene), its lines against
+##    docs/islands/curie-lines.md 12 (the substances' names in the guardian's note only), the model against the textbook
+##    (sodium's 589 nm yellow, copper's green, strontium's red by the visible spectrum's colour bands), the judging (salt's
+##    yellow, the mystery flame's copper, yellow, green and red in turn), the order kept across the powders picked, the
+##    hand (a tap on the spoon), the motion (the fire always flickering, the colour climbing the flame from its foot, the
+##    flare, sparks and embers within the particle budget, the lanterns, the lens coming together and lighting), the fire
+##    shader's candle defaults, the cat, the finished round, the draw and MultiMesh budgets, no number, the screen, what
+##    matters in view, the spot (the island still in the making), the pictures, the opening and the piece in the lens.
 ## 25j. 녹슨 쇠 (tests/rust_checks.gd, #166 2026-12-02): Curie Island's eleventh lab, its lines against
 ##    docs/islands/curie-lines.md 11, the model (no rust in a dry bowl, salt water faster than water, oil holds it back), the
 ##    two condition rows locked while the time runs, the judging, the nail dragged into the bowl, the motion (the rust
@@ -641,6 +649,11 @@ func _run() -> void:
 	_expect(fire != null and fire.can_instantiate(), "fire checks compile", "")
 	if fire != null and fire.can_instantiate():
 		await fire.new(self, _expect).run()
+	print("== 불꽃 색 (#167): Curie Island's twelfth lab, its lines, model, judging, the hand, the motion, the lens, budget, view and piece ==")
+	var flame: GDScript = load("res://tests/flame_checks.gd")
+	_expect(flame != null and flame.can_instantiate(), "flame checks compile", "")
+	if flame != null and flame.can_instantiate():
+		await flame.new(self, _expect).run()
 	print("== the hutton cast (#114): Puppy and his bubble clear of Dugi's box in every lab ==")
 	var hutton_cast: GDScript = load("res://tests/hutton_cast_checks.gd")
 	_expect(hutton_cast != null and hutton_cast.can_instantiate(), "hutton cast checks compile", "")
