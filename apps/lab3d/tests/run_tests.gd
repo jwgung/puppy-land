@@ -138,11 +138,11 @@
 ##    tests/cloud_sync_checks.gd.
 ## 22c2. the curie island's map (tests/curie_map_checks.gd, #152 2026-11-13): content/islands/curie.json
 ##    (three zones, 12 spots in the story's order, the lighthouse), its stages and paths on land, an
-##    island in the making (never open, 곧 만나요 on its card); the whole island turned by turn_deg -25
+##    released island (open after hutton, island_curie); the whole island turned by turn_deg -25
 ##    (2026-11-16: the flask's neck up and to the right, every place the unturned one turned).
 ## 22c. the hutton island's map (tests/hutton_map_checks.gd, #72 2026-11-06): content/islands/hutton.json
 ##    (11 spots once in the order, the lookout on the square, the features checked), open after the
-##    first island, now that every spot is a lab (an island in the making never opens), its map (one
+##    first island, now that every spot is a lab (an island in the making never opens; curie is released), its map (one
 ##    mesh within the mechanics map's vertices; coast sand, valley,
 ##    volcano, river to the sea, lighthouse, sundial clear of the spots and the three), a tap opens
 ##    nothing, its coast and valley labs' ground.
@@ -246,6 +246,58 @@
 ##    catches the soil, charcoal the colour and smell, only boiling clears the germs), the judging (a tilt and
 ##    the touch stand-in judge the same), the bellows, the places, no number, what matters in view, the spot,
 ##    the opening and the piece.
+## 25i. 비누로 손 씻기 (tests/soap_checks.gd, #161 2026-12-01): Curie Island's sixth lab, its lines against
+##    docs/islands/curie-lines.md 6 (the soap-grain card on the question's reason), the model against the textbook
+##    (soil off with water, oil only with soap, the germs with soap in 20 s of rubbing), the one-finger rub judged
+##    in the lab (a slow drag or a still finger is none; clean is judged while still rubbed), the Manipulator's
+##    drag and hand guide, the places, no number, what matters in view, the spot, the opening and the piece.
+## 25g. 신 것과 미끈한 것 (tests/cabbage_checks.gd, #162 2026-12-01): Curie Island's seventh lab, its lines against
+##    docs/islands/curie-lines.md 7 (the detergent warning), the model against the textbook (the pH of vinegar, lemon, soapy
+##    water and baking soda water, the colours' bands, soda eating an acid up and stopping at its own pH), the judging (too
+##    much soda goes green, vinegar puts it right), the dropper's press and the bread cat, the thing buttons and the cups, the
+##    water's colour, no number, what matters in view, the spot, the pictures, the opening and the piece.
+## 25h. 이 지키기 (tests/tooth_checks.gd, #163 2026-12-01): Curie Island's eighth lab, its lines against
+##    docs/islands/curie-lines.md 8 (stages 1-2's miss 밤이 지날 때까지), the model against the textbook (vinegar
+##    softens the eggshell in a day, the weaker sour drink in two, fluoride toothpaste holds it back to a
+##    tenth), the two condition rows locked while the time runs, the judging, the shell dragged into the cup,
+##    the night, the look, the finished round, no number, what matters in view, the ring, the spot, the
+##    pictures, the opening and the piece in the egg.
+## 25i. 거품 풍선 (tests/bubble_checks.gd, #164 2026-12-02): Curie Island's ninth lab, its lines against
+##    docs/islands/curie-lines.md 9, the model against the textbook (gas only where vinegar and baking soda meet, 5 g of soda
+##    makes 2.6 g of gas, the closed bottle's weight the same at every moment), the three condition buttons locked while a
+##    pour is under way, the judging, the spoon tapped (a hold object), the motion (the bottle and balloon never still, the
+##    balloon fills without a jump, the foam, the cat's cheer and head tilt), the scale (the needle never moves, the mark, the
+##    plate's shiver), the bottle's stage place, the finished round, the draw and MultiMesh budgets, no number, what matters in
+##    view, the spot, the pictures, the opening and the piece in the chest on the scale.
+## 25k. 불이 타려면 (tests/fire_checks.gd, #165 2026-12-02): Curie Island's tenth lab, its lines against
+##    docs/islands/curie-lines.md 10, the model against the textbook (a cup's usable oxygen: the small cup 3.2 s, the big one
+##    2.5 times as long, a long wick twice as fast, the bubble gas out once it covers the wick), the judging, the conditions
+##    locked while the candle is covered, the hand (the cup dragged over the candle or back, the bottle tipped, the wick
+##    tapped), the motion (the flame always flickering and shrinking under the cup, the cup's lean and bounce, the smoke, the
+##    gas pool, the bottle's level liquid and bubbles), the cat (cheer, stepping back, holding the bottle off the table), the
+##    finished round, the draw and MultiMesh budgets, no number, the screen, what matters in view, the spot, the pictures,
+##    the opening and the piece in the glass box.
+## 25l. 불꽃 색 (tests/flame_checks.gd, #167 2026-12-03): Curie Island's twelfth lab (the big scene), its lines against
+##    docs/islands/curie-lines.md 12 (the substances' names in the guardian's note only), the model against the textbook
+##    (sodium's 589 nm yellow, copper's green, strontium's red by the visible spectrum's colour bands), the judging (salt's
+##    yellow, the mystery flame's copper, yellow, green and red in turn), the order kept across the powders picked, the
+##    hand (a tap on the spoon), the motion (the fire always flickering, the colour climbing the flame from its foot, the
+##    flare, sparks and embers within the particle budget, the lanterns, the lens coming together and lighting), the fire
+##    shader's candle defaults, the cat, the finished round, the draw and MultiMesh budgets, no number, the screen, what
+##    matters in view, the spot (the island still in the making), the pictures, the opening and the piece in the lens.
+## 25j. 녹슨 쇠 (tests/rust_checks.gd, #166 2026-12-02): Curie Island's eleventh lab, its lines against
+##    docs/islands/curie-lines.md 11, the model (no rust in a dry bowl, salt water faster than water, oil holds it back), the
+##    two condition rows locked while the time runs, the judging, the nail dragged into the bowl, the motion (the rust
+##    continuous in time, the nail's sway and press, the cat's cheer and head tilt, the ripples and bubbles), the night, the
+##    finished round, the draw and MultiMesh budgets, no number, what matters in view, the ring, the spot, the pictures, the
+##    opening and the piece in the tool chest.
+## 25m. the curie finale "무지개 등대" (tests/curie_finale_checks.gd, #168 2026-12-05): its 9 lines against
+##    docs/islands/curie-lines.md's finale section (number, speaker, face; English has 9; no card; 반말), the lamp on its own
+##    (dark, lit without a jump, a turn in TURN_S, only over the sea), the dark lamp before it, the finale watched to the end
+##    with nothing touched (the four and 야옹이 at the flame spot, the night and the lamp on line 1, the beam turning, the
+##    boats coming home from line 4 always closer with a shortening wake, the ribbon and fireworks on line 8, the day on line
+##    9), its draws and no particles, the end state (day, no star, the lamp without its beam, the boats docked), once only,
+##    건너뛰기.
 ## 24l. the hutton cast (tests/hutton_cast_checks.gd, #114 2026-11-10): in every Hutton lab on the
 ##    tablet and the phone, Puppy's result bubble clear of Dugi's open box and portrait, Puppy at most
 ##    half under them.
@@ -454,7 +506,7 @@ func _run() -> void:
 	_expect(hutton != null and hutton.can_instantiate(), "hutton map checks compile", "")
 	if hutton != null and hutton.can_instantiate():
 		await hutton.new(self, _expect).run()
-	print("== the curie island's map (#152: its layout on land, an island in the making) ==")
+	print("== the curie island's map (#152: its layout on land, released with #170) ==")
 	var curie: GDScript = load("res://tests/curie_map_checks.gd")
 	_expect(curie != null and curie.can_instantiate(), "curie map checks compile", "")
 	if curie != null and curie.can_instantiate():
@@ -574,6 +626,46 @@ func _run() -> void:
 	_expect(clean_water != null and clean_water.can_instantiate(), "clean-water checks compile", "")
 	if clean_water != null and clean_water.can_instantiate():
 		await clean_water.new(self, _expect).run()
+	print("== 비누로 손 씻기 (#161): Curie Island's sixth lab, its lines, model, rub, judging, view and piece ==")
+	var soap: GDScript = load("res://tests/soap_checks.gd")
+	_expect(soap != null and soap.can_instantiate(), "soap checks compile", "")
+	if soap != null and soap.can_instantiate():
+		await soap.new(self, _expect).run()
+	print("== 신 것과 미끈한 것 (#162): Curie Island's seventh lab, its lines, model, judging, dropper, colours, view and piece ==")
+	var cabbage: GDScript = load("res://tests/cabbage_checks.gd")
+	_expect(cabbage != null and cabbage.can_instantiate(), "cabbage checks compile", "")
+	if cabbage != null and cabbage.can_instantiate():
+		await cabbage.new(self, _expect).run()
+	print("== 이 지키기 (#163): Curie Island's eighth lab, its lines, model, judging, the shell into the cup, view and piece ==")
+	var tooth: GDScript = load("res://tests/tooth_checks.gd")
+	_expect(tooth != null and tooth.can_instantiate(), "tooth checks compile", "")
+	if tooth != null and tooth.can_instantiate():
+		await tooth.new(self, _expect).run()
+	print("== 거품 풍선 (#164): Curie Island's ninth lab, its lines, model, judging, the spoon tap, the motion, the scale, budget, view and piece ==")
+	var bubble: GDScript = load("res://tests/bubble_checks.gd")
+	_expect(bubble != null and bubble.can_instantiate(), "bubble checks compile", "")
+	if bubble != null and bubble.can_instantiate():
+		await bubble.new(self, _expect).run()
+	print("== 녹슨 쇠 (#166): Curie Island's eleventh lab, its lines, model, judging, the nail dragged into the bowl, the motion, budget, view and piece ==")
+	var rust: GDScript = load("res://tests/rust_checks.gd")
+	_expect(rust != null and rust.can_instantiate(), "rust checks compile", "")
+	if rust != null and rust.can_instantiate():
+		await rust.new(self, _expect).run()
+	print("== 불이 타려면 (#165): Curie Island's tenth lab, its lines, model, judging, the hand, the motion, the cat, budget, view and piece ==")
+	var fire: GDScript = load("res://tests/fire_checks.gd")
+	_expect(fire != null and fire.can_instantiate(), "fire checks compile", "")
+	if fire != null and fire.can_instantiate():
+		await fire.new(self, _expect).run()
+	print("== 불꽃 색 (#167): Curie Island's twelfth lab, its lines, model, judging, the hand, the motion, the lens, budget, view and piece ==")
+	var flame: GDScript = load("res://tests/flame_checks.gd")
+	_expect(flame != null and flame.can_instantiate(), "flame checks compile", "")
+	if flame != null and flame.can_instantiate():
+		await flame.new(self, _expect).run()
+	print("== the curie finale (#168): its lines, the lamp, the finale watched to the end, the boats home, the end state, once, skip ==")
+	var curie_finale: GDScript = load("res://tests/curie_finale_checks.gd")
+	_expect(curie_finale != null and curie_finale.can_instantiate(), "curie finale checks compile", "")
+	if curie_finale != null and curie_finale.can_instantiate():
+		await curie_finale.new(self, _expect).run()
 	print("== the hutton cast (#114): Puppy and his bubble clear of Dugi's box in every lab ==")
 	var hutton_cast: GDScript = load("res://tests/hutton_cast_checks.gd")
 	_expect(hutton_cast != null and hutton_cast.can_instantiate(), "hutton cast checks compile", "")

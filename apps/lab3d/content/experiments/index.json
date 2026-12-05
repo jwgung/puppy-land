@@ -35,7 +35,14 @@
       "dissolving.json",
       "melt-cook.json",
       "dough.json",
-      "clean-water.json"
+      "clean-water.json",
+      "soap.json",
+      "cabbage.json",
+      "tooth.json",
+      "bubble.json",
+      "fire.json",
+      "rust.json",
+      "flame.json"
     ]
   }
 }

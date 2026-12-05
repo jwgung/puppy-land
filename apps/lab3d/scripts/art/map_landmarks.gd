@@ -80,6 +80,20 @@ static func add(b: ArtMeshBuilder, id: String, xf: Transform3D) -> float:
 			return _dough(b, xf)
 		"clean-water":
 			return _clean_water(b, xf)
+		"soap":
+			return _soap(b, xf)
+		"cabbage":
+			return _cabbage(b, xf)
+		"tooth":
+			return _tooth(b, xf)
+		"bubble":
+			return _bubble(b, xf)
+		"fire":
+			return _fire(b, xf)
+		"rust":
+			return _rust(b, xf)
+		"flame":
+			return _flame(b, xf)
 	_rod(b, xf, Vector3.ZERO, Vector3(0.0, 1.0, 0.0), 0.08, ArtPalette.BLUE)
 	_ball(b, xf, Vector3(0.0, 1.15, 0.0), 0.2, ArtPalette.WHITE)
 	return 1.35
@@ -314,25 +328,44 @@ static func volcano(b: ArtMeshBuilder, xf: Transform3D, radius: float, height: f
 ## A lighthouse on its rock: a red and white striped tower, a white gallery, the yellow lamp and a
 ## red roof (about 2.4 m). `rainbow` (the curie island's, Island
 ## lighthouse_rainbow): six rainbow bands, a little taller, its lamp dark (the crystal lens is in
-## pieces until the finale, docs/islands/curie.md).
+## pieces until the finale, docs/islands/curie.md; LighthouseLamp lights it on the map, #168).
 static func lighthouse(b: ArtMeshBuilder, xf: Transform3D, rainbow := false) -> void:
 	b.ao_min = 0.8
 	b.ao_height = 0.3
 	b.add_cylinder(xf * Transform3D(Basis(), Vector3(0.0, -0.2, 0.0)), 0.58, 0.48, 0.42, 8, ArtPalette.ROCK)
 	var bands := RAINBOW.size() if rainbow else 4
-	var tower := 1.9 if rainbow else 1.5
+	var tower := _tower(rainbow)
 	for k in bands:
 		var t0 := float(k) / bands
 		var t1 := float(k + 1) / bands
 		var r0 := lerpf(0.33, 0.24, t0)
 		var r1 := lerpf(0.33, 0.24, t1)
 		var band: Color = RAINBOW[k] if rainbow else (ArtPalette.RED if k % 2 == 0 else ArtPalette.WHITE)
-		b.add_cylinder(xf * Transform3D(Basis(), Vector3(0.0, 0.2 + tower * t0, 0.0)), r0, r1, tower / bands, 10, band, false)
-	var deck := 0.2 + tower
-	b.add_cylinder(xf * Transform3D(Basis(), Vector3(0.0, deck, 0.0)), 0.36, 0.36, 0.08, 10, ArtPalette.WHITE)
+		b.add_cylinder(xf * Transform3D(Basis(), Vector3(0.0, TOWER_FOOT + tower * t0, 0.0)), r0, r1, tower / bands, 10, band, false)
+	var deck := TOWER_FOOT + tower
+	b.add_cylinder(xf * Transform3D(Basis(), Vector3(0.0, deck, 0.0)), 0.36, 0.36, DECK_HEIGHT, 10, ArtPalette.WHITE)
 	b.ao_min = 1.0
-	b.add_cylinder(xf * Transform3D(Basis(), Vector3(0.0, deck + 0.08, 0.0)), 0.2, 0.2, 0.26, 8, LAMP_DARK if rainbow else ArtPalette.YELLOW, false)
-	b.add_cylinder(xf * Transform3D(Basis(), Vector3(0.0, deck + 0.34, 0.0)), 0.3, 0.0, 0.32, 10, RAINBOW[5] if rainbow else ArtPalette.RED)
+	b.add_cylinder(xf * Transform3D(Basis(), Vector3(0.0, deck + DECK_HEIGHT, 0.0)), LAMP_RADIUS, LAMP_RADIUS, LAMP_HEIGHT, 8, LAMP_DARK if rainbow else ArtPalette.YELLOW, false)
+	b.add_cylinder(xf * Transform3D(Basis(), Vector3(0.0, deck + DECK_HEIGHT + LAMP_HEIGHT, 0.0)), 0.3, 0.0, 0.32, 10, RAINBOW[5] if rainbow else ArtPalette.RED)
+
+
+## The lighthouse's tower (from TOWER_FOOT to the gallery), the gallery's height and the lamp room's
+## cylinder over it (lighthouse_lamp: where LighthouseLamp lights it).
+const TOWER_FOOT := 0.2
+const TOWER := 1.5
+const TOWER_RAINBOW := 1.9
+const DECK_HEIGHT := 0.08
+const LAMP_RADIUS := 0.2
+const LAMP_HEIGHT := 0.26
+
+
+static func _tower(rainbow: bool) -> float:
+	return TOWER_RAINBOW if rainbow else TOWER
+
+
+## The middle of the lighthouse's lamp above its foot (m).
+static func lighthouse_lamp(rainbow := false) -> float:
+	return TOWER_FOOT + _tower(rainbow) + DECK_HEIGHT + LAMP_HEIGHT * 0.5
 
 
 # --- the curie island's things (2026-11-13 user "화학섬 느낌이 나게"): the kitchen village's houses
@@ -340,6 +373,7 @@ static func lighthouse(b: ArtMeshBuilder, xf: Transform3D, rainbow := false) -> 
 
 const RAINBOW := [Color("ff5a5a"), Color("ff9a3c"), Color("ffd84a"), Color("5fd38a"), Color("4fa8ff"), Color("9b6bff")]
 const LAMP_DARK := Color("8a94a6")
+const LAMP_LIT := Color("fff7dc")    # the lit lamp (LighthouseLamp, #168) and its beam's white near the lamp
 const POTIONS := [Color("ff5fa2"), Color("36c2b4"), Color("9b6bff"), Color("ff9a3c")]
 const GLASS := Color("c9f1ff")
 const HOUSE_WALL := Color("fff1d6")
@@ -743,6 +777,99 @@ static func _clean_water(b: ArtMeshBuilder, xf: Transform3D) -> float:
 	b.add_cylinder(xf * Transform3D(Basis(), Vector3(0.3, 0.28, 0.1)), 0.12, 0.12, 0.42, 10, Color("dceefa"), true, CleanWaterProps.SAND)
 	b.add_cylinder(xf * Transform3D(Basis(), Vector3(0.3, 0.36, 0.1)), 0.125, 0.125, 0.14, 10, CleanWaterProps.SAND, false)
 	b.add_cylinder(xf * Transform3D(Basis(Vector3.BACK, deg_to_rad(30.0)), Vector3(0.55, 0.85, 0.1)), 0.16, 0.13, 0.24, 10, CleanWaterProps.KETTLE, true, CleanWaterProps.KETTLE_DARK)
+	return 1.35
+
+
+## The curie island's 비누로 손 씻기 (#161, "비누 거품 빨래터"): a little stone wash basin with water, a wooden
+## spout over it, a pink soap bar on its rim and soap bubbles above.
+static func _soap(b: ArtMeshBuilder, xf: Transform3D) -> float:
+	_box(b, xf, Vector3(0.0, 0.16, 0.0), Vector3(0.9, 0.32, 0.5), SoapProps.STONE, SoapProps.STONE_TOP)
+	_box(b, xf, Vector3(0.0, 0.33, 0.0), Vector3(0.74, 0.02, 0.36), SoapProps.WATER)
+	_rod(b, xf, Vector3(-0.55, 0.0, -0.15), Vector3(-0.55, 0.85, -0.15), 0.04, SoapProps.WOOD)
+	_rod(b, xf, Vector3(-0.55, 0.82, -0.15), Vector3(-0.15, 0.82, 0.0), 0.05, SoapProps.WOOD_LIGHT)
+	_box(b, xf, Vector3(0.28, 0.38, 0.12), Vector3(0.24, 0.1, 0.16), SoapProps.SOAP_BAR, SoapProps.SOAP_BAR.lightened(0.2))
+	_ball(b, xf, Vector3(0.12, 0.62, 0.05), 0.09, Color("e6f4ff"))
+	_ball(b, xf, Vector3(0.3, 0.78, 0.0), 0.12, Color("e6f4ff"))
+	_ball(b, xf, Vector3(0.05, 0.95, -0.05), 0.07, Color("e6f4ff"))
+	return 1.35
+
+
+## The curie island's 신 것과 미끈한 것 (#162, "보라색 양배추 밭"): a cup of purple cabbage water with a dropper (its red
+## bulb up) over it, and a purple cabbage head beside it.
+static func _cabbage(b: ArtMeshBuilder, xf: Transform3D) -> float:
+	var water := Color("8a4fc9")
+	b.add_cylinder(xf * Transform3D(Basis(), Vector3(-0.3, 0.0, 0.0)), 0.22, 0.28, 0.5, 10, Color("dceefa"), true, water.lightened(0.25))
+	b.add_cylinder(xf * Transform3D(Basis(), Vector3(-0.3, 0.0, 0.0)), 0.2, 0.25, 0.4, 10, water, false)
+	_rod(b, xf, Vector3(-0.3, 0.55, 0.0), Vector3(-0.3, 0.95, 0.0), 0.04, Color("bfe0ee"))
+	_ball(b, xf, Vector3(-0.3, 1.05, 0.0), 0.11, Color("e0483f"))
+	_ball(b, xf, Vector3(0.38, 0.3, 0.1), 0.3, Color("7a3f9d"))
+	_ball(b, xf, Vector3(0.38, 0.44, 0.1), 0.2, Color("a56fe0"))
+	return 1.35
+
+
+## The curie island's 이 지키기 (#163, "치약 가게가 있는 곳"): a glass of amber vinegar with an eggshell
+## in it, a tube of toothpaste (a blue band, a blue cap) lying beside it, a little shop sign on a post.
+static func _tooth(b: ArtMeshBuilder, xf: Transform3D) -> float:
+	b.add_cylinder(xf * Transform3D(Basis(), Vector3(-0.2, 0.0, 0.0)), 0.2, 0.26, 0.5, 10, Color("dceefa"), true, Color("e6cf86"))
+	_ball(b, xf, Vector3(-0.2, 0.34, 0.0), 0.15, ToothProps.SHELL)
+	_rod(b, xf, Vector3(0.18, 0.09, 0.15), Vector3(0.72, 0.09, 0.15), 0.09, ToothProps.TUBE_BODY, 8)
+	_rod(b, xf, Vector3(0.5, 0.09, 0.15), Vector3(0.62, 0.09, 0.15), 0.097, ToothProps.TUBE_BAND, 8)
+	_rod(b, xf, Vector3(0.72, 0.09, 0.15), Vector3(0.82, 0.09, 0.15), 0.06, ToothProps.TUBE_CAP, 8)
+	_rod(b, xf, Vector3(-0.2, 0.5, -0.35), Vector3(-0.2, 1.05, -0.35), 0.035, ArtPalette.WOOD_GRAIN)
+	_box(b, xf, Vector3(-0.2, 1.0, -0.35), Vector3(0.5, 0.3, 0.06), ToothProps.TUBE_BODY, ToothProps.TUBE_BAND)
+	return 1.35
+
+
+## The curie island's 거품 풍선 (#164, "풍선 가게"): a glass bottle of amber vinegar with a pink balloon on its mouth, a bigger pink
+## balloon floating on a string beside it, a little shop sign on a post.
+static func _bubble(b: ArtMeshBuilder, xf: Transform3D) -> float:
+	b.add_cylinder(xf * Transform3D(Basis(), Vector3(-0.25, 0.0, 0.0)), 0.3, 0.3, 0.55, 10, Color("dceefa"), true, Color("e6b85a"))
+	b.add_cylinder(xf * Transform3D(Basis(), Vector3(-0.25, 0.55, 0.0)), 0.3, 0.13, 0.22, 10, Color("dceefa"))
+	b.add_cylinder(xf * Transform3D(Basis(), Vector3(-0.25, 0.77, 0.0)), 0.13, 0.13, 0.2, 8, Color("dceefa"))
+	_ball(b, xf, Vector3(-0.25, 1.18, 0.0), 0.26, Color("ff5d86"))
+	_rod(b, xf, Vector3(0.5, 0.0, 0.1), Vector3(0.5, 0.8, 0.1), 0.012, Color("c9b892"), 4)
+	_ball(b, xf, Vector3(0.5, 1.05, 0.1), 0.3, Color("ff8fae"))
+	_rod(b, xf, Vector3(-0.2, 0.0, -0.4), Vector3(-0.2, 1.0, -0.4), 0.035, ArtPalette.WOOD_GRAIN)
+	_box(b, xf, Vector3(-0.2, 1.0, -0.4), Vector3(0.5, 0.3, 0.06), Color("ff5d86"), Color("ff8fae"))
+	return 1.35
+
+
+## The curie island's 불이 타려면 (#165, "촛불 오두막"): a little wooden hut with a red roof, a candle burning on a saucer in front
+## of it and a glass cup upside down beside the candle.
+static func _fire(b: ArtMeshBuilder, xf: Transform3D) -> float:
+	_box(b, xf, Vector3(0.0, 0.35, -0.35), Vector3(0.8, 0.7, 0.6), ArtPalette.WOOD, ArtPalette.WOOD_GRAIN)
+	b.add_cylinder(xf * Transform3D(Basis(Vector3.UP, PI * 0.25), Vector3(0.0, 0.7, -0.35)), 0.6, 0.0, 0.5, 4, Color("e0614a"))
+	b.add_cylinder(xf * Transform3D(Basis(), Vector3(-0.3, 0.0, 0.35)), 0.2, 0.22, 0.05, 10, Color("e0614a"))
+	b.add_cylinder(xf * Transform3D(Basis(), Vector3(-0.3, 0.05, 0.35)), 0.09, 0.09, 0.35, 10, Color("fff3da"), true, Color("fffaf0"))
+	_ball(b, xf, Vector3(-0.3, 0.52, 0.35), 0.09, Color("ffc61a"))
+	b.add_cylinder(xf * Transform3D(Basis(), Vector3(0.35, 0.0, 0.35)), 0.2, 0.18, 0.5, 10, Color("dceefa"))
+	return 1.35
+
+
+## The curie island's 녹슨 쇠 (#166, "연장 창고"): a wide glass bowl of water with a rusty nail leaning in it, a nail lying
+## beside it and a little shed sign on a post.
+static func _rust(b: ArtMeshBuilder, xf: Transform3D) -> float:
+	b.add_cylinder(xf * Transform3D(Basis(), Vector3(-0.2, 0.0, 0.0)), 0.4, 0.5, 0.3, 10, Color("dceefa"), true, Color("a9d8f2"))
+	_rod(b, xf, Vector3(-0.35, 0.1, 0.0), Vector3(-0.05, 0.85, 0.0), 0.045, RustProps.BLOB_OLD)
+	_ball(b, xf, Vector3(-0.05, 0.86, 0.0), 0.1, RustProps.METAL_HEAD)
+	_ball(b, xf, Vector3(-0.22, 0.5, 0.06), 0.06, RustProps.BLOB_YOUNG)
+	_rod(b, xf, Vector3(0.45, 0.05, 0.25), Vector3(0.9, 0.05, 0.25), 0.04, RustProps.METAL)
+	_rod(b, xf, Vector3(-0.2, 0.3, -0.4), Vector3(-0.2, 1.0, -0.4), 0.035, ArtPalette.WOOD_GRAIN)
+	_box(b, xf, Vector3(-0.2, 1.0, -0.4), Vector3(0.5, 0.3, 0.06), RustProps.BLOB_YOUNG, RustProps.BLOB_OLD)
+	return 1.35
+
+
+## The curie island's 불꽃 색 (#167, "무지개 등대", beside the rainbow lighthouse): a brass brazier with a fire in it (a
+## yellow, a green and a red tongue) and the three powder jars on a little stand.
+static func _flame(b: ArtMeshBuilder, xf: Transform3D) -> float:
+	b.add_cylinder(xf * Transform3D(Basis(), Vector3(-0.2, 0.0, 0.0)), 0.3, 0.18, 0.3, 10, FlameProps.BRASS.darkened(0.12))
+	b.add_cylinder(xf * Transform3D(Basis(), Vector3(-0.2, 0.3, 0.0)), 0.2, 0.42, 0.25, 10, FlameProps.BRASS, true, FlameProps.COAL)
+	var tongues := [FlameProps.YELLOW, FlameProps.GREEN, FlameProps.RED]
+	for k in tongues.size():
+		b.add_cylinder(xf * Transform3D(Basis(), Vector3(-0.38 + 0.18 * k, 0.55, 0.0)), 0.1, 0.0, 0.45 + 0.15 * (k % 2), 6, tongues[k][1])
+	_box(b, xf, Vector3(0.55, 0.15, 0.3), Vector3(0.6, 0.3, 0.3), ArtPalette.WOOD, ArtPalette.WOOD.lightened(0.15))
+	for k in FlameModel.SEQUENCE.size():
+		b.add_cylinder(xf * Transform3D(Basis(), Vector3(0.37 + 0.18 * k, 0.3, 0.3)), 0.07, 0.07, 0.16, 8, FlameProps.POWDERS[FlameModel.SEQUENCE[k]])
 	return 1.35
 
 

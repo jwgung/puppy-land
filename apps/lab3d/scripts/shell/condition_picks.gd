@@ -69,7 +69,7 @@ static func stage_values(definition: Dictionary, stage: int) -> Dictionary:
 					break
 			out[id] = value
 		else:
-			out[id] = want
+			out[id] = want[0] if want is Array else want   # a list of option ids: the first one
 	return out
 
 

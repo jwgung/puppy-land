@@ -45,7 +45,21 @@ const KINDS := ["long_arc", "same_arc", "fall_together", "fall_heavy_first", "li
 	# #159 (빵 반죽 부풀리기): does dough rise better somewhere warm or somewhere cold? (the same bowl on both)
 	"dough_warm", "dough_cold",
 	# #160 (깨끗한 물 만들기): is sand-filtered water fine to drink, or must it be boiled?
-	"drink_ok", "drink_boil"]
+	"drink_ok", "drink_boil",
+	# #161 (비누로 손 씻기): does water alone wash butter off a hand, or is soap needed?
+	"oil_water", "oil_soap",
+	# #162 (신 것과 미끈한 것): does vinegar turn purple cabbage water red or green?
+	"cabbage_red", "cabbage_green",
+	# #163 (이 지키기): does an eggshell soaked in vinegar go soft or stay as it is?
+	"tooth_soft", "tooth_hard",
+	# #164 (거품 풍선): does vinegar with baking soda fizz and fill the balloon, or does nothing happen?
+	"bubble_fizz", "bubble_none"] \
+	# #165 (불이 타려면): does a candle under a cup go out or keep burning? (listed once, in FirePictures)
+	+ FirePictures.PREDICT_KINDS \
+	# #166 (녹슨 쇠): does the nail rust in a dry bowl or in water? (listed once, in RustPictures)
+	+ RustPictures.PREDICT_KINDS \
+	# #167 (불꽃 색): does salt turn the fire yellow or blue? (listed once, in FlamePictures)
+	+ FlamePictures.PREDICT_KINDS
 const STRONG := Color("e2683c")
 const PALE := Color("c9b892")
 const GROUND := Color("8a6a46")
@@ -67,6 +81,14 @@ const INK := Color("2a3cb0")            # the ink in the glasses (ink_*, #156)
 ## Draws `kind` filling `canvas` (an unknown kind draws the ground only).
 static func draw(canvas: Control, kind: String) -> void:
 	var r := Rect2(Vector2.ZERO, canvas.size).grow(-6.0)
+	if kind in FirePictures.PREDICT_KINDS:   # #165 (불이 타려면): the candle under a cup, out or still burning
+		FirePictures.predict(canvas, r, kind == FirePictures.PREDICT_KINDS[0], STRONG, PALE)
+	if kind in RustPictures.PREDICT_KINDS:   # #166 (녹슨 쇠): a nail in a dry bowl or in a bowl of water
+		RustPictures.predict(canvas, r, kind, STRONG, PALE)
+		return
+	if kind in FlamePictures.PREDICT_KINDS:   # #167 (불꽃 색): salt into the fire, burning yellow or blue
+		FlamePictures.predict(canvas, r, kind == FlamePictures.PREDICT_KINDS[0], STRONG, PALE)
+		return
 	match kind:
 		"long_arc", "same_arc":
 			_throws(canvas, r, kind == "long_arc")
@@ -126,6 +148,14 @@ static func draw(canvas: Control, kind: String) -> void:
 			_salt_glass(canvas, r, kind == "salt_stays")
 		"drink_ok", "drink_boil":
 			CleanWaterPictures.predict(canvas, r, kind == "drink_boil", STRONG, PALE)
+		"oil_water", "oil_soap":
+			SoapPictures.predict(canvas, r, kind == "oil_soap", STRONG, PALE)
+		"cabbage_red", "cabbage_green":
+			CabbagePictures.predict(canvas, r, kind == "cabbage_green", STRONG, PALE)
+		"tooth_soft", "tooth_hard":
+			ToothPictures.predict(canvas, r, kind == "tooth_soft", STRONG, PALE)
+		"bubble_fizz", "bubble_none":
+			BubblePictures.predict(canvas, r, kind == "bubble_fizz", STRONG, PALE)
 		"melt_sets", "melt_stays":
 			MeltCookPictures.predict(canvas, r, kind == "melt_sets", STRONG, PALE)
 		"dough_warm", "dough_cold":

@@ -1,5 +1,5 @@
 {
-  "title": "Can you undo it: melted chocolate and a boiled egg",
+  "title": "Melted chocolate and a boiled egg: can you undo it?",
   "category": "Matter and change",
   "question": "If you warm it and cool it down, does it come back?",
   "steps": [
@@ -7,21 +7,21 @@
     "Let go and the fire goes out and the pot cools down.",
     "Use the button at the bottom left to put chocolate or an egg in the pot."
   ],
-  "observe": "Chocolate melts when it is warm and sets again when it cools. It only changed its shape, so you can do it over and over. An egg that cooks turns into something different inside, so it does not go back to a raw egg when it cools.",
+  "observe": "Chocolate melts when it is warm and sets again when it cools. Only its form changed, so it can be reversed again and again. An egg that cooks turns into a different substance inside, so it does not go back to a raw egg when it cools.",
   "terms": [
     {
-      "name": "A change you can undo",
-      "description": "Like melting and setting again: only the look changes, so warming or cooling brings it back."
+      "name": "Reversible change",
+      "description": "Like melting and setting again: only the form changes, so cooling or warming brings it back."
     },
     {
-      "name": "A change you cannot undo",
-      "description": "Like cooking an egg: the stuff inside turns into something else, so cooling does not bring it back."
+      "name": "Irreversible change",
+      "description": "Like cooking an egg: the substance turns into something else, so cooling does not bring it back."
     }
   ],
   "law": {
-    "equation": "A change of look can be undone; a change inside cannot",
-    "title": "Changes you can and cannot undo",
-    "description": "Chocolate melts when it is warm and sets when it cools, so you can warm and cool it again and again. An egg that cooks turns into something else inside, so cooling it does not make a raw egg again."
+    "equation": "A change of form can be undone; a change inside cannot",
+    "title": "Reversible and irreversible changes",
+    "description": "Chocolate melts when it is warm and sets when it cools, so you can warm and cool it again and again. An egg that cooks turns into a different substance inside, so cooling it does not make a raw egg again."
   },
   "tip": "The fire is on while you hold the stove's red handle. Let go and it goes out and cools. Pick the egg and it boils in its shell; the magnifier window shows only its inside.",
   "tip_short": "Hold the red handle to warm it",
@@ -55,20 +55,20 @@
         "guess": "I think it will stay melted!"
       }
     ],
-    "reason": "Chocolate melts when it is warm and sets when it cools. Only its shape changed, so you can undo it.",
+    "reason": "Chocolate melts when it is warm and sets when it cools. Only its form changed, so you can undo it.",
     "bridge": "Let's try it!"
   },
   "missions": {
     "stages": [
       {
         "text": "Melt the chocolate!",
-        "say": "Warm a hard chocolate over the fire and it goes soft and melts.",
+        "say": "Warm hard chocolate over the fire and it goes soft and melts.",
         "win": "The chocolate melted!",
         "miss": "Hold the fire a little longer!",
         "miss_conditions": "Pick the chocolate!"
       },
       {
-        "text": "Cool the melted chocolate in the star mold!",
+        "text": "Set the melted chocolate in the star mould!",
         "say": "Cool it and it gets hard again. You can melt and set chocolate again and again.",
         "win": "A star chocolate!",
         "miss": "Let go and let it cool!",
@@ -84,12 +84,12 @@
     ]
   },
   "story": {
-    "keeper": "I left my saved chocolate by the stove and it all melted... and no ship comes, so I can't buy more. Is it ruined?",
-    "clue": "There is one shiny egg in the egg basket! Suspicious.",
-    "map_clue": "The kitchen village, where the chocolate pot is!"
+    "keeper": "I left the chocolate I was saving by the stove and it all melted… No boats are coming, so I can't buy more. Is it ruined?",
+    "clue": "There's one shiny egg in the egg basket! That's suspicious.",
+    "map_clue": "In Kitchen Village, where the chocolate pot is!"
   },
   "kid": {
-    "intro": "This is the undoing lab. When you warm or cool something, how it looks changes. Some changes come back, and some do not.",
+    "intro": "This is the changing lab. When you warm or cool something, its form changes. Some changes come back, and some do not.",
     "intro_more": [
       {
         "text": "(Careful) Fire is hot. Always do it with a grown-up."
@@ -97,7 +97,7 @@
     ],
     "title": "Hold the fire handle to warm it!",
     "place": "Undoing",
-    "say": "A change of look can be undone. A change inside cannot.",
+    "say": "A change of form can be undone. A change inside cannot.",
     "tip": "Hold the fire handle.",
     "cards": {
       "choc": "Chocolate",
@@ -116,11 +116,11 @@
     }
   },
   "note": {
-    "law": "A change that only changes the look can be undone; a change of the stuff inside cannot.",
+    "law": "A change of form can be undone; a change of the substance inside cannot.",
     "learn": "Chocolate melts and sets again as often as you like. An egg that is cooked does not go back to a raw egg when it cools.",
     "talk": [
       "If ice melts and freezes again, is it the same ice?",
-      "If you cool a baked bread, does it become dough again?"
+      "If you cool baked bread, does it turn back into dough?"
     ],
     "formula": "Melting and setting can be undone; cooking cannot",
     "numbers": [
@@ -149,7 +149,7 @@
   "graph": {
     "title": "Time and temperature",
     "x": {
-      "label": "Time (fast forward)"
+      "label": "Time (fast-forward)"
     },
     "y": {
       "label": "Temperature"

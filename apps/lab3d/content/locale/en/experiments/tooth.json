@@ -1,0 +1,111 @@
+{
+  "title": "How do we protect our teeth?",
+  "category": "Matter and change",
+  "question": "What happens to an eggshell soaked in vinegar?",
+  "steps": [
+    "Drag the eggshell into the cup.",
+    "Once it is in, time passes by itself. While it runs the buttons at the bottom left are locked.",
+    "Use the buttons at the bottom left to change the cup and the toothpaste."
+  ],
+  "observe": "An eggshell is made of a hard material with calcium in it, like the outside of a tooth (the enamel). Sour things (acids) such as vinegar and juice slowly dissolve it, so carbon dioxide bubbles form and the shell goes soft. Fluoride toothpaste coats the teeth so acids dissolve them less.",
+  "terms": [
+    {
+      "name": "Acid",
+      "description": "A sour-tasting substance like vinegar, lemon or juice. It slowly dissolves shells and teeth."
+    },
+    {
+      "name": "Fluoride",
+      "description": "A substance in toothpaste. It coats the teeth so acids dissolve them less."
+    },
+    {
+      "name": "Enamel",
+      "description": "The very hard layer on the outside of a tooth. Once it wears away, the body cannot make it again."
+    }
+  ],
+  "law": {
+    "equation": "acid + shell → bubbles + softness",
+    "title": "Sour things dissolve shells; fluoride toothpaste protects",
+    "description": "An acid such as vinegar or juice slowly dissolves the shell (a material like a tooth), so it bubbles and goes soft. With fluoride toothpaste on it, the shell hardly dissolves in the same time and stays firm."
+  },
+  "tip": "Drag the eggshell into the cup and time passes by itself. Drag the shell again and time stops; put it in the cup and it goes on.",
+  "tip_short": "Drag the shell into the cup",
+  "controls": [
+    { "label": "Cup", "options": [{ "label": "Vinegar" }, { "label": "Sour drink" }] },
+    { "label": "Toothpaste", "options": [{ "label": "None" }, { "label": "Fluoride" }] }
+  ],
+  "actions": [{ "label": "Start over" }],
+  "predict": {
+    "question": "What happens to an eggshell soaked in vinegar?",
+    "choices": [
+      { "label": "It goes soft", "guess": "I think it goes soft!" },
+      { "label": "It stays the same", "guess": "I think it stays the same!" }
+    ],
+    "reason": "Sour things like vinegar slowly dissolve the shell. If we eat something sweet and don't brush, sour things form in the mouth and spoil teeth the same way.",
+    "bridge": "Let's soak one and see!"
+  },
+  "missions": {
+    "stages": [
+      {
+        "text": "What happens to the shell in vinegar?",
+        "say": "Something sour dissolves the shell and makes bubbles. The shell goes soft.",
+        "win": "Bubbles! It went soft!",
+        "miss": "Watch until the night is over!",
+        "miss_conditions": "Pick the vinegar cup!"
+      },
+      {
+        "text": "Soak one in juice and fizzy drinks too!",
+        "say": "Tangy juice and fizzy drinks have something sour in them too. So drinking them a lot can weaken teeth.",
+        "win": "This one went soft too!",
+        "miss": "Watch until the night is over!",
+        "miss_conditions": "Pick the drink cup!"
+      },
+      {
+        "text": "Will a shell with toothpaste hold up?",
+        "say": "The fluoride in toothpaste covers teeth so sour things dissolve them less. That's why we brush.",
+        "win": "It's firm! A piece!",
+        "miss": "Put toothpaste on it!",
+        "miss_conditions": "Pick the fluoride toothpaste!"
+      }
+    ]
+  },
+  "story": {
+    "keeper": "Ow, my tooth hurts… I ate sweets yesterday and just went to sleep. The dentist is coming by boat…",
+    "before": [{ "text": "Oh, that must hurt. Let's find out why it hurts." }],
+    "clue": "There's a piece inside an eggshell! The shell has to be firm before we can get it out.",
+    "map_clue": "In Spring Village, where the toothpaste shop is!"
+  },
+  "kid": {
+    "intro": "This is the tooth-care lab. An eggshell is made of a material like our teeth. So we'll use an eggshell instead of a tooth.",
+    "title": "Let's soak the shell in vinegar!",
+    "place": "Protecting teeth",
+    "say": "Sour things make the shell soft. Fluoride toothpaste keeps it firm.",
+    "tip": "Drag the eggshell into the cup.",
+    "cards": { "shell": "Shell", "cup": "Cup", "paste": "Toothpaste" },
+    "picks": {
+      "acid": [{ "label": "Vinegar" }, { "label": "Sour drink" }],
+      "paste": [{ "label": "None" }, { "label": "Fluoride" }]
+    }
+  },
+  "note": {
+    "law": "Sour things (acids) slowly dissolve the shell and make it soft; fluoride toothpaste coats the teeth and protects them.",
+    "learn": "An eggshell soaked in vinegar (about pH 2.4) goes soft in about a day, bubbling. Juice and fizzy drinks (about pH 2.5–3.5) are sour too and dissolve the shell, but more weakly, so it takes longer (about two days here). With fluoride toothpaste (about 1000–1450 ppm fluoride) the shell stays almost the same in that day (here it dissolves at a tenth of the speed). The outside of a tooth starts to dissolve when the mouth gets more acidic than about pH 5.5. If we eat sweets and don't brush, germs in the mouth turn the sugar into acid and the teeth spoil. An eggshell is calcium carbonate and a tooth is hydroxyapatite, different materials, but both dissolve in acid, so we use the shell as a stand-in. A real tooth dissolves much more slowly than an eggshell.",
+    "talk": [
+      "What happens if we eat sweets and go to sleep without brushing?",
+      "After drinking juice, what can we do to protect our teeth?"
+    ],
+    "formula": "CaCO3 + 2 CH3COOH → Ca(CH3COO)2 + H2O + CO2; time to go soft: vinegar 1 day, sour drink 2 days, ten times longer with fluoride",
+    "numbers": [{ "label": "Shell" }, { "label": "Cup" }, { "label": "Toothpaste" }]
+  },
+  "observations": [{ "label": "Shell" }, { "label": "Cup" }, { "label": "Toothpaste" }],
+  "graph": {
+    "title": "Time gone by and how soft the shell is",
+    "x": { "label": "Time gone by (fast-forward)" },
+    "y": { "label": "How soft" },
+    "series": [
+      { "label": "Vinegar" },
+      { "label": "Sour drink" },
+      { "label": "Vinegar with fluoride" },
+      { "label": "Now" }
+    ]
+  }
+}

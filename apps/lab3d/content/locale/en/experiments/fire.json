@@ -1,0 +1,94 @@
+{
+  "title": "What does a fire need?",
+  "category": "Matter and change",
+  "question": "What happens when you put a cup over a candle?",
+  "steps": [
+    "Use the buttons at the bottom left to pick what covers the candle: the small cup, the big cup or the bubble bottle.",
+    "Drag the cup over the candle and let go. Drag the bubble bottle towards the candle and Bread Cat tips it.",
+    "Watch the flame. See which burns longer, the small cup or the big one."
+  ],
+  "observe": "A fire burns only with something to burn (the candle's wick), air (oxygen) and heat. Under a cup no fresh air comes in, and once the oxygen in the cup is used up the flame goes out. The big cup holds more air, so the flame burns longer. The carbon dioxide from the bubble balloon lab is heavier than air: it settles round the candle, covers the flame, keeps the air away and puts it out.",
+  "terms": [
+    { "name": "Combustion", "description": "When something burns: it meets the oxygen in the air and gives out heat and light." },
+    { "name": "Oxygen", "description": "A gas in the air. A fire cannot burn without it." }
+  ],
+  "law": {
+    "equation": "fuel + oxygen + heat → fire",
+    "title": "A fire needs fuel, air and heat",
+    "description": "Take away any one of the three and the fire goes out. Cover it with a cup or a heavy gas to keep the air away and it goes out; with more air it burns longer."
+  },
+  "tip": "Drag the cup over the candle and let go: it covers the candle. Drag the bubble bottle towards the candle and Bread Cat tips it. To try again drag the cup or the bottle once more, or press Start over.",
+  "tip_short": "Drag the cup over the candle",
+  "controls": [
+    {
+      "label": "What covers the candle",
+      "options": [{ "label": "Small cup" }, { "label": "Big cup" }, { "label": "Bubble bottle" }]
+    }
+  ],
+  "actions": [{ "label": "Start over" }],
+  "predict": {
+    "question": "What if you put a cup over the candle?",
+    "choices": [
+      { "label": "It goes out", "guess": "I think it goes out!" },
+      { "label": "It keeps burning", "guess": "I think it keeps burning!" }
+    ],
+    "reason": "Once the air in the cup is used up, it cannot burn any more.",
+    "bridge": "Let's cover it and see!"
+  },
+  "missions": {
+    "stages": [
+      {
+        "text": "Cover the candle with a cup to put it out!",
+        "say": "Under a cup no fresh air comes in. Once the air inside is used up, the flame goes out.",
+        "win": "The candle went out!",
+        "miss": "Put the cup over the candle!",
+        "miss_conditions": "Pick the small cup!"
+      },
+      {
+        "text": "What about a big cup? Make it burn longer!",
+        "say": "A big cup holds more air, so the flame burns longer.",
+        "win": "It burned longer!",
+        "miss": "Put the big cup over it!",
+        "miss_conditions": "Pick the big cup!"
+      },
+      {
+        "text": "Put it out with the bubble gas, no cup!",
+        "say": "The gas from the bubble balloon is heavier than air, so it settles low. It covers the candle and keeps the air away. Fire extinguishers use this gas too.",
+        "win": "Out without a cup! A piece!",
+        "miss": "Tip the bottle towards the candle!",
+        "miss_conditions": "Pick the bubble bottle!"
+      }
+    ]
+  },
+  "story": {
+    "keeper": "I'm practising with a candle to light the lighthouse again, but it keeps getting too big or going out.",
+    "clue": "There's a piece in the glass box! It opens when the candle goes out.",
+    "map_clue": "On Lighthouse Hill, at the candle hut!"
+  },
+  "kid": {
+    "intro": "(Careful) This is the fire lab. Fire is very hot and can hurt you. Always use real fire with a grown-up.",
+    "intro_more": [{ "text": "A fire needs three things: something to burn, air and heat. Without any one of them the fire goes out." }],
+    "title": "Drag a cup to cover the candle!",
+    "place": "Candle hut",
+    "say": "A fire needs something to burn, air and heat. Keep the air away and it goes out; with more air it burns longer.",
+    "tip": "Drag the cup over the candle.",
+    "cards": { "flame": "Flame", "cover": "Covered by", "time": "Burn time" },
+    "picks": {
+      "cond": [{ "label": "Small cup" }, { "label": "Big cup" }, { "label": "Bubble bottle" }]
+    }
+  },
+  "note": {
+    "law": "A fire needs fuel, oxygen and heat. Keep the oxygen away and it goes out; with more oxygen it burns longer.",
+    "learn": "A candle (about 80 W) uses about 5 mL of oxygen a second. Air is 21 % oxygen, and once the oxygen under the cup falls to about 16 % the flame goes out, so 5 % of the cup's air keeps it going: in this lab the small cup (0.32 L of air) burns 3.2 seconds and the big cup (0.8 L) 8 seconds (the rule model: in proportion to the cup's air). A real cup takes about the same time. A long wick makes the flame flare and use twice the oxygen. The bubble bottle's gas is carbon dioxide. It is heavier than air (about 1.5 times), so when the bottle is tipped it flows down and settles round the candle; when it reaches the wick the flame cannot meet oxygen and goes out. Carbon dioxide fire extinguishers work the same way. The screen shows no number; the stages are judged only on whether the flame went out and whether it burned longer than under the small cup.",
+    "talk": ["How is blowing a candle out different from covering it with a cup?", "Why do people put a wet blanket over a fire?"],
+    "formula": "seconds it can burn = the cup's air × (0.21 − 0.16) / oxygen used a second (0.005 L)",
+    "numbers": [{ "label": "Flame" }, { "label": "Covered by" }, { "label": "Burn time" }]
+  },
+  "observations": [{ "label": "Flame" }, { "label": "Covered by" }, { "label": "Burn time" }],
+  "graph": {
+    "title": "The oxygen the flame can still use after it is covered",
+    "x": { "label": "Time since it was covered" },
+    "y": { "label": "Oxygen left (% of the first)" },
+    "series": [{ "label": "Small cup" }, { "label": "Big cup" }, { "label": "Bubble gas" }, { "label": "Now" }]
+  }
+}

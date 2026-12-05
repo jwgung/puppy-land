@@ -15,7 +15,8 @@
 ## child's app (is_open), whatever the island before it; a developer sees its map with
 ## --island=<id> (App: this run only, nothing saved, no story, the bench store; never in the Play
 ## build). Before such an island becomes playable its `product` must be set (#77): else it would have
-## no day limit.
+## no day limit. An island whose spots are all experiments stays in the making while its list entry
+## says `"making": true` (kept for a future island).
 class_name Island
 extends RefCounted
 
@@ -82,7 +83,7 @@ var order: Array = []
 ## What is wrong with the file ("" when nothing): tests read it.
 var problem := ""
 
-## The list's entries [{id, file, opens_after, product}] (read once; tests may set their own).
+## The list's entries [{id, file, opens_after, product, making}] (read once; tests may set their own).
 static var _index: Array = []
 ## The islands read so far, by id.
 static var _islands: Dictionary = {}
@@ -309,9 +310,9 @@ func has_sundial() -> bool:
 
 
 ## Every spot is an experiment (ExperimentRegistry): false for an island in the making, whose
-## spots are only places on its map (#72).
+## spots are only places on its map (#72), or whose list entry says "making".
 func playable() -> bool:
-	return problem == "" and spots().all(func(spot: String) -> bool: return not ExperimentRegistry.find(spot).is_empty())
+	return problem == "" and not bool(entry(id).get("making", false)) and spots().all(func(spot: String) -> bool: return not ExperimentRegistry.find(spot).is_empty())
 
 
 ## The spots as MapIsland.build takes them, in the map's order: [[id, Vector2 at, landmark yaw deg], ...].

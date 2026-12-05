@@ -1,0 +1,142 @@
+{
+  "id": "flame",
+  "version": 1,
+  "icon": "◉",
+  "law": {},
+  "scene": "res://experiments/flame/flame.gd",
+  "bench_id": "FC",
+  "camera": {
+    "target": [0.0, 1.55, 0.0],
+    "distance": 7.5,
+    "distance_range": [1.5, 30.0],
+    "yaw_range_deg": [-100.0, 100.0],
+    "pitch_range_deg": [-89.0, -2.0],
+    "pan_radius": 6.0,
+    "default_mode": "front",
+    "views": {
+      "front": { "yaw_deg": 0.0, "pitch_deg": -8.0 },
+      "three_quarter": { "yaw_deg": 24.0, "pitch_deg": -18.0 },
+      "top": { "yaw_deg": 0.0, "pitch_deg": -89.0, "distance": 14.0 },
+      "side": { "yaw_deg": 90.0, "pitch_deg": -12.0, "distance": 12.0 },
+      "follow": {
+        "yaw_deg": 0.0,
+        "pitch_deg": -10.0,
+        "distance": 6.0,
+        "target": [0.0, 1.7, 0.0]
+      }
+    }
+  },
+  "controls": [
+    {
+      "id": "cond",
+      "type": "choice",
+      "default": "salt",
+      "options": [{ "id": "salt" }, { "id": "copper" }, { "id": "firework" }]
+    }
+  ],
+  "actions": [{ "id": "reset", "style": "primary" }],
+  "key_observations": ["flame", "powder", "order"],
+  "predict": {
+    "question_face": "thinking",
+    "choices": [
+      { "id": "yellow", "picture": "flame_yellow" },
+      { "id": "blue", "picture": "flame_blue" }
+    ],
+    "answer": "yellow",
+    "bridge_face": "happy"
+  },
+  "missions": {
+    "judge_on": ["yellow", "green", "red", "matched", "unmatched", "lit", "wrong"],
+    "stages": [
+      {
+        "observe": "",
+        "judge_on": ["yellow"],
+        "miss_on": ["green", "red"],
+        "conditions": { "cond": "salt" },
+        "say_face": "explain",
+        "win_face": "happy",
+        "miss_face": "thinking",
+        "miss_conditions_face": "thinking"
+      },
+      {
+        "observe": "",
+        "judge_on": ["matched"],
+        "miss_on": ["unmatched"],
+        "conditions": { "cond": "copper" },
+        "say_face": "explain",
+        "win_face": "surprised",
+        "miss_face": "thinking"
+      },
+      {
+        "observe": "",
+        "judge_on": ["lit"],
+        "miss_on": ["wrong"],
+        "conditions": { "cond": "firework" },
+        "card": "order",
+        "say_face": "explain",
+        "win_face": "happy",
+        "miss_face": "thinking"
+      }
+    ]
+  },
+  "story": {
+    "keeper_face": "happy",
+    "before": [{ "speaker": "yaongi", "face": "worried" }],
+    "map_clue_face": "explain"
+  },
+  "kid": {
+    "intro_face": "explain",
+    "intro_more": [{ "face": "explain" }],
+    "card": "flame",
+    "say_face": "explain",
+    "picks": {
+      "cond": [
+        { "value": "salt", "picture": "flame_salt" },
+        { "value": "copper", "picture": "flame_copper" },
+        { "value": "firework", "picture": "flame_firework" }
+      ]
+    }
+  },
+  "note": {
+    "numbers": [
+      {
+        "ids": ["flame"]
+      },
+      {
+        "ids": ["powder"]
+      },
+      {
+        "ids": ["order"]
+      }
+    ],
+    "graph": true
+  },
+  "cast": {
+    "dugi": {
+      "at": [-4.0, 1.4],
+      "explain_on": ["yellow", "green", "red", "matched", "lit"],
+      "delay_s": 0.6
+    },
+    "puppy": {
+      "at": [3.95, 1.5]
+    },
+    "yaongi": {
+      "at": [3.2, -1.4]
+    }
+  },
+  "observations": [{ "id": "flame" }, { "id": "powder" }, { "id": "order" }],
+  "manipulation": {
+    "grab_radius": 72.0,
+    "objects": [{ "id": "spoon", "hold": true, "guide": "tap" }]
+  },
+  "graph": {
+    "x": { "unit": "nm", "max": 700.0 },
+    "y": { "unit": "%", "min_max": 100.0 },
+    "series": [
+      { "id": "salt", "color": "#d9a400", "style": "line" },
+      { "id": "copper", "color": "#2fae62", "style": "line" },
+      { "id": "firework", "color": "#e2333d", "style": "line" },
+      { "id": "now", "color": "#4aa8f5", "style": "points" }
+    ]
+  }
+}

@@ -2,8 +2,8 @@
 ## (three zones: the kitchen village on a meadow, the spring village round its pond, the lighthouse
 ## hill; 12 spots in the story's order; the lighthouse), its map is laid out on land (every stage on
 ## the grass and out of the pond, 2.5 m apart, the paths on the grass, the trees and rocks clear),
-## and while its spots are not all labs yet (LABS: #156 the first) it is an island in the making: never
-## open, even after the hutton island, and its card says 곧 만나요 (docs/islands/curie.md). The island is a flask (2026-11-13 user "섬 모양 자체를 플라스크로"): its neck reaches out to the mouth where the rainbow
+## and it is open (#170, the release: every spot a lab, product island_curie) once the hutton island is done, not
+## before (LABS: #156 the first; docs/islands/curie.md). The island is a flask (2026-11-13 user "섬 모양 자체를 플라스크로"): its neck reaches out to the mouth where the rainbow
 ## lighthouse stands on the rock lip, not on the sand; broken neck or village data says what is wrong.
 ## The flask lies at a slant (2026-11-16 user "방향을 좀 바꿔줄래? 비스듬하게", pick A): turn_deg -25
 ## turns the whole island, its neck up and to the right (away from the default view), nothing moved
@@ -13,10 +13,10 @@ extends RefCounted
 const UI_THEME := "res://scripts/app/ui_theme.gd"
 const PHONE := Vector2(1560, 720)
 const ORDER := ["diffusion", "dissolving", "melt-cook", "dough", "clean-water", "soap", "cabbage", "tooth",
-	"fizz", "candle", "rust", "flame-color"]
+	"bubble", "fire", "rust", "flame"]
 const ZONES := {"kitchen": "meadow", "spring": "pond", "lighthouse": "hill"}
-## The spots that are labs already (#156, #157, #158, #159, #160 on): the others are places in the making.
-const LABS := ["diffusion", "dissolving", "melt-cook", "dough", "clean-water"]
+## The twelve spots, all labs (#156 to #167); the island is released since #170.
+const LABS := ["diffusion", "dissolving", "melt-cook", "dough", "clean-water", "soap", "cabbage", "tooth", "bubble", "fire", "rust", "flame"]
 ## The island's turn (curie.json turn_deg, 2026-11-16 user pick A): the flask's neck this far round from +x.
 const TURN := -25.0
 
@@ -31,7 +31,7 @@ func _init(scene_tree: SceneTree, expect_fn: Callable) -> void:
 
 func run() -> void:
 	check_data()
-	check_in_making()
+	check_released()
 	check_flask()
 	check_turn()
 	await check_map()
@@ -50,7 +50,7 @@ func check_data() -> void:
 			problems.append("zone %s" % zone)
 	if island.spots() != ORDER:
 		problems.append("map order %s (zone by zone, as the story goes)" % str(island.map_spots()))
-	if not island.features.has("lighthouse") or island.lookout != "flame-color":
+	if not island.features.has("lighthouse") or island.lookout != "flame":
 		problems.append("lighthouse %s, lookout %s" % [str(island.features.get("lighthouse")), island.lookout])
 	if Island.opens_after("curie") != "hutton":
 		problems.append("opens after %s" % Island.opens_after("curie"))
@@ -77,7 +77,7 @@ func check_flask() -> void:
 		var flame: Dictionary = {}
 		for zone in island.zones:
 			for spot in island.zones[zone].spots:
-				if spot[0] == "flame-color":
+				if spot[0] == "flame":
 					flame = {"at": Vector2(spot[1][0], spot[1][1])}
 		if flame.is_empty() or flame.at.dot(dir) < map.coast_radius(deg_to_rad(float(neck[0])) + 0.5, false):
 			problems.append("the flame spot is not out in the neck")
@@ -174,23 +174,25 @@ static func _v2(v: Array) -> Vector2:
 	return Vector2(float(v[0]), float(v[1]))
 
 
-func check_in_making() -> void:
+func check_released() -> void:
 	var problems := []
 	var island := Island.by_id("curie")
 	var done := {}
 	for id in Island.by_id("hutton").spots():
 		done[id] = MissionRound.missions(ExperimentRegistry.find(id)).get("stages", []).size()
-	if island.playable() or Island.is_open("curie", done):
-		problems.append("open in the making (playable %s)" % island.playable())
-	if IslandStore.product_of("curie") != "":
-		problems.append("a product before it is playable: %s" % IslandStore.product_of("curie"))
+	if not island.playable() or bool(Island.entry("curie").get("making", false)):
+		problems.append("not playable (playable %s)" % island.playable())
+	if not Island.is_open("curie", done) or Island.is_open("curie", {}):
+		problems.append("open after hutton %s, open before %s" % [Island.is_open("curie", done), Island.is_open("curie", {})])
+	if IslandStore.product_of("curie") != "island_curie":
+		problems.append("product %s" % IslandStore.product_of("curie"))
 	var entry := {}
 	for e in IslandCards.entries({}):
 		if str(e.id) == "curie":
 			entry = e
-	if entry.is_empty() or IslandCards.locked_line(entry) != Locale.t("islands.soon"):
+	if entry.is_empty() or IslandCards.locked_line(entry) == Locale.t("islands.soon"):
 		problems.append("its card %s" % (IslandCards.locked_line(entry) if not entry.is_empty() else "missing"))
-	expect.call(problems.is_empty(), "curie island in the making: not playable, never open (also after hutton is done), no product yet, its card says 곧 만나요", "; ".join(problems))
+	expect.call(problems.is_empty(), "curie island released: playable, open once hutton is done (not before), product island_curie, its card names what opens it (not 곧 만나요)", "; ".join(problems))
 
 
 func check_map() -> void:
@@ -210,8 +212,8 @@ func check_map() -> void:
 		for other in screen._spots:
 			if other.id != spot.id and at.distance_to(Vector2(other.at.x, other.at.z)) < 2.5:
 				problems.append("%s and %s closer than 2.5 m" % [spot.id, other.id])
-		if screen.in_making(spot) == (spot.id in LABS):
-			problems.append("%s is %s" % [spot.id, "not a lab yet" if spot.id in LABS else "a lab already"])
+		if screen.in_making(spot) or not (spot.id in LABS):
+			problems.append("%s is %s" % [spot.id, "in the making" if screen.in_making(spot) else "not a lab"])
 	for q in map.path_points:
 		if not on_grass.call(q, MapIsland.PATH_WIDTH * 0.5) or map.water_at(q.x, q.y):
 			problems.append("path point %s off the grass or in the pond" % str(q))
@@ -226,7 +228,7 @@ func check_map() -> void:
 	if Vector2(float(light[0]), float(light[1])).distance_to(Vector2(screen._spots[11].at.x, screen._spots[11].at.z)) > 4.0:
 		problems.append("the lighthouse is not by the flame spot")
 	await _free(screen)
-	expect.call(problems.is_empty(), "curie map: 12 stages on the grass, out of the pond, 2.5 m apart, the labs so far (%s) labs and the others not yet; the paths on the grass; trees and rocks clear; the lighthouse on the shore by the flame spot" % ", ".join(LABS),
+	expect.call(problems.is_empty(), "curie map: 12 stages on the grass, out of the pond, 2.5 m apart, all 12 spots (%s) are labs, none in the making; the paths on the grass; trees and rocks clear; the lighthouse on the shore by the flame spot" % ", ".join(LABS),
 		"; ".join(problems.slice(0, 8)))
 
 

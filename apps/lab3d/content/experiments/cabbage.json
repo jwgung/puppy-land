@@ -1,0 +1,314 @@
+{
+  "id": "cabbage",
+  "version": 1,
+  "icon": "◐",
+  "law": {},
+  "scene": "res://experiments/cabbage/cabbage.gd",
+  "bench_id": "CB",
+  "camera": {
+    "target": [
+      0.0,
+      2.7,
+      0.3
+    ],
+    "distance": 8.5,
+    "distance_range": [
+      1.5,
+      30.0
+    ],
+    "yaw_range_deg": [
+      -100.0,
+      100.0
+    ],
+    "pitch_range_deg": [
+      -89.0,
+      -2.0
+    ],
+    "pan_radius": 6.0,
+    "default_mode": "front",
+    "views": {
+      "front": {
+        "yaw_deg": 0.0,
+        "pitch_deg": -12.0
+      },
+      "three_quarter": {
+        "yaw_deg": 24.0,
+        "pitch_deg": -20.0
+      },
+      "top": {
+        "yaw_deg": 0.0,
+        "pitch_deg": -89.0,
+        "distance": 16.0
+      },
+      "side": {
+        "yaw_deg": 90.0,
+        "pitch_deg": -12.0,
+        "distance": 14.0
+      },
+      "follow": {
+        "yaw_deg": 0.0,
+        "pitch_deg": -14.0,
+        "distance": 9.0,
+        "target": [
+          0.0,
+          1.9,
+          0.3
+        ]
+      }
+    }
+  },
+  "controls": [
+    {
+      "id": "substance",
+      "type": "choice",
+      "default": "vinegar",
+      "options": [
+        {
+          "id": "vinegar"
+        },
+        {
+          "id": "lemon"
+        },
+        {
+          "id": "soap"
+        },
+        {
+          "id": "soda"
+        }
+      ]
+    }
+  ],
+  "actions": [
+    {
+      "id": "reset",
+      "style": "primary"
+    }
+  ],
+  "key_observations": [
+    "water",
+    "added",
+    "pick"
+  ],
+  "predict": {
+    "question_face": "thinking",
+    "choices": [
+      {
+        "id": "red",
+        "picture": "cabbage_red"
+      },
+      {
+        "id": "green",
+        "picture": "cabbage_green"
+      }
+    ],
+    "answer": "red",
+    "bridge_face": "happy"
+  },
+  "missions": {
+    "judge_on": [
+      "red",
+      "green",
+      "purple"
+    ],
+    "stages": [
+      {
+        "observe": "",
+        "judge_on": [
+          "red"
+        ],
+        "miss_on": [
+          "pink",
+          "purple",
+          "blue",
+          "green"
+        ],
+        "conditions": {
+          "substance": [
+            "vinegar",
+            "lemon"
+          ]
+        },
+        "say_face": "explain",
+        "win_face": "happy",
+        "miss_face": "thinking",
+        "miss_conditions_face": "thinking"
+      },
+      {
+        "observe": "",
+        "judge_on": [
+          "green"
+        ],
+        "miss_on": [
+          "red",
+          "pink",
+          "purple",
+          "blue"
+        ],
+        "conditions": {
+          "substance": [
+            "soap",
+            "soda"
+          ]
+        },
+        "say_face": "explain",
+        "win_face": "happy",
+        "miss_face": "thinking",
+        "miss_conditions_face": "thinking"
+      },
+      {
+        "observe": "",
+        "judge_on": [
+          "purple"
+        ],
+        "miss_on": [
+          "green"
+        ],
+        "conditions": {
+          "substance": [
+            "soda",
+            "vinegar"
+          ]
+        },
+        "say_face": "explain",
+        "win_face": "happy",
+        "miss_face": "thinking",
+        "miss_conditions_face": "thinking"
+      }
+    ]
+  },
+  "story": {
+    "keeper_face": "worried",
+    "before": [
+      {
+        "speaker": "yaongi",
+        "face": "thinking"
+      }
+    ],
+    "clue_face": "thinking",
+    "map_clue_face": "explain"
+  },
+  "kid": {
+    "intro_face": "explain",
+    "intro_more": [
+      {
+        "face": "explain"
+      }
+    ],
+    "card": "water",
+    "say_face": "explain",
+    "picks": {
+      "substance": [
+        {
+          "value": "vinegar",
+          "picture": "sub_vinegar"
+        },
+        {
+          "value": "lemon",
+          "picture": "sub_lemon"
+        },
+        {
+          "value": "soap",
+          "picture": "sub_soap"
+        },
+        {
+          "value": "soda",
+          "picture": "sub_soda"
+        }
+      ]
+    }
+  },
+  "note": {
+    "numbers": [
+      {
+        "ids": [
+          "water"
+        ]
+      },
+      {
+        "ids": [
+          "added"
+        ]
+      },
+      {
+        "ids": [
+          "pick"
+        ]
+      }
+    ],
+    "graph": true
+  },
+  "cast": {
+    "dugi": {
+      "at": [
+        -4.8,
+        -0.2
+      ],
+      "explain_on": [
+        "red",
+        "green",
+        "purple"
+      ],
+      "delay_s": 0.6
+    },
+    "puppy": {
+      "at": [
+        4.0,
+        1.1
+      ]
+    },
+    "yaongi": {
+      "at": [
+        5.5,
+        0.2
+      ]
+    }
+  },
+  "observations": [
+    {
+      "id": "water"
+    },
+    {
+      "id": "added"
+    },
+    {
+      "id": "pick"
+    }
+  ],
+  "manipulation": {
+    "grab_radius": 72.0,
+    "objects": [
+      {
+        "id": "dropper",
+        "hold": true,
+        "guide": "tap"
+      }
+    ]
+  },
+  "graph": {
+    "x": {
+      "unit": "s",
+      "max": 40.0
+    },
+    "y": {
+      "unit": "pH",
+      "min_max": 14.0
+    },
+    "series": [
+      {
+        "id": "neutral",
+        "color": "#9aa7b0",
+        "style": "line"
+      },
+      {
+        "id": "trace",
+        "color": "#8a4fc9",
+        "style": "line"
+      },
+      {
+        "id": "now",
+        "color": "#ff3b3b",
+        "style": "points"
+      }
+    ]
+  }
+}

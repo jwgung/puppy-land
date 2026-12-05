@@ -942,16 +942,14 @@ func _add_marks(b: ArtMeshBuilder) -> void:
 	var f := island.features
 	if f.has("lighthouse"):
 		var at := _v2(f.lighthouse)
-		var foot := Vector3(at.x, height_at(at.x, at.y), at.y)
+		var foot := lighthouse_foot()
 		var neck := neck_at(at)
 		if not neck.is_empty():   # the flask's lip: a rock rim across the mouth, the lighthouse on it, not on the sand
 			var yaw := Basis(Vector3.UP, -deg_to_rad(float(neck[0])))
-			var lip_y := maxf(foot.y, SEA_Y) + LIP_HEIGHT
 			b.ao_min = 0.8
 			b.ao_height = 0.4
-			b.add_rounded_box(Transform3D(yaw, Vector3(at.x, lip_y - LIP_HEIGHT * 0.5 - 0.15, at.y)),
+			b.add_rounded_box(Transform3D(yaw, Vector3(at.x, foot.y - LIP_HEIGHT * 0.5 - 0.15, at.y)),
 				Vector3(LIP_DEPTH, LIP_HEIGHT + 0.3, float(neck[1]) + LIP_OVER * 2.0), 0.25, 2, ArtPalette.ROCK, ArtPalette.ROCK_TOP)
-			foot.y = lip_y
 		MapLandmarks.lighthouse(b, Transform3D(Basis(), foot), f.get("lighthouse_rainbow", false))
 	for k in f.get("houses", []).size():
 		var h: Array = f.houses[k]
@@ -977,6 +975,18 @@ func _add_marks(b: ArtMeshBuilder) -> void:
 func sundial_foot() -> Vector3:
 	var info := home_lookout()
 	return info.at - Vector3.UP * float(info.top)
+
+
+## The lighthouse's foot (features.lighthouse; on the flask's rock lip at a neck's mouth, #152), where
+## MapLandmarks.lighthouse stands (LighthouseLamp lights its lamp above it, #168). Vector3.ZERO without one.
+func lighthouse_foot() -> Vector3:
+	if not island.features.has("lighthouse"):
+		return Vector3.ZERO
+	var at := _v2(island.features.lighthouse)
+	var y := height_at(at.x, at.y)
+	if not neck_at(at).is_empty():
+		y = maxf(y, SEA_Y) + LIP_HEIGHT
+	return Vector3(at.x, y, at.y)
 
 
 # --- the new land (#106: the hutton finale) -----------------------------------------------------

@@ -12,7 +12,7 @@
   "terms": [
     {
       "name": "Filtering",
-      "description": "Separating a mixture by letting only the small bits pass."
+      "description": "Separating a mixture of different-sized particles by letting only the small ones through."
     },
     {
       "name": "Germs",
@@ -22,9 +22,9 @@
   "law": {
     "equation": "Sand catches soil, charcoal catches colour and smell, boiling gets rid of germs",
     "title": "Separating mixtures",
-    "description": "A mixture can be filtered because its bits are different sizes. Sand holds back soil, charcoal holds on to colour and smell. Germs are too small to filter, so the water must be boiled."
+    "description": "A mixture can be filtered because its particles are different sizes. Sand holds back soil, charcoal holds on to colour and smell. Germs are too small to filter, so the water must be boiled."
   },
-  "tip": "Tip the tablet gently to the left and the kettle pours; tip it more for a thicker stream. Dragging the yellow ball down does the same. At the end, pump the bellows handle up and down.",
+  "tip": "Tip the tablet gently to the left and the kettle pours; tip it more for a thicker stream. Dragging the yellow ball down does the same. At the end, pump the bellows handle up and down to make the fire bigger.",
   "tip_short": "Tip the tablet gently",
   "controls": [
     {
@@ -67,7 +67,7 @@
       {
         "text": "Filter the muddy water with sand!",
         "say": "The water goes between the sand grains and the soil stays behind.",
-        "win": "The soil is out!",
+        "win": "Soil filtered out!",
         "miss": "Pour it into the filter!",
         "miss_conditions": "Pick the sand!"
       },
@@ -90,13 +90,13 @@
   "story": {
     "keeper": "The drinking water the boats brought is all gone. All we have left is this muddy spring. I'm thirsty…",
     "clue": "I can see a piece at the bottom of the spring, but the water is too muddy!",
-    "map_clue": "The spring village, where the muddy spring is!"
+    "map_clue": "In Spring Village, where the muddy spring is!"
   },
   "kid": {
-    "intro": "This is the filtering lab. Muddy water is water and soil mixed. Mixed things have bits of different sizes, so we can filter them.",
+    "intro": "This is the filtering lab. Muddy water is water and soil mixed together. Mixed things have particles of different sizes, so we can filter them.",
     "intro_more": [
       {
-        "text": "(Careful) Even water that looks clear shouldn't be drunk just like that. It may have germs you can't see."
+        "text": "(Careful) But don't just drink water because it looks clear. It may have germs you can't see."
       },
       {
         "text": "(Careful) Boiling water is very hot. Always do it with a grown-up."
@@ -129,7 +129,7 @@
     }
   },
   "note": {
-    "law": "Mixtures can be filtered because their bits differ in size. Germs can't be filtered, so water must be boiled.",
+    "law": "Mixtures can be filtered because their particles differ in size. Germs can't be filtered, so water must be boiled.",
     "learn": "Sand filters soil, charcoal holds on to colour and smell. Even clear-looking water may have germs, so we boil it.",
     "talk": [
       "How does the water at home get clean?",
@@ -161,8 +161,8 @@
   ],
   "graph": {
     "title": "Time and the pot's water temperature",
-    "x": { "label": "Time (sped up)" },
+    "x": { "label": "Time (fast-forward)" },
     "y": { "label": "Temperature" },
-    "series": [{ "label": "Water boils" }, { "label": "Pot water" }, { "label": "Now" }]
+    "series": [{ "label": "Boiling point" }, { "label": "Water in the pot" }, { "label": "Now" }]
   }
 }
