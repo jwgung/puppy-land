@@ -4,7 +4,7 @@
   "question": "What colour does purple cabbage water turn when you drop in vinegar, lemon, soapy water or baking soda?",
   "steps": [
     "Pick what to drop with the buttons at the bottom left: vinegar, lemon, soapy water or baking soda.",
-    "Tap the dropper's red bulb to drop one drop of it into the purple cabbage water.",
+    "Tap the dropper's red bulb to put one drop into the purple cabbage water.",
     "Watch what colour the water turns. You can drop more into the water that has already changed.",
     "To begin again, press Start over."
   ],
@@ -87,20 +87,20 @@
     ]
   },
   "story": {
-    "keeper": "The rain got into the storeroom and every bottle's label came off. I can't tell which one is vinegar and which one is cleaner!",
+    "keeper": "The rain got into the storeroom and every bottle's label came off. I can't tell which one is vinegar and which one is detergent!",
     "before": [
       {
         "text": "But when I put something into the purple cabbage water I boiled, its colour changed. Could that tell us?"
       }
     ],
     "clue": "There's a piece at the end of the row of bottles! Only a purple cup opens it.",
-    "map_clue": "Spring village, the purple cabbage field!"
+    "map_clue": "In Spring Village, the purple cabbage field!"
   },
   "kid": {
     "intro": "This is the colour-changing lab. Sour things like vinegar or lemon are called **acids**. Slippery things like soap are the opposite of an acid.",
     "intro_more": [
       {
-        "text": "(Careful) Cleaners and bleach are on the slippery side too, and very strong. They hurt your skin, so never touch them with bare hands or mix them."
+        "text": "(Careful) Detergent and bleach are on the slippery side too, and very strong. They hurt your skin, so never touch them with bare hands or mix them."
       }
     ],
     "title": "Change the cabbage water's colour with the dropper!",
@@ -131,7 +131,7 @@
   },
   "note": {
     "law": "The pigment in cabbage water turns red with an acid and green with the opposite of an acid. Mixed in equal amounts, an acid and its opposite weaken each other.",
-    "learn": "Purple cabbage water is a colour indicator of acidity (pH). Roughly red below pH 4.5, purple from 5.5 to 7.5 and on the green side from 8.2 (the textbook chart: pH 2 red, 4 reddish purple, 6 purple, 8 blue, 10 blue-green, 12 green). Vinegar (about 5 % acetic acid) is around pH 2.4, lemon juice (citric acid) around 2, soapy water around 10 and baking soda water about 8.3. Baking soda uses an acid up with a fizz of carbon dioxide; what is left over stays at about pH 8.3, blue to blue-green, which this lab simply shows as the green side. Cleaners and bleach are very strongly alkaline: keep them off your skin and never mix them.",
+    "learn": "Purple cabbage water is a colour indicator of acidity (pH). Roughly red below pH 4.5, purple from 5.5 to 7.5 and on the green side from 8.2 (the textbook chart: pH 2 red, 4 reddish purple, 6 purple, 8 blue, 10 blue-green, 12 green). Vinegar (about 5 % acetic acid) is around pH 2.4, lemon juice (citric acid) around 2 (undiluted, as in the bottle; diluted in the cup the graph shows higher values), soapy water around 10 and baking soda water about 8.3. Baking soda neutralises an acid, giving off carbon dioxide bubbles; any left over stops at about pH 8.3 and looks blue to blue-green, which this lab simply shows as the green side. Detergent and bleach are very strongly alkaline: keep them off your skin and never mix them.",
     "talk": [
       "What else in the kitchen is sour or slippery?",
       "What else changes colour besides cabbage water?"

@@ -9,12 +9,12 @@
   ],
   "observe": "Everything is made of particles too small to see, and they never stop moving. So a drop of ink spreads through the water by itself without stirring (diffusion). The warmer the water, the harder the particles move and the faster it spreads, and in air, where the particles are far apart, a smell spreads much faster than ink in water.",
   "terms": [
-    { "name": "Particles", "description": "The tiny bits everything is made of, too small to see. They wiggle all the time." },
-    { "name": "Diffusion", "description": "Things spreading out evenly by themselves because their particles move." },
+    { "name": "Particles", "description": "The tiny pieces everything is made of, too small to see. They wiggle all the time." },
+    { "name": "Diffusion", "description": "A substance spreading out evenly by itself because its particles keep moving." },
     { "name": "Gases and liquids", "description": "In a gas like air the particles are far apart; in a liquid like water they are packed close together." }
   ],
   "law": {
-    "equation": "warmer, or in air = spreads faster",
+    "equation": "warmer, or in air → spreads faster",
     "title": "Diffusion",
     "description": "Particles keep moving every which way, so a substance spreads by itself from where there is a lot of it to where there is little. When it is warmer the particles move faster and it spreads faster, and in a gas, where the particles are far apart, it spreads much faster than in a liquid."
   },
@@ -25,7 +25,7 @@
   "predict": {
     "question": "Does ink spread first in cold water or in hot water?",
     "choices": [{ "label": "Cold water", "guess": "I think it spreads first in cold water!" }, { "label": "Hot water", "guess": "I think it spreads first in hot water!" }],
-    "reason": "When it's warm, the particles move harder. So it spreads faster.",
+    "reason": "When it's warm, the particles move more strongly. So it spreads faster.",
     "bridge": "Let's drop some and see!"
   },
   "missions": {
@@ -39,7 +39,7 @@
       },
       {
         "text": "Switch to hot water and spread it faster!",
-        "say": "In hot water the particles move harder. So the ink spreads faster.",
+        "say": "In hot water the particles move more strongly. So the ink spreads faster.",
         "win": "Wow, it spread in no time!",
         "miss": "Watch until the glass is all blue!",
         "miss_conditions": "Pick the hot water!"
@@ -60,8 +60,8 @@
         "text": "Don't worry. A kitchen smells of bread. Let's follow the smell!"
       }
     ],
-    "clue": "They saw a piece fall in the kitchen! Let's hurry there.",
-    "map_clue": "The kitchen village, where it smells of fresh bread!"
+    "clue": "Someone saw a piece fall in the kitchen! Let's hurry there.",
+    "map_clue": "Kitchen Village, where it smells of fresh bread!"
   },
   "kid": {
     "intro": "This is the spreading lab. Everything is made of **particles** too small to see. Particles never sit still: they wiggle all the time.",
@@ -83,7 +83,7 @@
   "observations": [{ "label": "Glass" }, { "label": "Smell" }, { "label": "Water" }],
   "graph": {
     "title": "Time and how far it spread",
-    "x": { "label": "Time (sped up)" },
+    "x": { "label": "Time (fast-forward)" },
     "y": { "label": "How far it spread" },
     "series": [{ "label": "Ink in cold water" }, { "label": "Ink in hot water" }, { "label": "Bread smell" }, { "label": "Now" }]
   }
