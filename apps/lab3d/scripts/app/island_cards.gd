@@ -198,8 +198,8 @@ static func island_name(id: String) -> String:
 ## The line under a locked island's name: what opens it; 다음 섬 promises nothing yet (2026-11-09: no
 ## island opens after the last one, so not "collect them all and it opens").
 static func locked_line(entry: Dictionary) -> String:
-	# The 다음 섬 card, and an island still in the making (its spots not all labs yet: it would not
-	# open even after the island before it, #151): 곧 만나요.
+	# The 다음 섬 card, and an island still in the making (its spots not all labs yet, or a
+	# "making" entry: it would not open even after the island before it, #151): 곧 만나요.
 	if str(entry.id) == "" or not Island.by_id(str(entry.id)).playable():
 		return Locale.t("islands.soon")
 	return Locale.t("islands.locked") % str(entry.after)

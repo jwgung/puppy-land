@@ -29,8 +29,8 @@
 ## - what matters is in view: the dropper's bulb, the glasses (no smaller than before the cat came up on
 ##   the table: GLASS_MIN of the height), the bread cat's head, the loaf, Puppy's nose and the bread box
 ##   on the phone, the desktop and the tablet, clear of the top band and the bottom;
-## - the spot: the curie map's first spot is this experiment (the island stays in the making until all
-##   12 are labs), its map landmark is its own;
+## - the spot: the curie map's first spot is this experiment (the island is released, #170),
+##   its map landmark is its own;
 ## - the opening (야옹이 first, the bread cat, Puppy's clue, Dugi's two lines) and the piece (in the bread
 ##   box until the last stamp, a lamp a stamp).
 extends RefCounted
@@ -800,15 +800,13 @@ func check_spot() -> void:
 	var problems := []
 	if str(curie.order[0]) != ID or ExperimentRegistry.find(ID).is_empty():
 		problems.append("diffusion is not curie's first spot as an experiment")
-	if curie.playable():
-		problems.append("the island opened with one lab")
 	var own := ArtKit.builder()
 	MapLandmarks.add(own, ID, Transform3D())
 	var other := ArtKit.builder()
 	MapLandmarks.add(other, "no-such-spot", Transform3D())
 	if own.vertex_count() <= other.vertex_count():
 		problems.append("the map shows the unknown spot's ball on a post")
-	expect.call(problems.is_empty(), "diffusion: the curie island's first spot is an experiment with its own map landmark (a glass, the dropper, a loaf); the island stays in the making", "; ".join(problems))
+	expect.call(problems.is_empty(), "diffusion: the curie island's first spot is an experiment with its own map landmark (a glass, the dropper, a loaf)", "; ".join(problems))
 
 
 # --- the opening ----------------------------------------------------------------------------------

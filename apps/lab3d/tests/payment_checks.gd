@@ -97,18 +97,20 @@ func check_products() -> void:
 	var problems := []
 	if IslandStore.product_of("hutton") != "island_hutton":
 		problems.append("hutton's product %s" % IslandStore.product_of("hutton"))
+	if IslandStore.product_of("curie") != "island_curie":
+		problems.append("curie's product %s" % IslandStore.product_of("curie"))
 	if IslandStore.product_of("mechanics") != "" or not IslandStore.owns("mechanics"):
 		problems.append("the first island is not free")
 	for id in Island.ids().slice(1):
 		if Island.by_id(id).playable() and IslandStore.product_of(id) == "":
 			problems.append("%s is playable with no product" % id)
-	if IslandStore.owns("hutton"):
-		problems.append("hutton owned with no store")
+	if IslandStore.owns("hutton") or IslandStore.owns("curie"):
+		problems.append("a paid island owned with no store")
 	Island.set_dev_open(true)
-	if not IslandStore.owns("hutton"):
+	if not IslandStore.owns("hutton") or not IslandStore.owns("curie"):
 		problems.append("--islands=open does not lift the day limit")
 	Island.set_dev_open(false)
-	expect.call(problems.is_empty(), "payment: hutton is sold as island_hutton, the first island is free, no paid island without a product", "; ".join(problems))
+	expect.call(problems.is_empty(), "payment: hutton and curie are sold as island_hutton and island_curie, the first island is free, no paid island without a product", "; ".join(problems))
 
 
 ## Only PURCHASED counts; a pending purchase is not bought; a purchase missing from a whole query is

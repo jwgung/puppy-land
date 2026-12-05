@@ -71,6 +71,8 @@
 ## 여는 방법과 결제
 
 - 허턴섬과 같다: 허턴섬의 조각을 다 모으면 섬 고르기에서 열리고, 처음 `출발!`을 누르면 배를 타고 가는 장면이 나온다. 허턴섬 끝 이야기 뒤의 배 장면은 #155에서 들어갔다.
+- 허턴섬 다음의 세 번째 섬으로 열린다(`content/islands/index.json`의 curie: `opens_after` hutton, 상품 `island_curie`). 개발 중에는 `--islands=open`과 `--island=curie`로 연다.
+- 상품은 일회성이고, 사기 전에는 하루에 새 장소 1개다.
 - 결제와 하루 1개 제한은 [ADR 0005](../adr/0005-paid-island-per-island.md)를 따른다(990원, 해외 0.99달러, 상품 `island_curie`).
 
 ## 시뮬레이션

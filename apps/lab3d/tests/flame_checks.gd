@@ -953,8 +953,8 @@ func check_in_view() -> void:
 
 # --- the spot, the pictures, the opening, the piece -----------------------------------------------
 
-## The curie island's twelfth spot is this experiment with its own map landmark; every spot is a lab now, yet the island
-## stays in the making (its list entry says so: the finale #168 and the release #170 come first).
+## The curie island's twelfth spot is this experiment with its own map landmark; every spot is a lab and the island is
+## released (#170: playable, no "making" entry, product island_curie).
 func check_spot() -> void:
 	var curie := Island.by_id("curie")
 	var problems := []
@@ -962,20 +962,24 @@ func check_spot() -> void:
 		problems.append("flame is not curie's twelfth spot as an experiment (flame spot %s, lookout %s)" % [curie.flame_spot(), curie.lookout])
 	if not curie.spots().all(func(s: String) -> bool: return not ExperimentRegistry.find(s).is_empty()):
 		problems.append("not every spot is a lab")
-	if curie.playable() or not bool(Island.entry("curie").get("making", false)):
-		problems.append("the island opened before its finale and release")
+	if not curie.playable() or bool(Island.entry("curie").get("making", false)):
+		problems.append("the island is not released (playable %s)" % curie.playable())
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/islands/curie.json"))
 	var made := Island.from_data(data)
 	made.id = "made"
 	if not made.playable():
 		problems.append("an island with every spot a lab and no 'making' entry is not playable")
+	Island.use_index([{"id": "mechanics", "file": "mechanics.json"}, {"id": "curie", "file": "curie.json", "opens_after": "mechanics", "making": true}])
+	if Island.by_id("curie").playable():
+		problems.append("a 'making' entry does not keep an island closed")
+	Island.use_index([])
 	var own := ArtKit.builder()
 	MapLandmarks.add(own, ID, Transform3D())
 	var other := ArtKit.builder()
 	MapLandmarks.add(other, "no-such-spot", Transform3D())
 	if own.vertex_count() <= other.vertex_count():
 		problems.append("the map shows the unknown spot's ball on a post")
-	expect.call(problems.is_empty(), "flame: the curie island's twelfth spot (the lighthouse's flame, the pieces' lookout) is an experiment with its own map landmark (the brazier and the jars); every spot is a lab, yet the island stays in the making (its list entry)", "; ".join(problems))
+	expect.call(problems.is_empty(), "flame: the curie island's twelfth spot (the lighthouse's flame, the pieces' lookout) is an experiment with its own map landmark (the brazier and the jars); every spot is a lab and the island is released", "; ".join(problems))
 
 
 func check_pictures() -> void:
