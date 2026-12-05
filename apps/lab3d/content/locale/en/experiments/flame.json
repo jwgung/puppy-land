@@ -4,7 +4,7 @@
   "question": "What happens to the flame's colour when you put a powder in the fire?",
   "steps": [
     "Use the buttons at the bottom left to pick the powder: salt, copper powder or firework powder.",
-    "Tap the spoon. The bread cat tips the powder into the fire with the long spoon.",
+    "Tap the spoon. Bread Cat puts the powder in the fire with the long spoon.",
     "Watch how the flame's colour changes. In stage 3 put in yellow, green and red in turn."
   ],
   "observe": "Some substances give off light of their own colour in a flame. Salt shines yellow, copper powder green and firework powder red. So the colour of the light alone tells what is in it. This is called a flame test.",
@@ -14,14 +14,14 @@
   ],
   "law": {
     "equation": "substance + flame → that substance's own colour of light",
-    "title": "Each substance gives off its own colour of light as it burns",
+    "title": "Each substance gives off its own colour of light in a flame",
     "description": "Salt shines yellow, copper powder green and firework powder red. The colour of the light tells what is in it."
   },
-  "tip": "Pick a powder at the bottom left and tap the spoon: the bread cat puts the powder in the fire. In stage 3 change the powder each time and put them in in turn. To begin again press Start over.",
+  "tip": "Pick a powder at the bottom left and tap the spoon: Bread Cat puts the powder in the fire. In stage 3 change the powder each time and put them in in turn. To begin again press Start over.",
   "tip_short": "Tap the spoon",
   "controls": [
     {
-      "label": "The powder",
+      "label": "Powder",
       "options": [{ "label": "Salt" }, { "label": "Copper powder" }, { "label": "Firework powder" }]
     }
   ],
@@ -32,7 +32,7 @@
       { "label": "Yellow", "guess": "I think it turns yellow!" },
       { "label": "Blue", "guess": "I think it turns blue!" }
     ],
-    "reason": "What is in salt gives off yellow light as it burns.",
+    "reason": "What is in salt gives off yellow light in the fire.",
     "bridge": "Let's put it in and see!"
   },
   "missions": {
@@ -61,28 +61,28 @@
   "story": {
     "keeper": "The lighthouse at last! The new painted rim is on and the lens is all in. Now we only need to light the rainbow fire!",
     "before": [{ "text": "But… the fire does not make rainbow colours. It is just orange." }],
-    "map_clue": "The top of the lighthouse hill, the rainbow lighthouse!"
+    "map_clue": "At the top of Lighthouse Hill, the rainbow lighthouse!"
   },
   "kid": {
-    "intro": "(Careful) The lighthouse fire is a real fire too. Let's not go near it and put things in only with the long spoon.",
+    "intro": "(Careful) The lighthouse fire is a real fire too. Let's not go near it. We'll put things in only with the long spoon.",
     "intro_more": [{ "text": "This is the flame colour lab. Some powders give off light of their own colour in a fire. That is why fireworks have so many colours." }],
     "title": "Tap the spoon and change the flame's colour!",
     "place": "The rainbow lighthouse",
     "say": "Each powder gives the flame its own colour: salt yellow, copper powder green, firework powder red.",
     "tip": "Tap the spoon.",
-    "cards": { "flame": "Flame colour", "powder": "Powder in", "order": "In turn" },
+    "cards": { "flame": "Flame colour", "powder": "Powder in", "order": "Order" },
     "picks": {
       "cond": [{ "label": "Salt" }, { "label": "Copper powder" }, { "label": "Firework powder" }]
     }
   },
   "note": {
     "law": "Each substance gives off light of its own colour (wavelength) in a flame. Telling what is in something by that colour is the flame test.",
-    "learn": "A yellow flame is the sodium in salt, green is copper, red is strontium: the same as in fireworks (the flame test). Sodium gives off light of 589 nm (yellow), copper about 522 nm (green), strontium about 650 nm (red). This lab's rule model gives the flame the colour band of the visible light that wavelength falls in (green 495-570 nm, yellow 570-590 nm, red 620-750 nm). Stage 2's green flame has copper in it: the powder that makes the same colour is the answer. In stage 3 the lighthouse lights only with yellow, green and red in turn; out of turn it starts again from yellow. No number is shown: the stages are judged on the flame's colour and the order only. A real flame test is done by an adult, on a wire or in a test tube over a gas flame.",
+    "learn": "A yellow flame is the sodium in salt, green is copper, red is strontium: the same as in fireworks (the flame test). Sodium gives off light of 589 nm (yellow), copper about 522 nm (green), strontium about 650 nm (red). This lab's rule model gives the flame the colour band of the visible light that wavelength falls in (green 495–570 nm, yellow 570–590 nm, red 620–750 nm). Stage 2's green flame has copper in it: the powder that makes the same colour is the answer. In stage 3 the lighthouse lights only with yellow, green and red in turn; out of turn it starts again from yellow. No number is shown: the stages are judged on the flame's colour and the order only. A real flame test is done by an adult, on a wire or in a test tube over a gas flame.",
     "talk": ["Why do fireworks have so many colours?", "What colour does a gas flame turn when salty water boils over onto it?"],
     "formula": "flame colour = the colour band of the wavelength the substance gives off (sodium 589 nm → yellow)",
-    "numbers": [{ "label": "Flame colour" }, { "label": "Powder in" }, { "label": "In turn" }]
+    "numbers": [{ "label": "Flame colour" }, { "label": "Powder in" }, { "label": "Order" }]
   },
-  "observations": [{ "label": "Flame colour" }, { "label": "Powder in" }, { "label": "In turn" }],
+  "observations": [{ "label": "Flame colour" }, { "label": "Powder in" }, { "label": "Order" }],
   "graph": {
     "title": "The light each powder gives off in the flame",
     "x": { "label": "Wavelength of the light" },

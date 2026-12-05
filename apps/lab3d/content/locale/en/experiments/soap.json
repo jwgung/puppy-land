@@ -8,11 +8,11 @@
     "Soil comes off with water. Butter needs soap.",
     "At the end, watch the germs in the magnifier and keep rubbing until they are all gone."
   ],
-  "observe": "Soil mixes with water, so water washes it off. Oil like butter does not mix with water, so it needs soap. Germs are too small to see, so you must rub with soap for a long time.",
+  "observe": "Soil mixes with water, so water washes it off. Oil like butter does not mix with water, so it needs soap. Germs are too small to see, so you must rub with soap for a long time to get rid of them all.",
   "terms": [
     {
       "name": "Soap",
-      "description": "It is made of tiny bits that like water at one end and oil at the other, so oil washes away with the water."
+      "description": "It is made of tiny particles that like water at one end and oil at the other, so oil washes away with the water."
     },
     {
       "name": "Germs",
@@ -22,7 +22,7 @@
   "law": {
     "equation": "Soil washes off with water; oil and germs need soap and a long rub",
     "title": "Soap joins water and oil",
-    "description": "Water and oil do not mix. A soap bit holds on to the oil with one end and to the water with the other, and washes the oil away with the water. Germs also need a long rub with soap."
+    "description": "Water and oil do not mix. A soap particle holds on to the oil with one end and to the water with the other, and washes the oil away with the water. Germs also need a long rub with soap."
   },
   "tip": "Press the upper hand with one finger and rub it left and right. Pick water only or soap with the button at the bottom left.",
   "tip_short": "Rub the hands left and right",
@@ -45,7 +45,7 @@
     }
   ],
   "predict": {
-    "question": "Butter on your hands: will water alone wash it off?",
+    "question": "Oily hands: will water alone wash them clean?",
     "choices": [
       {
         "label": "Yes, it washes off",
@@ -71,13 +71,13 @@
       {
         "text": "Buttery hands: wash with soap!",
         "say": "Soap wraps the oil and carries it away with the water.",
-        "win": "No more slippery!",
+        "win": "Not slippery any more!",
         "miss": "Wash with soap!",
         "miss_conditions": "Pick the soap!"
       },
       {
         "text": "Make the germy hands clean!",
-        "say": "You can't see germs. Rub with soap, between the fingers too, for as long as a song.",
+        "say": "You can't see germs. Rub with soap, between the fingers too, for a whole song, and they're all gone.",
         "win": "The germs are all gone!",
         "miss": "Rub a bit longer!",
         "miss_conditions": "Pick the soap!"
@@ -92,7 +92,7 @@
       }
     ],
     "clue": "There's a piece in the soap box at the washing place! It opens only for clean hands.",
-    "map_clue": "The spring village, the soap-bubble washing place!"
+    "map_clue": "In Spring Village, the soap-bubble washing place!"
   },
   "kid": {
     "intro": "This is the hand-washing lab. Water and oil don't mix, so oil doesn't come off with water alone.",
@@ -118,7 +118,7 @@
   },
   "note": {
     "law": "Water and oil don't mix. Soap joins them and washes the oil away with the water.",
-    "learn": "Soil washes off with water, but oil needs soap. Good hand washing means lathering with soap and rubbing between the fingers and under the nails for at least 20 seconds (about two 'Happy Birthday' songs). This lab shows the washing 4 times faster.",
+    "learn": "Soil washes off with water, but oil needs soap. Good hand washing means lathering with soap and rubbing between the fingers and under the nails for more than 20 seconds (as long as singing 'Happy Birthday' twice). This lab shows the washing 4 times faster.",
     "talk": [
       "Why do we wash our hands after playing outside?",
       "How do we wash an oily dish?"
@@ -148,16 +148,16 @@
     }
   ],
   "graph": {
-    "title": "Rubbing time and what is left on the hand",
+    "title": "Rubbing time and what is left on the hands",
     "x": {
-      "label": "Rubbing time (sped up)"
+      "label": "Rubbing time (fast-forward)"
     },
     "y": {
-      "label": "Left on the hand"
+      "label": "Left on the hands"
     },
     "series": [
       {
-        "label": "Left on the hand"
+        "label": "Left on the hands"
       },
       {
         "label": "Now"
