@@ -138,11 +138,11 @@
 ##    tests/cloud_sync_checks.gd.
 ## 22c2. the curie island's map (tests/curie_map_checks.gd, #152 2026-11-13): content/islands/curie.json
 ##    (three zones, 12 spots in the story's order, the lighthouse), its stages and paths on land, an
-##    island in the making (never open, 곧 만나요 on its card); the whole island turned by turn_deg -25
+##    released island (open after hutton, island_curie); the whole island turned by turn_deg -25
 ##    (2026-11-16: the flask's neck up and to the right, every place the unturned one turned).
 ## 22c. the hutton island's map (tests/hutton_map_checks.gd, #72 2026-11-06): content/islands/hutton.json
 ##    (11 spots once in the order, the lookout on the square, the features checked), open after the
-##    first island, now that every spot is a lab (an island in the making never opens), its map (one
+##    first island, now that every spot is a lab (an island in the making never opens; curie is released), its map (one
 ##    mesh within the mechanics map's vertices; coast sand, valley,
 ##    volcano, river to the sea, lighthouse, sundial clear of the spots and the three), a tap opens
 ##    nothing, its coast and valley labs' ground.
@@ -506,7 +506,7 @@ func _run() -> void:
 	_expect(hutton != null and hutton.can_instantiate(), "hutton map checks compile", "")
 	if hutton != null and hutton.can_instantiate():
 		await hutton.new(self, _expect).run()
-	print("== the curie island's map (#152: its layout on land, an island in the making) ==")
+	print("== the curie island's map (#152: its layout on land, released with #170) ==")
 	var curie: GDScript = load("res://tests/curie_map_checks.gd")
 	_expect(curie != null and curie.can_instantiate(), "curie map checks compile", "")
 	if curie != null and curie.can_instantiate():

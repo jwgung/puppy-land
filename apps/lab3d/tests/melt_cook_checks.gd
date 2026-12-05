@@ -808,15 +808,13 @@ func check_spot() -> void:
 	var problems := []
 	if str(curie.order[2]) != ID or ExperimentRegistry.find(ID).is_empty():
 		problems.append("melt-cook is not curie's third spot as an experiment")
-	if curie.playable():
-		problems.append("the island opened with the labs so far")
 	var own := ArtKit.builder()
 	MapLandmarks.add(own, ID, Transform3D())
 	var other := ArtKit.builder()
 	MapLandmarks.add(other, "no-such-spot", Transform3D())
 	if own.vertex_count() <= other.vertex_count():
 		problems.append("the map shows the unknown spot's ball on a post")
-	expect.call(problems.is_empty(), "melt-cook: the curie island's third spot is an experiment with its own map landmark (a stove, a pot, a star, an egg); the island stays in the making", "; ".join(problems))
+	expect.call(problems.is_empty(), "melt-cook: the curie island's third spot is an experiment with its own map landmark (a stove, a pot, a star, an egg)", "; ".join(problems))
 
 
 # --- the opening ----------------------------------------------------------------------------------

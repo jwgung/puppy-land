@@ -359,7 +359,7 @@ func _demo_story(value: String) -> Dictionary:
 		Story.mark_seen("finale")
 		return {"voyage": id}
 	if kind in ["voyage", "islands"]:
-		Island.set_dev_open(not OS.has_feature("play"))   # the next island is still in the making (#72)
+		Island.set_dev_open(not OS.has_feature("play"))   # an island in the making opens only with --islands=open (#72)
 		for spot in Story.spots():
 			store[spot] = full.call(spot)
 		ProgressStore.save(store)

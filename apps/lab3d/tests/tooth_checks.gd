@@ -939,15 +939,13 @@ func check_spot() -> void:
 	var problems := []
 	if str(curie.order[7]) != ID or ExperimentRegistry.find(ID).is_empty():
 		problems.append("tooth is not curie's eighth spot as an experiment")
-	if curie.playable():
-		problems.append("the island opened before all its spots are labs")
 	var own := ArtKit.builder()
 	MapLandmarks.add(own, ID, Transform3D())
 	var other := ArtKit.builder()
 	MapLandmarks.add(other, "no-such-spot", Transform3D())
 	if own.vertex_count() <= other.vertex_count():
 		problems.append("the map shows the unknown spot's ball on a post")
-	expect.call(problems.is_empty(), "tooth: the curie island's eighth spot is an experiment with its own map landmark (the glass with the shell, the toothpaste tube, the shop sign); the island stays in the making", "; ".join(problems))
+	expect.call(problems.is_empty(), "tooth: the curie island's eighth spot is an experiment with its own map landmark (the glass with the shell, the toothpaste tube, the shop sign)", "; ".join(problems))
 
 
 func check_pictures() -> void:

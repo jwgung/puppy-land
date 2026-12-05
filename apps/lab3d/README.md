@@ -1087,7 +1087,7 @@ python3 -I apps/lab3d/tools/device_gesture.py orbit  # orbit | pinch | pinch-fix
 - **말**: `content/story/curie.json`(`voyage` 6쪽: 섬지기 여우 "잘 다녀와"(`fox`)·빵고양이·두기두기가 `depart`, 퍼피가 `sea`, 두기두기가 `flicker`, 야옹이(`yaongi`)가 `arrive`. `prologue` 12쪽: 대사 7~18, 바닷가에서 등대 아래까지)와 `content/locale/<언어>/story/curie.json`. 영어는 우선 한국어 뜻대로 옮겼고 #169에서 다듬는다. 끝 이야기(`finale`)는 아래 "퀴리섬 끝 이야기".
 - **밤 배 장면**(`voyage_at_night: true`, `Story.voyage_at_night`): 등대가 꺼진 섬이라 `depart`는 낮, `sea`부터 밤이다. 지도의 밤과 같은 값(`StoryDirector.NIGHT_TINT`·`NIGHT_SKY`·`NIGHT_SEA`)으로 `NIGHT_S` 2초 동안 어두워지고(`VoyageScreen.night`), 먼 바다의 배 등불이 켜진다. `flicker` 쪽은 허턴섬처럼 어두워졌다 밝아지지 않고 밤 속에 어두운 퀴리섬을 보여 준다. 배 장면이 끝나면 낮으로 되돌리고, 첫 이야기(`StoryDirector.play_prologue`)는 바닷가에서 밤(1.0)으로 시작해 마지막 쪽에서 지도의 밤으로 이어진다.
 - **섬지기 야옹이**: `curie.json`의 `"keeper": "yaongi"`. 배 장면 도착에 `IslandCast.keeper_model("yaongi")`가 허턴섬 여우와 같은 만화책 재질로 마른 모래에 선다. 지도에서 셋과 함께 걷고 실험에 함께 서는 것은 장소 티켓(#156~)에서 한다(지금은 `island.keeper == "fox"`만 걷는다).
-- **열림**: 배 장면은 앞 섬을 다 찾고 열린 섬만 나온다. 퀴리섬은 12곳이 모두 실험이지만 `making`이 true인 동안(#170 전) `Island.playable`이 아니라 잠겨 있고, 개발 스위치 `--islands=open`(섬 목록을 연다)과 `--island=curie`(이 실행의 섬)로만 본다. 섬 고르기 카드의 이름·부제(`island.curie.about` "물질과 변화")는 #152에서 이미 있다.
+- **열림**: 배 장면은 앞 섬을 다 찾고 열린 섬만 나온다. 퀴리섬은 12곳이 모두 실험이고(`Island.playable`) 허턴섬을 끝내면 열리는 세 번째 섬이다(#170). 일회성 상품 `island_curie`(990원, ADR 0005)로 팔고, 사기 전에는 하루에 새 장소 1개다(`DailyLimit`). 섬 고르기 카드의 이름·부제(`island.curie.about` "물질과 변화")는 #152에서 이미 있다.
 - 시험: `tests/voyage_checks.gd` `check_content_third`(6쪽·야옹이 마지막·12쪽·두 언어 글·밤은 퀴리섬만)·`check_voyage_third`(낮에 출발·`sea`부터 밤·깜박임 없음·등불·야옹이가 마른 모래에서 장소 위가 아님·첫 이야기가 밤에 시작·허턴섬 배 장면은 밤 없음).
 
 ### 퀴리섬 끝 이야기: 무지개 등대 (#168, 2026-12-05 [대사](../../docs/islands/curie-lines.md) "끝 이야기 (불꽃 색 뒤)")
@@ -1098,7 +1098,7 @@ python3 -I apps/lab3d/tools/device_gesture.py orbit  # orbit | pinch | pinch-fix
 - **등대 램프** (`LighthouseLamp`, `scripts/art/lighthouse_lamp.gd`): 지도 메시는 램프를 꺼진 색(`MapLandmarks.LAMP_DARK`)으로 굽고, 이 노드가 램프 가운데(`MapIsland.lighthouse_foot` + `MapLandmarks.lighthouse_lamp`)에서 그 위를 밝힌다(해시계의 `SundialDial`과 같은 방식, 지도 메시를 다시 굽지 않음). 램프 실린더(`LAMP_LIT`), 후광(`ClueGlow.halo`: 느린 숨 쉬기가 등불 깜박임), 무지개 빛줄기 하나(눕힌 쿼드와 세운 쿼드를 교차한 메시 1개, 버텍스 컬러, 가산 혼합(additive blending), 새 셰이더·입자 없음). 빛은 `LIGHT_UP_S`, 빛줄기는 `BEAM_FADE_S`에 걸쳐 켜지고 꺼진다. 빛줄기는 `TURN_S`에 한 바퀴 돌지만 바다 쪽(`SEA_ARC_DEG`)만 비추고 섬 쪽에서는 사라진다(실제 등대의 육지 쪽 차광. 첫 렌더에서 빛줄기가 섬 위의 친구들을 덮었다). 드로우 콜 3개(빛줄기는 보일 때만).
 - **흐름**: 셋은 조각이 모이는 불꽃 색 장소(`lookout`, 등대 바로 앞)에 서고, 야옹이(`IslandCast.keeper_model`)가 끝 이야기 동안만 빵고양이 옆에 선다 → 밤(1.0)이 오고 카메라가 꺼진 등대로 가서 램프가 켜지고 모서리 렌즈에 불꽃(`set_whole`) → 대사 1~3(빛줄기가 바다를 비춤) → 4번 줄(`BOATS_PAGE`, 0부터 센 값 3)부터 먼 바다에서 기다리던 배 세 척(`MapSea`의 배·돛대 등불 재사용)이 짐(`MapSea.dress_boats`: 상자 둘, 소금·밀가루 자루)과 항적을 달고 등대 옆으로 돌아온다(`LIGHTHOUSE_BOATS`, `BOATS_HOME_S` 동안 감속하며 계속 다가옴, 항적 길이는 속도만큼) → 8번 줄(`CELEBRATE_PAGE`)에서 `_celebrate_island`(폭죽·색종이·"퀴리섬 완성!" 리본) → 9번 줄(`DAWN_PAGE`)에서 날이 밝고 빛줄기가 사라짐 → 아이 시점. 쪽마다 카메라는 `LAMP_SHOTS`, 넷은 그때 볼 곳(등대·바다·카메라)으로 천천히 돈다.
 - **끝 상태**(끝, 건너뛰기, 다음에 지도를 열 때 같음, `_lighthouse_after`): 지도는 낮, 하늘에 별 없음, 램프만 켜짐(빛줄기 없음), 배는 등대 옆(`MapSea.dock`)에 짐과 등불을 단 채 멈춤, 야옹이는 없음, 모서리 렌즈의 불꽃. 한 번만 나온다(`Story.mark_seen("finale")`).
-- **개발 진입**: 퀴리섬은 `making`이 true인 동안(#170 전) 개발 스위치로만 열린다: `--islands=open`(`Island.set_dev_open`)이 섬 목록을 열고 `--island=curie`(`Island.use_for_run`)가 이 실행의 섬을 정한다.
+- **개발 진입**: 개발 스위치로 열어 볼 때(허턴섬을 끝내지 않고, 결제 없이)는 `--islands=open`(`Island.set_dev_open`)이 섬 목록을 열고 `--island=curie`(`Island.use_for_run`)가 이 실행의 섬을 정한다.
 - 시험: `tests/curie_finale_checks.gd`(대사 9줄이 대사 문서 끝 이야기 절과 번호·말한 이·표정까지 같음, 영어 9쪽, 그림 카드 없음, 반말, 램프 혼자: 꺼짐·끊김 없이 켜짐·한 바퀴 `TURN_S`·바다 쪽만, 끝 이야기 전 꺼진 램프, 아무것도 누르지 않고 끝까지: 불꽃 색 장소의 넷과 야옹이·1번에 켜짐과 밤·빛줄기 회전·4번부터 배가 계속 다가오고 항적이 줄어듦·8번 리본과 폭죽·9번 날 밝음, 그리기(램프 드로우 콜 3개, 배 4개)와 새 입자 0, 끝 상태와 한 번만, 건너뛰기).
 
 ### 낮과 밤 (#74, 2026-11-06)
@@ -1264,7 +1264,7 @@ python3 -I apps/lab3d/tools/device_gesture.py orbit  # orbit | pinch | pinch-fix
 - **조건 단추**(왼쪽 아래 그림 단추 `water`): 찬물 / 뜨거운 물(그림 `water_cold`·`water_hot`: 얼음과 눈송이의 파란 물 컵, 김 나는 주황 물 컵). 바꾸면 처음부터 다시.
 - **대사**(대사 문서 1절 그대로): 처음 올 때 야옹이(걱정) → 빵고양이(생각) → 퍼피 단서(생각) → 두기두기 두 줄(첫 줄에 굵은 **알갱이**와 설명 그림 `particles`: 컵 속 물 알갱이 사이로 흩어지는 잉크 알갱이) → 질문(찬물 / 뜨거운 물, 예측 그림 `ink_cold_first`·`ink_hot_first`, 답하는 단계는 2단계 `predict.stage: 1`) → 다리. 섬지기 줄은 장소가 속한 섬의 섬지기가 말하고(`Story.keeper_of`: 퀴리섬 `yaongi`, 허턴섬 `fox`), 섬지기 줄과 퍼피 단서 사이의 줄은 새 `story.before`(줄마다 `speaker`·`face`·`text`, `story.more`와 같은 모양)다. 야옹이는 실험 내내 퍼피 옆에 서 있다(`cast.yaongi`, 허턴섬 `cast.fox`와 같은 역할).
 - **조각**: 탁자 뒤 빵 상자(뚜껑 닫힘, 앞에 등 셋)에 조각이 들어 있다. 도장마다 등이 하나 켜지고 상자가 톡 뛴다. 3단계(냄새를 따라 부엌을 찾음)에 뚜껑이 열리고 조각이 솟았다가 빵고양이 나무 상자 더미 앞 탁자로 뛰어내린다.
-- **지도**: 퀴리섬 지도의 `diffusion` 장소가 실험(모형은 작은 탁자 위 파란 잉크 컵, 스포이트, 작은 빵과 냄새 동그라미: `MapLandmarks._diffusion`). 12곳이 모두 실험이 될 때까지 퀴리섬은 열리지 않는다(`Island.playable`, `tests/curie_map_checks.gd`의 `LABS`).
+- **지도**: 퀴리섬 지도의 `diffusion` 장소가 실험(모형은 작은 탁자 위 파란 잉크 컵, 스포이트, 작은 빵과 냄새 동그라미: `MapLandmarks._diffusion`). 12곳이 모두 실험이 되어 퀴리섬은 허턴섬을 끝내면 열린다(`Island.playable`, `tests/curie_map_checks.gd`의 `LABS`).
 - 시험: `tests/diffusion_checks.gd`(정의·섬 목록·스포이트 규칙, 한국어 줄·그림 카드·조건 틀림 줄이 대사 문서 1절과 같음, 미션 문서 1절 조건과 굵은 낱말 하나, 퍼피 줄 길이·기호·과학 낱말, 반말, 영어, 모델 결정성, 점성·√t 법칙·뜨거운 물이 찬물보다 빠름·기체가 액체보다 빠름, 단계별 맞음·기다림·조건 틀림 줄·누르는 동안 판정 없음, 셸의 손으로 스포이트 누르기, 누르는 동안 빵고양이 두 앞발이 고무에 닿고 떼면 effort 0·나무 상자 더미가 컵·빵·상자·등장인물과 안 겹침, 단계별 탁자, 물 단추, 화면에 숫자 없음, 잉크 구름이 물 안·뜨거운 물에서 더 깊이·냄새 구름이 앞쪽까지만·그리는 순서, 폰·데스크톱·태블릿에서 스포이트·컵(화면 높이의 14.8% 이상)·빵고양이 머리·빵·퍼피 코·빵 상자가 보임, 지도 장소, 첫 방문 줄, 조각).
 
 #### 다음 장소가 쓰는 법 (퀴리섬 화학 실험의 틀)
@@ -1374,7 +1374,7 @@ python3 -I apps/lab3d/tools/device_gesture.py orbit  # orbit | pinch | pinch-fix
 - **판정**: `red`(1단계) / `green`(2단계) / `purple`(3단계, 누른 적이 있어야 하므로 처음의 빨간 물은 해당 없음). 못 한 때: 1단계 신 것이 아닌 색, 2단계 초록이 아닌 색, 3단계 `green`(너무 넣음, "한 방울씩 넣어 봐!"). 손가락이 스포이트에 있거나 색이 가는 중에는 판정 없음. 소다 4번이 빨간 물을 보라로 되돌리고(pH 6.2), 5번째는 초록(8.35)이며, 그 뒤 식초 한 번 + 소다 한 번이 다시 보라(6.2)다.
 - **대사**(대사 문서 7절 그대로): 처음 올 때 야옹이(걱정) → 야옹이(생각) → 퍼피 단서 → 두기두기 설명(굵은 낱말 **산**) → 두기두기 주의("(주의) 세제나 표백제도…"), 질문 "보라색 양배추 물에 식초를 넣으면?"(빨개져 / 초록이 돼, 그림 `cabbage_red`·`cabbage_green`). 세제 주의 한 줄은 문서 7절 대로 처음 들어올 때의 소개에 있다(미션 문서 표 2단계 칸의 같은 말을 소개로 옮김, 문서 둘이 다르면 대사 문서가 기준). 설명 그림 카드는 문서에 없어 만들지 않았다.
 - **조각**: 탁자 뒤 오른쪽 상자(병 줄 뒤, 퍼지는 냄새와 잉크의 상자 `DiffusionGame`을 그대로 씀: 등 셋, 도장마다 상자가 톡 뛰고 마지막 도장에 뚜껑이 열리며 조각이 빵고양이 앞 탁자로 뛴다).
-- **지도**: `cabbage` 장소가 실험(모형은 보라색 물이 든 컵과 스포이트, 보라 양배추: `MapLandmarks._cabbage`). 12곳이 모두 실험이 될 때까지 퀴리섬은 열리지 않는다.
+- **지도**: `cabbage` 장소가 실험(모형은 보라색 물이 든 컵과 스포이트, 보라 양배추: `MapLandmarks._cabbage`). 12곳이 모두 실험이 되어 퀴리섬은 허턴섬을 끝내면 열린다.
 - 시험: `tests/cabbage_checks.gd`(정의·섬 목록·스포이트 규칙, 한국어 줄·조건 단추가 문서 7절과 같고 굵은 낱말은 산 하나, 퍼피 줄 길이·기호·과학 낱말, 반말, 영어, 모델 결정성·교과서 pH(식초·레몬·비눗물·소다 물)·색 구간·소다가 산을 없애고 8.3에서 멈춤, 단계별 맞음·못 함·조건 틀림 줄·너무 넣으면 초록이고 식초로 맞춤, 누르는 동안·색이 가는 동안 판정 없음, 셸의 손으로 스포이트 누르기, 빵고양이 앞발, 고른 병·물 색·구름, 컵 바뀜과 고르기 규칙, 화면에 숫자 없음, 폰·데스크톱·태블릿 시야, 지도 장소, 그림, 첫 방문 줄, 조각).
 
 ### 퀴리섬 8: 이 지키기 (#163, 2026-12-01)
@@ -1453,7 +1453,7 @@ python3 -I apps/lab3d/tools/device_gesture.py orbit  # orbit | pinch | pinch-fix
 - **불꽃 셰이더**: `fire_flame.gdshader`에 팔레트 두 벌(`rim/mid/core/glow` `_a`·`_b`), `spread`, `flare`, `glow_k`, `per_instance`(MultiMesh 인스턴스 데이터: 시계 오프셋·후광 몫·시계 빠르기)를 더했다. 기본값은 촛불 색 그대로라 10번 장면은 바뀌지 않는다(`flame_checks` `check_fire_shader`, `fire_checks` 그대로 통과). 그림 `FirePictures.flame`은 색을 인자로 받는다(기본값은 촛불 색).
 - **조각**: 섬의 마지막 조각인 등대 불(`PieceArt`, 지도에서 날지 않음)이 렌즈 가운데 뒤에 작게 숨어 있다. 마지막 도장에 렌즈가 켜지면 앞으로 나와 커지며 빵고양이 앞 갑판으로 뛴다.
 - **다 깬 뒤**: 켜진 등대(무지개 불, 등 셋, 렌즈 점등)를 `다시`나 가루 단추까지 보여 준다.
-- **섬은 아직 만드는 중**: 12곳이 모두 실험이 되었고 끝 이야기(#168)도 있지만 출시(#170) 전이라, 섬 목록 `content/islands/index.json`의 curie 항목에 `"making": true`를 두고 `Island.playable()`이 이를 본다(#170에서 상품을 붙이며 뺀다). 이것이 없으면 상품 없이 열리는 섬이 되어 `hutton_map_checks`·`payment_checks`가 막는다.
+- **출시**(#170): 섬 목록 `content/islands/index.json`의 curie 항목에서 `"making": true`를 빼고 `"product": "island_curie"`를 붙였다. 허턴섬을 끝내면 열리고, 상품을 사기 전에는 하루에 새 장소 1개다. `making` 키(`Island.playable()`이 본다)는 장소가 아직 모두 실험이 아닌 다음 섬을 위해 남겨 둔다.
 - **예산**(`tests/flame_checks.gd` `check_budget`, 2026-12-03 측정): 장면 전체(섬·갑판·빵고양이·상자·소품·렌즈·조각) 드로우 20개(1~3단계, 켜진 렌즈 포함; 상한 20: art-direction 8절의 16은 빵고양이·상자·조각 게임이 있는 실험에서 넘는다, 불이 타려면 23·거품 풍선 24). 불꽃 혀 다섯은 MultiMesh 하나(5 드로우 → 1), 렌즈 조각 11개는 몸통·테두리 두 메시(22 드로우 → 2, 같은 자리·색 정점을 합쳐 정점 약 15.5만 → 약 5.2만), 빛줄기 11개는 한 메시(11 → 1). MultiMesh 셋(혀 5, 불똥 18 + 불티 6, 알갱이 14 + 숟가락 위 가루 1)에 인스턴스 44개, 한 번에 그려지는 공은 32개 이하(가루는 열한 번째 알갱이가 닿을 때 "닿음"으로 쳐서 떨어지는 알갱이와 불똥이 겹치는 때를 줄임), 소품 정점 약 11,200(섬·고양이·조각·렌즈 제외).
 - 그림: 질문 `flame_yellow`/`flame_blue`(소금이 떨어지는 화로 불: 노랑 / 파랑), 조건 단추 셋. 종류 목록은 `FlamePictures`의 `PICK_KINDS`·`PREDICT_KINDS` 한 곳에만 있다. 설명 그림 카드는 문서에 없어 만들지 않았다.
 - **지도**: `flame` 장소가 실험(모형은 노랑·초록·빨강 혀가 있는 화로와 가루 병 셋: `MapLandmarks._flame`). 12곳 모두 실험이다(`tests/curie_map_checks.gd`의 `LABS`).

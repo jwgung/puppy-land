@@ -16,7 +16,7 @@
 ## --island=<id> (App: this run only, nothing saved, no story, the bench store; never in the Play
 ## build). Before such an island becomes playable its `product` must be set (#77): else it would have
 ## no day limit. An island whose spots are all experiments stays in the making while its list entry
-## says `"making": true` (#167: the curie island's twelve labs and its finale before its release, #170).
+## says `"making": true` (kept for a future island).
 class_name Island
 extends RefCounted
 
@@ -310,7 +310,7 @@ func has_sundial() -> bool:
 
 
 ## Every spot is an experiment (ExperimentRegistry): false for an island in the making, whose
-## spots are only places on its map (#72), or whose list entry still says "making" (#167).
+## spots are only places on its map (#72), or whose list entry says "making".
 func playable() -> bool:
 	return problem == "" and not bool(entry(id).get("making", false)) and spots().all(func(spot: String) -> bool: return not ExperimentRegistry.find(spot).is_empty())
 
