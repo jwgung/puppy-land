@@ -328,25 +328,44 @@ static func volcano(b: ArtMeshBuilder, xf: Transform3D, radius: float, height: f
 ## A lighthouse on its rock: a red and white striped tower, a white gallery, the yellow lamp and a
 ## red roof (about 2.4 m). `rainbow` (the curie island's, Island
 ## lighthouse_rainbow): six rainbow bands, a little taller, its lamp dark (the crystal lens is in
-## pieces until the finale, docs/islands/curie.md).
+## pieces until the finale, docs/islands/curie.md; LighthouseLamp lights it on the map, #168).
 static func lighthouse(b: ArtMeshBuilder, xf: Transform3D, rainbow := false) -> void:
 	b.ao_min = 0.8
 	b.ao_height = 0.3
 	b.add_cylinder(xf * Transform3D(Basis(), Vector3(0.0, -0.2, 0.0)), 0.58, 0.48, 0.42, 8, ArtPalette.ROCK)
 	var bands := RAINBOW.size() if rainbow else 4
-	var tower := 1.9 if rainbow else 1.5
+	var tower := _tower(rainbow)
 	for k in bands:
 		var t0 := float(k) / bands
 		var t1 := float(k + 1) / bands
 		var r0 := lerpf(0.33, 0.24, t0)
 		var r1 := lerpf(0.33, 0.24, t1)
 		var band: Color = RAINBOW[k] if rainbow else (ArtPalette.RED if k % 2 == 0 else ArtPalette.WHITE)
-		b.add_cylinder(xf * Transform3D(Basis(), Vector3(0.0, 0.2 + tower * t0, 0.0)), r0, r1, tower / bands, 10, band, false)
-	var deck := 0.2 + tower
-	b.add_cylinder(xf * Transform3D(Basis(), Vector3(0.0, deck, 0.0)), 0.36, 0.36, 0.08, 10, ArtPalette.WHITE)
+		b.add_cylinder(xf * Transform3D(Basis(), Vector3(0.0, TOWER_FOOT + tower * t0, 0.0)), r0, r1, tower / bands, 10, band, false)
+	var deck := TOWER_FOOT + tower
+	b.add_cylinder(xf * Transform3D(Basis(), Vector3(0.0, deck, 0.0)), 0.36, 0.36, DECK_HEIGHT, 10, ArtPalette.WHITE)
 	b.ao_min = 1.0
-	b.add_cylinder(xf * Transform3D(Basis(), Vector3(0.0, deck + 0.08, 0.0)), 0.2, 0.2, 0.26, 8, LAMP_DARK if rainbow else ArtPalette.YELLOW, false)
-	b.add_cylinder(xf * Transform3D(Basis(), Vector3(0.0, deck + 0.34, 0.0)), 0.3, 0.0, 0.32, 10, RAINBOW[5] if rainbow else ArtPalette.RED)
+	b.add_cylinder(xf * Transform3D(Basis(), Vector3(0.0, deck + DECK_HEIGHT, 0.0)), LAMP_RADIUS, LAMP_RADIUS, LAMP_HEIGHT, 8, LAMP_DARK if rainbow else ArtPalette.YELLOW, false)
+	b.add_cylinder(xf * Transform3D(Basis(), Vector3(0.0, deck + DECK_HEIGHT + LAMP_HEIGHT, 0.0)), 0.3, 0.0, 0.32, 10, RAINBOW[5] if rainbow else ArtPalette.RED)
+
+
+## The lighthouse's tower (from TOWER_FOOT to the gallery), the gallery's height and the lamp room's
+## cylinder over it (lighthouse_lamp: where LighthouseLamp lights it).
+const TOWER_FOOT := 0.2
+const TOWER := 1.5
+const TOWER_RAINBOW := 1.9
+const DECK_HEIGHT := 0.08
+const LAMP_RADIUS := 0.2
+const LAMP_HEIGHT := 0.26
+
+
+static func _tower(rainbow: bool) -> float:
+	return TOWER_RAINBOW if rainbow else TOWER
+
+
+## The middle of the lighthouse's lamp above its foot (m).
+static func lighthouse_lamp(rainbow := false) -> float:
+	return TOWER_FOOT + _tower(rainbow) + DECK_HEIGHT + LAMP_HEIGHT * 0.5
 
 
 # --- the curie island's things (2026-11-13 user "화학섬 느낌이 나게"): the kitchen village's houses
@@ -354,6 +373,7 @@ static func lighthouse(b: ArtMeshBuilder, xf: Transform3D, rainbow := false) -> 
 
 const RAINBOW := [Color("ff5a5a"), Color("ff9a3c"), Color("ffd84a"), Color("5fd38a"), Color("4fa8ff"), Color("9b6bff")]
 const LAMP_DARK := Color("8a94a6")
+const LAMP_LIT := Color("fff7dc")    # the lit lamp (LighthouseLamp, #168) and its beam's white near the lamp
 const POTIONS := [Color("ff5fa2"), Color("36c2b4"), Color("9b6bff"), Color("ff9a3c")]
 const GLASS := Color("c9f1ff")
 const HOUSE_WALL := Color("fff1d6")

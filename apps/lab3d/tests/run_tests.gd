@@ -291,6 +291,13 @@
 ##    continuous in time, the nail's sway and press, the cat's cheer and head tilt, the ripples and bubbles), the night, the
 ##    finished round, the draw and MultiMesh budgets, no number, what matters in view, the ring, the spot, the pictures, the
 ##    opening and the piece in the tool chest.
+## 25m. the curie finale "무지개 등대" (tests/curie_finale_checks.gd, #168 2026-12-05): its 9 lines against
+##    docs/islands/curie-lines.md's finale section (number, speaker, face; English has 9; no card; 반말), the lamp on its own
+##    (dark, lit without a jump, a turn in TURN_S, only over the sea), the dark lamp before it, the finale watched to the end
+##    with nothing touched (the four and 야옹이 at the flame spot, the night and the lamp on line 1, the beam turning, the
+##    boats coming home from line 4 always closer with a shortening wake, the ribbon and fireworks on line 8, the day on line
+##    9), its draws and no particles, the end state (day, no star, the lamp without its beam, the boats docked), once only,
+##    건너뛰기.
 ## 24l. the hutton cast (tests/hutton_cast_checks.gd, #114 2026-11-10): in every Hutton lab on the
 ##    tablet and the phone, Puppy's result bubble clear of Dugi's open box and portrait, Puppy at most
 ##    half under them.
@@ -654,6 +661,11 @@ func _run() -> void:
 	_expect(flame != null and flame.can_instantiate(), "flame checks compile", "")
 	if flame != null and flame.can_instantiate():
 		await flame.new(self, _expect).run()
+	print("== the curie finale (#168): its lines, the lamp, the finale watched to the end, the boats home, the end state, once, skip ==")
+	var curie_finale: GDScript = load("res://tests/curie_finale_checks.gd")
+	_expect(curie_finale != null and curie_finale.can_instantiate(), "curie finale checks compile", "")
+	if curie_finale != null and curie_finale.can_instantiate():
+		await curie_finale.new(self, _expect).run()
 	print("== the hutton cast (#114): Puppy and his bubble clear of Dugi's box in every lab ==")
 	var hutton_cast: GDScript = load("res://tests/hutton_cast_checks.gd")
 	_expect(hutton_cast != null and hutton_cast.can_instantiate(), "hutton cast checks compile", "")

@@ -49,6 +49,17 @@
 ## and the emblem gets its gnomon and face (6-9). No star: the hutton sky stays empty. The gnomon's own
 ## piece (the volcano's) never flies on the map: it is the gnomon of this scene.
 ##
+## The lighthouse's finale "무지개 등대" (#168, 2026-12-05 user-approved mockups; the curie island: its lens emblem
+## and features.lighthouse, home's LighthouseLamp `lamp`): the pages are its story file's 9 lines and the child only
+## watches (no pull, no drag; the pages turn by themselves, DialogueBox's read timer). The four stand at the lookout
+## (the flame spot, right in front of the lighthouse): the trio and the keeper 야옹이 (IslandCast.keeper_model, only
+## while it plays). The night comes (1) and the lamp lights: its glow, its halo and one slowly turning rainbow beam
+## out over the sea; the corner lens gets its flame (lines 1-3). The three boats wait far out with their lanterns and,
+## from line 4, sail home with cargo and a wake each (an ease-out: always coming closer, slowing to their places by
+## the lighthouse, LIGHTHOUSE_BOATS). Line 8: fireworks, confetti and the "<island> 완성!" ribbon (_celebrate_island).
+## Line 9: the day comes and the beam fades. After it (or 건너뛰기, the same end) the map is day, no star in the sky,
+## the lamp lit without its beam, the boats docked by the lighthouse with their lanterns on, the keeper gone.
+##
 ## Pictures and words only: the director never opens a lab, sets a control or reads a body (the
 ## finale's launch is its own formula, no physics body). Its 3D nodes are outside the map's default
 ## view or gone after the story (the map stays clean), apart from the sky star after the finale.
@@ -138,6 +149,40 @@ const DIAL_GLINT_S := 0.6
 const NEEDLE_MOVE_S := 0.35        # the gnomon easing into the dial (or back to the paws)
 const SHADOW_GROW_S := 1.6
 const GRASS_GROW_S := 0.8
+## The lighthouse's finale (#168, the header): the night coming over its start (s), when the lamp lights and line 1
+## opens (s after it starts); the pages where the boats set off home, the island's ribbon shows and the day comes,
+## the day's coming (s); the boats' way home (s), their bob on the sea (m, Hz); where they wait far out and where
+## they dock, each [m out to sea, m to the side] from the lighthouse's foot (out past the mouth to one side: in the
+## shots no mast stands behind the lamp or in front of the four, checked on real renders); the keeper beside the cat [m towards the sea, m to the side] and its
+## hops (m, s a hop).
+const LAMP_NIGHT_S := 1.5
+const LAMP_LIGHT_AT_S := 1.4
+const LAMP_WORDS_AT_S := 3.2
+const BOATS_PAGE := 3
+const CELEBRATE_PAGE := 7
+const DAWN_PAGE := 8
+const DAWN_S := 2.6
+const BOATS_HOME_S := 20.0
+const BOAT_BOB_M := 0.05
+const BOAT_BOB_HZ := 0.5
+const LIGHTHOUSE_BOATS := [[Vector2(26.0, 6.0), Vector2(6.0, -2.5)], [Vector2(30.0, -6.0), Vector2(4.0, -6.5)], [Vector2(20.0, -15.0), Vector2(2.0, -9.5)]]
+const KEEPER_BESIDE := Vector2(0.2, 0.95)
+const KEEPER_HOP_M := 0.18
+const KEEPER_HOP_S := 0.45
+const BEAM_START_DEG := -30.0      # the beam starts this far round from straight out to sea (it turns into view)
+## The lighthouse's finale's shots, a page each: [yaw deg from looking out to sea, pitch deg, distance m, what it
+## looks at: "lamp", "between" (the four and the lamp), "sea" (out over the water), "boats" (their way), "keeper"].
+const LAMP_SHOTS := [[110.0, -14.0, 11.5, "between"], [35.0, -10.0, 20.0, "sea"], [80.0, -8.0, 6.0, "lamp"],
+	[20.0, -13.0, 24.0, "boats"], [40.0, -16.0, 16.0, "boats"], [70.0, -18.0, 13.0, "between"],
+	[140.0, -14.0, 7.5, "keeper"], [120.0, -16.0, 12.5, "between"], [125.0, -26.0, 20.0, "between"]]
+const LAMP_INTRO_SHOT := [110.0, -16.0, 15.0, "between"]
+## What the shots look at: "sea" this far out past the lamp (m), "boats" this share of the way from the cat to a point
+## BOATS_LOOK_OUT m out past the lamp, everything this high over its point (m); the four look out to sea this far (m).
+const SEA_LOOK_OUT := 8.0
+const BOATS_LOOK_OUT := 28.0
+const BOATS_LOOK_SHARE := 0.42
+const SHOT_LIFT := 0.6
+const FACE_SEA_OUT := 20.0
 
 var home: IslandHomeScreen
 var part := ""                     # "", "prologue", "flight", "finale"
@@ -205,6 +250,15 @@ var _needle_motion: Dictionary = {}   # {from, to, t, s, then} an eased move of 
 var _held := false                 # the needle rides over the cat's paws
 var _shadow_t := -1.0              # the gnomon's shadow growing (s since the sun came back; -1: not)
 var _grass_t := -1.0               # the new land's grass sprouting (s; -1: not)
+## The lighthouse's finale (#168, the curie island): the lamp over the lighthouse (null on an island without the
+## lens and a lighthouse), the keeper beside the four while it plays, the boats out at sea (they bob) and on their
+## way home (s since they set off; -1: not yet), where the four look, the keeper's hops.
+var lamp: LighthouseLamp = null
+var keeper: Node3D = null
+var _boats_out := false
+var _boats_home := -1.0
+var _facing := Vector3.INF
+var _keeper_hop: Dictionary = {}   # {t, hops, y}
 ## The night map's exploration (refresh): the next spot ("" when all are found) and the found ones.
 var next_id := ""
 var found_ids: Array = []
@@ -240,10 +294,17 @@ func _ready() -> void:
 	home.add_child(emblem)
 	placed_count = Story.placed(ProgressStore.load()).size()
 	emblem.set_filled(placed_count)
+	if emblem is LensEmblem and home.island.features.has("lighthouse"):
+		lamp = LighthouseLamp.new()
+		lamp.position = home.map.lighthouse_foot() + Vector3.UP * MapLandmarks.lighthouse_lamp(home.island.features.get("lighthouse_rainbow", false))
+		lamp.set_process(false)   # stepped with the story (tests step it)
+		home.world.add_child(lamp)
 	_finale_done = Story.finale_seen()
 	if _finale_done:
 		if _sundial():
 			(emblem as SundialEmblem).set_whole(true)
+		elif _lighthouse():
+			_lighthouse_after()
 		else:
 			_place_sky_star()
 	if not home.play_prologue_on_open:   # the prologue starts by day and ends on the map's night
@@ -540,6 +601,8 @@ func _open_page(i: int) -> void:
 		_prologue_page(i)
 	elif _sundial():
 		_dial_page(i)
+	elif _lighthouse():
+		_lamp_page(i)
 	else:
 		_finale_page(i)
 	if i < pages.size():
@@ -610,6 +673,11 @@ func _on_dialogue_closed() -> void:
 			_open_after(_after + 1)
 		elif _sundial():
 			_dial_page_closed()
+		elif _lighthouse():
+			if page < pages.size() - 1:
+				_open_page(page + 1)
+			else:
+				_end_cinematic()
 		elif _retry_open:
 			_retry_open = false
 			_wait_launch()
@@ -628,6 +696,8 @@ func play_finale() -> void:
 	_begin("finale")   # (seen once it ends or is skipped, _finish: left half way, it plays again, #108)
 	if _sundial():
 		_dial_intro()
+	elif _lighthouse():
+		_lamp_intro()
 	else:
 		_finale_intro()
 
@@ -1222,6 +1292,202 @@ func _end_dial() -> void:
 	sea.set_lanterns(true)   # (as the map opens after any finale)
 
 
+# --- the lighthouse's finale (#168: the curie island) ----------------------------------------------
+
+## The island's finale is the lighthouse's (the curie island: the lens emblem and the lighthouse's lamp on the map).
+func _lighthouse() -> bool:
+	return lamp != null and emblem is LensEmblem
+
+
+## From the island's middle out past the lighthouse (x, z; the sea it shines on).
+func _sea_out() -> Vector2:
+	var foot := home.map.lighthouse_foot()
+	var out := Vector2(foot.x, foot.z)
+	return out.normalized() if out.length() > 0.01 else Vector2(1.0, 0.0)
+
+
+## The point `offset` [m out to sea, m to the side] from the lighthouse's foot, on the sea.
+func _sea_point(offset: Vector2) -> Vector3:
+	var out := _sea_out()
+	var foot := home.map.lighthouse_foot()
+	var p := Vector2(foot.x, foot.z) + out * offset.x + Vector2(-out.y, out.x) * offset.y
+	return Vector3(p.x, MapIsland.SEA_Y, p.y)
+
+
+## Where each boat docks by the lighthouse, heading the way it came home (LIGHTHOUSE_BOATS).
+func _dock_rests() -> Array[Transform3D]:
+	var out: Array[Transform3D] = []
+	for way: Array in LIGHTHOUSE_BOATS:
+		var from := _sea_point(way[0])
+		var to := _sea_point(way[1])
+		out.append(Transform3D(Basis(Vector3.UP, atan2(to.x - from.x, to.z - from.z)), to))
+	return out
+
+
+## The camera's yaw (deg) that looks out to sea over the lighthouse.
+func _sea_yaw() -> float:
+	var out := _sea_out()
+	return rad_to_deg(atan2(-out.x, -out.y))
+
+
+## One of LAMP_SHOTS as a view.
+func _lamp_shot(spec: Array) -> Dictionary:
+	var at := lamp.position
+	var out := _sea_out()
+	var sea := Vector3(out.x, 0.0, out.y)
+	var target: Vector3
+	match str(spec[3]):
+		"lamp":
+			target = at
+		"sea":
+			target = at + sea * SEA_LOOK_OUT + Vector3.UP * SHOT_LIFT
+		"boats":
+			target = home.cat.position.lerp(at + sea * BOATS_LOOK_OUT, BOATS_LOOK_SHARE) + Vector3.UP * SHOT_LIFT
+		"keeper":
+			target = (keeper.position if keeper != null else home.cat.position) + Vector3.UP * SHOT_LIFT
+		_:
+			target = at.lerp(home.cat.position, 0.5) + Vector3.UP * SHOT_LIFT
+	return _shot(target, _sea_yaw() + float(spec[0]), float(spec[1]), float(spec[2]))
+
+
+## The map after the lighthouse's finale (its end, 건너뛰기, the next map): the lamp lit without its beam (day), the
+## boats docked by the lighthouse with their cargo and lanterns, the emblem's flame.
+func _lighthouse_after() -> void:
+	(emblem as LensEmblem).set_whole(true)
+	lamp.aim(atan2(_sea_out().x, _sea_out().y))
+	lamp.set_lit(true, true)
+	lamp.set_beam(false, true)
+	sea.dress_boats()
+	sea.dock(_dock_rests())
+	for i in sea.boats.size():
+		sea.set_wake(i, 0.0)
+	sea.set_lanterns(true)
+
+
+## Before the words: the four at the lookout in front of the lighthouse, the night comes, the boats wait far out
+## with their lanterns; the camera goes to the dark lighthouse and the lamp lights.
+func _lamp_intro() -> void:
+	page = -1
+	home.rest_spot = home._spot_index(str(_lookout().id))
+	home.reset_trio()
+	keeper = IslandCast.keeper_model(home.island.keeper if home.island.keeper != "" else "yaongi")
+	keeper.name = "FinaleKeeper"
+	keeper.scale = Vector3.ONE * IslandHomeScreen.ACTOR_SCALE
+	var out := _sea_out()
+	var c := home.cat.position
+	var p := Vector2(c.x, c.z) + out * KEEPER_BESIDE.x + Vector2(-out.y, out.x) * KEEPER_BESIDE.y
+	keeper.position = Vector3(p.x, home.map.walk_height(p.x, p.y), p.y)
+	keeper.rotation.y = home.cat.rotation.y
+	home.world.add_child(keeper)
+	_facing = lamp.position
+	_night(1.0, LAMP_NIGHT_S)
+	lamp.aim(atan2(out.x, out.y), deg_to_rad(BEAM_START_DEG))
+	sea.dress_boats()
+	sea.set_lanterns(true)
+	_boats_out = true
+	_boats_home = -1.0
+	_step_boats_home(0.0)
+	_move(_lamp_shot(LAMP_INTRO_SHOT), 2.2)
+	_beat(LAMP_LIGHT_AT_S, _light_lamp)
+	_beat(LAMP_WORDS_AT_S, func() -> void: _open_page(0))
+
+
+## The lamp lights (its glow comes up, the beam fades in and turns), the corner lens gets its flame.
+func _light_lamp() -> void:
+	lamp.set_lit(true)
+	lamp.set_beam(true)
+	(emblem as LensEmblem).set_whole(true)
+	emblem.set_filled(emblem.total, true)   # (the pop)
+	SoundBoard.play(&"finale")
+
+
+## Page `i` of the lighthouse's finale: its camera, where the four look and its beats (the lines: content/story/curie.json).
+func _lamp_page(i: int) -> void:
+	if i >= LAMP_SHOTS.size():
+		return
+	var sea_at := lamp.position + Vector3(_sea_out().x, 0.0, _sea_out().y) * FACE_SEA_OUT
+	_move(_lamp_shot(LAMP_SHOTS[i]), 2.0)
+	match i:
+		0:   # 야옹이: the lens is whole, rainbow light!
+			home.cat.cheer(true, 2)
+			home.puppy.celebrate()
+			_hop_keeper(2)
+		BOATS_PAGE:   # Puppy: the boats are coming back!
+			_facing = sea_at
+			_boats_home = 0.0
+			home.puppy.celebrate()
+		4:   # 야옹이: the salt and the flour came too
+			_hop_keeper(2)
+		CELEBRATE_PAGE:   # 야옹이: thank you: the island's mission is complete (#118)
+			_facing = _shot_eye(_lamp_shot(LAMP_SHOTS[i]))
+			_beat(0.3, _celebrate_island)
+			_beat(0.3, func() -> void: _hop_keeper(3))
+		DAWN_PAGE:   # the bread cat: we'll bring bread: the day comes, the beam fades, the lamp stays lit
+			_night(0.0, DAWN_S)
+			lamp.set_beam(false)
+			home.cat.cheer(true, 2)
+
+
+## Where the camera of `shot` is.
+static func _shot_eye(shot: Dictionary) -> Vector3:
+	var yaw := deg_to_rad(float(shot.yaw))
+	var pitch := deg_to_rad(float(shot.pitch))
+	return (shot.target as Vector3) + Vector3(sin(yaw) * cos(pitch), -sin(pitch), cos(yaw) * cos(pitch)) * float(shot.dist)
+
+
+func _hop_keeper(hops: int) -> void:
+	if keeper != null:
+		_keeper_hop = {"t": 0.0, "hops": hops, "y": keeper.position.y if _keeper_hop.is_empty() else float(_keeper_hop.y)}
+
+
+## The boats far out (bobbing, lanterns on) and, once they set off, on their way home: an ease-out from the far sea
+## to their docks (always coming closer, slowing in), a wake as long as they are fast.
+func _step_boats_home(delta: float) -> void:
+	if not _boats_out:
+		return
+	if _boats_home >= 0.0:
+		_boats_home += delta
+	var k := clampf(_boats_home / BOATS_HOME_S, 0.0, 1.0) if _boats_home >= 0.0 else 0.0
+	var e := 1.0 - (1.0 - k) * (1.0 - k)
+	var rests := _dock_rests()
+	for i in sea.boats.size():
+		var from := _sea_point(LIGHTHOUSE_BOATS[i][0])
+		var p := from.lerp(rests[i].origin, e)
+		p.y = MapIsland.SEA_Y + BOAT_BOB_M * sin(TAU * BOAT_BOB_HZ * _clock + i)
+		sea.boats[i].transform = Transform3D(rests[i].basis, p)
+		sea.set_wake(i, 1.0 - k if _boats_home >= 0.0 else 0.0)
+
+
+## The four turn to where they look (smoothly), the keeper's hops.
+func _step_lighthouse_cast(delta: float) -> void:
+	if _facing != Vector3.INF:
+		for actor: Node3D in [home.cat, home.puppy, home.dugi, keeper]:
+			if actor != null:
+				var to := atan2(_facing.x - actor.position.x, _facing.z - actor.position.z)
+				actor.rotation.y = lerp_angle(actor.rotation.y, to, 1.0 - exp(-IslandHomeScreen.TURN_RATE * delta))
+	if _keeper_hop.is_empty() or keeper == null:
+		return
+	_keeper_hop.t += delta
+	var hops := int(_keeper_hop.hops)
+	var k := clampf(float(_keeper_hop.t) / (KEEPER_HOP_S * hops), 0.0, 1.0)
+	keeper.position.y = float(_keeper_hop.y) + KEEPER_HOP_M * absf(sin(PI * hops * k))
+	if k >= 1.0:
+		keeper.position.y = float(_keeper_hop.y)
+		_keeper_hop = {}
+
+
+## The lighthouse's finale is over (its end or 건너뛰기): the keeper gone, the map in its end state.
+func _end_lamp() -> void:
+	if keeper != null:
+		keeper.queue_free()
+		keeper = null
+	_keeper_hop = {}
+	_facing = Vector3.INF
+	_boats_out = false
+	_boats_home = -1.0
+	_lighthouse_after()
+
+
 # --- flights -----------------------------------------------------------------------------------
 
 ## Starts the next found piece's flight (after the flag raises): the camera frames the spot and the
@@ -1356,6 +1622,10 @@ func advance(delta: float) -> void:
 	_step_pieces(delta)
 	_step_cat(delta)
 	_step_boats(delta)
+	_step_boats_home(delta)
+	_step_lighthouse_cast(delta)
+	if lamp != null:
+		lamp.step(delta)
 	_step_sparkles(delta)
 	if _driving:
 		_step_camera(delta)
@@ -1476,6 +1746,8 @@ func _finish() -> void:
 		sea.set_lanterns(Story.finale_seen())
 	elif _sundial():
 		_end_dial()   # the sundial whole, the grass, the emblem's gnomon and face; no star (#106)
+	elif _lighthouse():
+		_end_lamp()   # the lamp lit without its beam, the boats docked, the emblem's flame; no star (#168)
 	else:
 		sea.set_lanterns(true)
 		_place_sky_star()
