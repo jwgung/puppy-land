@@ -16,7 +16,7 @@
 ## --island=<id> (App: this run only, nothing saved, no story, the bench store; never in the Play
 ## build). Before such an island becomes playable its `product` must be set (#77): else it would have
 ## no day limit. An island whose spots are all experiments stays in the making while its list entry
-## says `"making": true` (#167: the curie island's twelve labs before its finale and its release, #170).
+## says `"making": true` (#167: the curie island's twelve labs and its finale before its release, #170).
 class_name Island
 extends RefCounted
 

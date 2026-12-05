@@ -20,5 +20,16 @@
     { "text": "Red powder… That sounds suspicious." },
     { "text": "Don't worry. We'll find all the pieces and light the lighthouse again! Until then, let's make what you need together." },
     { "text": "Really? Wow, I'm so excited! I'll show you the way. Let's start with Kitchen Village!" }
+  ],
+  "finale": [
+    { "text": "The lens is whole again! It's a rainbow light!" },
+    { "text": "It shines far out over the sea!" },
+    { "text": "I painted the new lens rim so it won't rust, so now it's fine even in the sea wind." },
+    { "text": "Look over there! The boats are coming back!" },
+    { "text": "The salt and the flour came too! Now we won't run short of anything!" },
+    { "text": "Things mix, dissolve and burn, and change how they look. But they don't disappear. The dissolved salt, the candle smoke and the rust on the iron are all still somewhere." },
+    { "text": "I thought things just disappeared when you mixed them… They only changed how they look!" },
+    { "text": "Thank you so much! Now I'll light the rainbow light every night." },
+    { "text": "Next time we'll bring you some bread we made rise!" }
   ]
 }

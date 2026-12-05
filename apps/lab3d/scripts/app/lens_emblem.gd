@@ -4,7 +4,7 @@
 ## rainbow wheel) with a light glass ring and a deeper band along the rim; the others are pale paper.
 ## The middle stays an empty round spot: the lighthouse's flame, spot 12's piece (Island.flame_spot),
 ## which never flies (StoryDirector) and lights there once the lens is whole (set_whole: the island
-## card after the finale now; the map's corner when the curie finale comes, #168); before, the pieces
+## card after the finale, the map's corner when the curie finale lights the lighthouse, #168); before, the pieces
 ## past the eleventh fill nothing more. Filling and pop: PieceEmblem. Pictures only.
 class_name LensEmblem
 extends PieceEmblem
