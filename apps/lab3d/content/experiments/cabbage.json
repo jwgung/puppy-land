@@ -67,13 +67,7 @@
           "id": "vinegar"
         },
         {
-          "id": "lemon"
-        },
-        {
           "id": "soap"
-        },
-        {
-          "id": "soda"
         }
       ]
     }
@@ -110,6 +104,7 @@
       "green",
       "purple"
     ],
+    "one_pick": true,
     "stages": [
       {
         "observe": "",
@@ -124,8 +119,7 @@
         ],
         "conditions": {
           "substance": [
-            "vinegar",
-            "lemon"
+            "vinegar"
           ]
         },
         "say_face": "explain",
@@ -146,8 +140,7 @@
         ],
         "conditions": {
           "substance": [
-            "soap",
-            "soda"
+            "soap"
           ]
         },
         "say_face": "explain",
@@ -165,8 +158,7 @@
         ],
         "conditions": {
           "substance": [
-            "soda",
-            "vinegar"
+            "soap"
           ]
         },
         "say_face": "explain",
@@ -203,16 +195,8 @@
           "picture": "sub_vinegar"
         },
         {
-          "value": "lemon",
-          "picture": "sub_lemon"
-        },
-        {
           "value": "soap",
           "picture": "sub_soap"
-        },
-        {
-          "value": "soda",
-          "picture": "sub_soda"
         }
       ]
     }

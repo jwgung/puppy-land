@@ -421,6 +421,8 @@ static func _validate_missions(missions: Variant, observations: Array, controls:
 			problems.append("missions.%s must list statuses" % key)
 	if missions.has("auto_conditions") and not missions.auto_conditions is bool:
 		problems.append("missions.auto_conditions must be true or false")
+	if missions.has("one_pick") and not missions.one_pick is bool:
+		problems.append("missions.one_pick must be true or false")
 	# The result lines (2026-10-29): the statuses where an attempt without a stamp is a miss (Puppy's
 	# hint), and the observation that must have a number first (a swing's result).
 	if missions.has("miss_on") and not _statuses(missions.miss_on):
@@ -934,7 +936,7 @@ func acted(reset: bool) -> void:
 	judged_run = false
 	if reset:
 		_disarm()
-		_auto_pending = ConditionPicks.auto(definition)
+		_auto_pending = ConditionPicks.sets_conditions(definition)
 	else:
 		touched()
 
@@ -1030,7 +1032,7 @@ func tell(stage_index: int, won: bool) -> void:
 ## A stage became current (the screen shows it): its automatic conditions (missions.auto_conditions)
 ## are to be set once the lab is not mid-run.
 func stage_shown() -> void:
-	if ConditionPicks.auto(definition):
+	if ConditionPicks.sets_conditions(definition):
 		_auto_pending = true
 
 

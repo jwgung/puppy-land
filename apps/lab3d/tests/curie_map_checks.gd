@@ -28,6 +28,16 @@ const TURN := -25.0
 const ISLANDS := ["mechanics", "hutton", "curie"]
 const HILL_CUT_MAX := 0.4      # m a hill may lose to the beach's slope (MapIsland.hill_height against its own)
 const STAGE_SKIRT_MAX := 0.75  # m between the lowest and highest ground under a stage's rim (the hutton seasons': 0.71)
+## The walkers' steps on the map are continuous (2026-12-07: Puppy and Dugi jumped 0.7 to 1.9 m in one frame as
+## the walk ended or the cat passed them): at 60 fps no walker moves more than FRAME_STEP_MAX m (x, z) a frame, the
+## walk's first and last frames too. The walk's own pace: Puppy and Dugi catch up at up to max(FOLLOW_SPEED, 1.6 x the cat's average) + 4 m/s, measured 0.24 m a frame at most on a
+## walk where they walk round no one (curie square to cabbage), 0.30 where they must pass between the cat, the guide
+## and the spring to their places (cabbage to tooth); a jump a child sees as one is 0.3 m and more. The four keep
+## MIN_GAP m apart every frame (at 60 and 20 fps), and on the last frame at 60 fps they land: no walker drops
+## more than LAND_MAX m (the hops die down before it).
+const FRAME_STEP_MAX := 0.3
+const MIN_GAP := 0.5
+const LAND_MAX := 0.02
 const PATH_PROBE := 8          # points along each side of a ribbon triangle the ground is measured at
 
 var tree: SceneTree
@@ -47,6 +57,7 @@ func run() -> void:
 	await check_map()
 	await check_ground()
 	await check_walks_dry()
+	await check_walks_continuous()
 	Island.use_for_run(ProgressStore.FIRST_ISLAND)
 
 
@@ -342,6 +353,57 @@ func check_walks_dry() -> void:
 		await _free(screen)
 	Island.use_for_run(ProgressStore.FIRST_ISLAND)
 	expect.call(problems.is_empty(), "islands' walks: from the square to every spot and spot to spot in order, the way and every walker (the keeper too) out of the water (%s)" % ", ".join(ISLANDS),
+		"; ".join(problems.slice(0, 8)))
+
+
+## Every walk of check_walks_dry, stepped at 60 fps (and 20 fps for the gaps): the walkers' steps within
+## FRAME_STEP_MAX m a frame, the four MIN_GAP m apart, landing within LAND_MAX m on the last frame.
+func check_walks_continuous() -> void:
+	var problems := []
+	var worst := 0.0
+	var closest := INF
+	for id in ISLANDS:
+		Island.use_for_run(id)
+		var screen := await _home(PHONE)
+		screen.set_process(false)
+		for fps: float in [60.0, 20.0]:
+			for from in range(-1, screen._spots.size() - 1):
+				var targets: Array = range(screen._spots.size()) if from < 0 else [from + 1]
+				for i: int in targets:
+					screen.rest_spot = from
+					screen.reset_trio()
+					var last := {}
+					for actor: Node3D in screen.walkers():
+						last[actor] = actor.position
+					screen._walk_to_spot(i)
+					var walk := "%s %s to %s at %d fps" % [id, "the square" if from < 0 else screen._spots[from].id, screen._spots[i].id, int(fps)]
+					var frames := 0
+					while screen._walking and frames < 2000:
+						screen._step_walk(1.0 / fps)
+						frames += 1
+						var four: Array = screen.walkers()
+						for actor: Node3D in four:
+							var now: Vector3 = actor.position
+							var step := Vector2(now.x - last[actor].x, now.z - last[actor].z).length()
+							if fps > 30.0:
+								worst = maxf(worst, step)
+								if step > FRAME_STEP_MAX:
+									problems.append("%s: %s jumped %.2f m at %.2f/%.2f s" % [walk, actor.name, step, screen._walk_t, screen._walk_total])
+							if fps > 30.0 and not screen._walking and last[actor].y - now.y > LAND_MAX:
+								problems.append("%s: %s dropped %.2f m as it landed" % [walk, actor.name, last[actor].y - now.y])
+							last[actor] = now
+						for a in four.size():
+							for b in range(a + 1, four.size()):
+								var gap := Vector2(four[a].position.x, four[a].position.z).distance_to(Vector2(four[b].position.x, four[b].position.z))
+								closest = minf(closest, gap)
+								if gap < MIN_GAP:
+									problems.append("%s: %s and %s %.2f m apart at %.2f s" % [walk, four[a].name, four[b].name, gap, screen._walk_t])
+					if screen._walking:
+						problems.append("%s: never ended" % walk)
+						screen._walking = false
+		await _free(screen)
+	Island.use_for_run(ProgressStore.FIRST_ISLAND)
+	expect.call(problems.is_empty(), "islands' walks: every walker's step within %.2f m a frame at 60 fps (worst %.3f), the four at least %.1f m apart at 60 and 20 fps (closest %.3f), landing on the last frame (%s)" % [FRAME_STEP_MAX, worst, MIN_GAP, closest, ", ".join(ISLANDS)],
 		"; ".join(problems.slice(0, 8)))
 
 

@@ -54,6 +54,9 @@ var _route := PackedVector2Array()   # the way (x, z) from the cat to the spot's
 var _route_at := PackedFloat32Array()   # its length up to each point
 var _walk_last: Dictionary = {}      # actor -> its last position on the ground (its steps)
 var _walk_heading: Dictionary = {}   # actor -> its recent velocity (x, z; its facing)
+var _walk_sim: Dictionary = {}       # Puppy / Dugi -> where it walks (x, z) before it is shown interpolated into its place
+var _walk_arc: Dictionary = {}       # Puppy / Dugi -> the angle (rad) its arrival turns round the cat last frame, INF: straight (_arrive_shown)
+var _walk_round: Dictionary = {}     # "<follower>/<disc>" -> the side (+1 / -1) it steers round that disc (_steer_round)
 var _keeper_side := 1.0               # the side of the way the guide leads on this walk (+1 left, -1 right)
 var _keeper_from := Vector2.ZERO      # the guide's (along, side) m from the way's start when the walk began
 var _keeper_stop := 0.0               # m along the way beside the guide's place at the spot (it walks no further)
@@ -99,9 +102,9 @@ const TAP_SLOP := 14.0               # UI units a press may move and still count
 ## stepping on and off at the nearest clear point) at WALK_SPEED, the whole walk taking at least
 ## WALK_MIN_S and at most WALK_MAX_S (a far spot: a little quicker, never a long wait), speeding up
 ## and slowing down over WALK_RAMP_S at its ends (walk_share). Puppy and Dugi follow in single file on
-## the same way (Puppy FOLLOW_LAG m behind, Dugi twice that, FOLLOW_SIDE m off its middle; stepping
-## aside when the cat comes their way, never nearer each other than KEEP_APART), each facing where it
-## goes with its own hop.
+## the same way (Puppy FOLLOW_LAG m behind, Dugi twice that, FOLLOW_SIDE m off its middle; going
+## round the cat when it comes their way, never nearer each other than KEEP_APART; their steps continuous,
+## no jump in one frame), each facing where it goes with its own hop.
 ## Taps on spots are ignored until they arrive; then the lab opens.
 const WALK_SPEED := 2.5              # m/s along the way
 const WALK_MIN_S := 1.5
@@ -127,9 +130,11 @@ const ROUTE_STRAIGHT_MAX := 1.2
 const FOLLOW_HOPS := {"Puppy": [0.33, 0.8], "Dugi": [0.66, 0.65], "Fox": [0.5, 0.7], "Yaongi": [0.5, 0.7]}   # phase (share of a hop), height share
 const FOLLOW_SPEED := 4.0            # m/s a follower may go to keep its place
 const KEEP_APART := 0.68             # m: no two of the three nearer than this while walking
-const FOLLOW_PASSES := 3             # times the followers are pushed apart a frame (while one still holds another)
+const FOLLOW_PASSES := 8             # times a frame the separation constraints are applied (while one still holds another)
 const HEADING_RATE := 12.0           # 1/s: how fast an actor's heading follows its steps
 const SETTLE_SHARE := 0.2            # the last share of the walk they step into the group's places
+const FOLLOW_SETTLE_S := 1.0          # s at least Puppy and Dugi head for those places
+const ARRIVE_S := 0.5                # the last s of the walk they are interpolated into them (no snap at the end)
 const TURN_RATE := 14.0              # 1/s the actors turn towards where they go
 ## The three on the map at this scale of their lab size (2026-10-29 "캐릭터 크기를 조절하는게 맞을거
 ## 같다": at lab size the cat, 1.4 m, stood over most landmarks (0.5-1.3 m, the tall ones 1.75-2.55 m)
@@ -1165,89 +1170,117 @@ func _step_walk(delta: float) -> void:
 	var here: Array = _along(s)
 	var cat_at: Vector2 = here[0]
 	var cat_dir: Vector2 = here[1] if here[1] != Vector2.ZERO else _along(0.0)[1]
-	_set_walker(cat, cat_at, HOP_HEIGHT * absf(sin(_walk_t * PI * HOP_HZ)), delta)
+	# (the hops die down over the last ARRIVE_S: they stand on the ground on the last frame, no drop)
+	var landing := smoothstep(0.0, minf(ARRIVE_S, 0.5 * _walk_total), maxf(_walk_total - _walk_t, 0.0))
+	_set_walker(cat, cat_at, HOP_HEIGHT * absf(sin(_walk_t * PI * HOP_HZ)) * landing, delta)
 	# Puppy and Dugi: each heads for its place a step behind the cat on the way (to its left / right),
-	# at a walker's pace; one in the cat's way steps aside to its own side, and they keep apart. Over
-	# the last SETTLE_SHARE their goal becomes the group's place at the spot.
+	# at a walker's pace; they keep apart. Over the last SETTLE_SHARE their goal becomes the group's place
+	# at the spot. Their positions are continuous (2026-12-07: they jumped 0.7 to 1.9 m in one frame):
+	# each frame one moves at most its pace from where it stood, steering round the cat's and the guide's
+	# KEEP_APART disc on the side it already passes (_steer_round), then the separation constraints move it
+	# only as far as it overlaps (a projection: from a frame that kept them, as far as the others moved),
+	# and over the last ARRIVE_S it is interpolated into its place (no snap at the end).
 	var top_speed := maxf(FOLLOW_SPEED, 1.6 * length / maxf(_walk_total, 0.01))
 	var settle := smoothstep(1.0 - SETTLE_SHARE, 1.0, k)
+	# Their goal becomes their place over the last SETTLE_SHARE of the walk (FOLLOW_SETTLE_S at least: a short
+	# walk leaves them the time to go round the cat), all of it by the arrival's start.
+	var left := maxf(_walk_total - _walk_t, 0.0)
+	var arrive_s := minf(ARRIVE_S, 0.5 * _walk_total)
+	var to_place := 1.0 - smoothstep(arrive_s, maxf(arrive_s + 0.01, minf(_walk_total, maxf(SETTLE_SHARE * _walk_total, FOLLOW_SETTLE_S))), left)
+	# Over the last ARRIVE_S each is shown interpolated from where it walks (_walk_sim) into its place: in it on the last frame.
+	var arrive := 1.0 - smoothstep(0.0, arrive_s, left)
 	var spots := {}
-	for entry in [[puppy, 1.0, 1.0], [dugi, -1.0, 2.0]]:
+	# The guide (#120): on the way ahead of the cat, a function of the walk's time (keeper_walk_point).
+	if keeper != null:
+		spots[keeper] = keeper_walk_point(_walk_t)
+	var fixed: Array[Vector2] = [cat_at]   # (the cat and the guide keep to their ways: the followers keep off them)
+	if keeper != null:
+		fixed.append(spots[keeper])
+	var sides := {puppy: 1.0, dugi: -1.0}
+	for entry in [[puppy, 1.0], [dugi, 2.0]]:
 		var actor: Node3D = entry[0]
-		var side: float = entry[1]
-		var lag: float = FOLLOW_LAG * float(entry[2])
+		var side: float = sides[actor]
+		var lag: float = FOLLOW_LAG * float(entry[1])
 		var behind: Array = _along(clampf(s - lag, 0.0, length))
 		var dir: Vector2 = behind[1] if behind[1] != Vector2.ZERO else cat_dir
 		# (dir.y, -dir.x): the walker's left.
 		var goal: Vector2 = behind[0] + Vector2(dir.y, -dir.x) * FOLLOW_SIDE * side
 		# (behind the way's start: they wait for their turn where they stand, not further back off the way)
 		var place: Vector3 = group[actor]
-		goal = goal.lerp(Vector2(place.x, place.z), settle)
-		var now: Vector3 = _walk_last.get(actor, actor.position)
-		var at := Vector2(now.x, now.z)
-		at += (goal - at).limit_length((top_speed + 4.0 * settle) * delta)
-		# Out of the cat's way: never nearer than KEEP_APART, a follower ahead of it to its own side.
-		var off := at - cat_at
-		if off.length() < KEEP_APART:
-			var away := off.normalized() if off.length() > 0.01 else Vector2(cat_dir.y, -cat_dir.x) * side
-			if off.dot(cat_dir) > 0.0:
-				away = (away + Vector2(cat_dir.y, -cat_dir.x) * side).normalized()
-			at = cat_at + away * KEEP_APART
-		spots[actor] = at
-	# The guide (#120): on the way ahead of the cat, a function of the walk's time (keeper_walk_point).
-	if keeper != null:
-		spots[keeper] = keeper_walk_point(_walk_t)
-	# The followers keep apart from each other and from the guide (2026-11-13 user "여우친구 이동할때 막
-	# 비벼지고"): a pair of followers pushed apart half each, one near the guide pushed the whole way (the
-	# guide keeps to its way), then still out of the cat's way.
-	# (again while the guide's push still holds one against the other: the curie island's guide passes them
-	# where they stood close, 2026-12-06)
-	var followers: Array = spots.keys()
+		goal = goal.lerp(Vector2(place.x, place.z), to_place)
+		var at: Vector2 = _walk_sim.get(actor, Vector2(actor.position.x, actor.position.z))
+		var step := goal - at
+		var mate: Node3D = dugi if actor == puppy else puppy   # (the other follower gives way: no steering round it)
+		var mate_at: Vector2 = _walk_sim.get(mate, Vector2(mate.position.x, mate.position.z))
+		var mate_place: Vector3 = group[mate]
+		for i in fixed.size():
+			var hard: Array[Vector2] = []
+			for j in fixed.size():
+				if j != i:
+					hard.append(fixed[j])
+			var soft: Array[Vector2] = [mate_at, Vector2(mate_place.x, mate_place.z)]
+			step = _steer_round(actor, i, at, step, fixed[i], side, hard, soft)
+		spots[actor] = at + step.limit_length((top_speed + 4.0 * to_place) * delta)
+	# The separation constraints (2026-11-13 user "여우친구 이동할때 막 비벼지고"): a follower nearer the cat or
+	# the guide than KEEP_APART goes straight out to it, the two followers apart half each; again while one
+	# still holds another (the curie island's guide passes them where they stood close, 2026-12-06), the cat last.
 	for pass_i in FOLLOW_PASSES:
 		var pushed := false
-		for i in followers.size():
-			for j in range(i + 1, followers.size()):
-				var a: Node3D = followers[i]
-				var b: Node3D = followers[j]
-				var gap: Vector2 = spots[b] - spots[a]
-				if gap.length() < KEEP_APART - 0.001:
+		for actor: Node3D in [puppy, dugi]:
+			for c: Vector2 in fixed:
+				var off: Vector2 = spots[actor] - c
+				if off.length() < KEEP_APART - 0.001:
 					pushed = true
-					var push := (gap.normalized() if gap.length() > 0.01 else Vector2(cat_dir.y, -cat_dir.x) * -1.0) * (KEEP_APART - gap.length())
-					if a == keeper:
-						spots[b] += push
-					elif b == keeper:
-						spots[a] -= push
-					else:
-						spots[a] -= push * 0.5
-						spots[b] += push * 0.5
+					var away := off.normalized() if off.length() > 0.01 else Vector2(cat_dir.y, -cat_dir.x) * float(sides[actor])
+					spots[actor] = c + away * KEEP_APART
+		var pair: Vector2 = spots[dugi] - spots[puppy]
+		if pair.length() < KEEP_APART - 0.001:
+			pushed = true
+			var apart := pair.normalized() if pair.length() > 0.01 else Vector2(cat_dir.y, -cat_dir.x) * -1.0
+			spots[puppy] -= apart * (KEEP_APART - pair.length()) * 0.5
+			spots[dugi] += apart * (KEEP_APART - pair.length()) * 0.5
 		if not pushed:
 			break
-	for actor: Node3D in spots:   # still out of the cat's way
+	for actor: Node3D in [puppy, dugi]:
 		var off: Vector2 = spots[actor] - cat_at
-		if actor != keeper and off.length() < KEEP_APART and off.length() > 0.01:
+		if off.length() < KEEP_APART and off.length() > 0.01:   # still out of the cat's way
 			spots[actor] = cat_at + off.normalized() * KEEP_APART
-	if keeper != null:   # one held between the cat and the guide steps round the cat, away from the guide
-		for pass_i in FOLLOW_PASSES:   # (until it is clear of the guide and of the other, 2026-12-06)
+		spots[actor] = _dry(spots[actor])   # never in a pond (2026-12-06: round the curie spring they stepped into it)
+		_walk_sim[actor] = spots[actor]
+		var place: Vector3 = group[actor]
+		var avoid: Array[Vector2] = fixed.slice(1)
+		var mate_place: Vector3 = group[dugi if actor == puppy else puppy]
+		avoid.append(Vector2(mate_place.x, mate_place.z))
+		spots[actor] = _arrive_shown(actor, spots[actor], Vector2(place.x, place.z), cat_at, arrive, avoid)
+	# Shown on the way in they still keep apart (the places themselves are): pushed by what they overlap, along
+	# the direction between where they walk (a continuous one: no flip where a shown one passes another's middle).
+	if arrive > 0.0 and arrive < 1.0:   # (once: along a direction that is not the overlap's, again would add up)
+		# (between the cat and the guide where they stand nearer than twice KEEP_APART: halfway, never stuck)
+		var wide := minf(KEEP_APART, 0.5 * cat_at.distance_to(fixed[1])) if fixed.size() > 1 else KEEP_APART
+		for actor: Node3D in [puppy, dugi]:
+			for c: Vector2 in fixed:
+				var away: Vector2 = (_walk_sim[actor] as Vector2) - c
+				var short: float = wide - (spots[actor] as Vector2).distance_to(c)
+				if short > 0.0 and away.length() > 0.01:
+					spots[actor] += away.normalized() * short
+		var apart: Vector2 = (_walk_sim[dugi] as Vector2) - (_walk_sim[puppy] as Vector2)
+		var pair_short: float = KEEP_APART - (spots[puppy] as Vector2).distance_to(spots[dugi])
+		if pair_short > 0.0 and apart.length() > 0.01:
+			spots[puppy] -= apart.normalized() * pair_short * 0.5
+			spots[dugi] += apart.normalized() * pair_short * 0.5
+		for pass_i in 2:   # then apart along their own gaps (they never cross; deep in the cat's or the guide's disc, not)
+			var shown: Vector2 = spots[dugi] - spots[puppy]
+			if shown.length() < KEEP_APART and shown.length() > 0.01:
+				spots[puppy] -= shown.normalized() * (KEEP_APART - shown.length()) * 0.5
+				spots[dugi] += shown.normalized() * (KEEP_APART - shown.length()) * 0.5
 			for actor: Node3D in [puppy, dugi]:
-				var from_keeper: Vector2 = spots[actor] - spots[keeper]
-				var from_cat: Vector2 = spots[actor] - cat_at
-				if from_keeper.length() < KEEP_APART - 0.001 and from_cat.length() > 0.01:
-					var round := Vector2(-from_cat.y, from_cat.x).normalized()
-					round = round if round.dot(from_keeper) >= 0.0 else -round
-					var at: Vector2 = spots[actor] + round * (KEEP_APART - from_keeper.length())
-					spots[actor] = cat_at + (at - cat_at).normalized() * maxf((at - cat_at).length(), KEEP_APART)
-			var pair: Vector2 = spots[dugi] - spots[puppy]   # (a step round the cat put one against the other: apart, sideways to the cat)
-			if pair.length() < KEEP_APART - 0.001:
-				var aside := Vector2(-(spots[puppy] - cat_at).y, (spots[puppy] - cat_at).x).normalized()
-				aside = aside if aside.dot(pair) >= 0.0 else -aside
-				var short := KEEP_APART - pair.length()
-				spots[puppy] -= aside * short * 0.5
-				spots[dugi] += aside * short * 0.5
-	for actor: Node3D in spots:   # never in a pond (2026-12-06: round the curie spring they stepped into it)
-		spots[actor] = _dry(spots[actor])
+				for c: Vector2 in fixed:
+					var off: Vector2 = (spots[actor] as Vector2) - c
+					if off.length() < wide and off.length() > 0.01:
+						spots[actor] += off.normalized() * (wide - off.length()) * smoothstep(0.2, 0.4, off.length())
 	for actor: Node3D in spots:
 		var hop: Array = FOLLOW_HOPS[str(actor.name)]
-		_set_walker(actor, spots[actor], HOP_HEIGHT * float(hop[1]) * absf(sin((_walk_t + float(hop[0]) / HOP_HZ) * PI * HOP_HZ)), delta)
+		_set_walker(actor, spots[actor], HOP_HEIGHT * float(hop[1]) * absf(sin((_walk_t + float(hop[0]) / HOP_HZ) * PI * HOP_HZ)) * landing, delta)
 	# Stepping into the group's places they turn to the landmark (no snap when they get there).
 	if settle > 0.0:
 		for actor: Node3D in walkers():
@@ -1261,6 +1294,90 @@ func _step_walk(delta: float) -> void:
 			actor.position = group[actor]
 			actor.rotation.y = group.facing
 		experiment_chosen.emit(spot.definition)
+
+
+## A follower shown `w` (0..1) of the way from where it walks (`sim`) into its `place`: interpolated straight, or
+## where that line cut through the cat's disc (round `c`) when the arrival began, in polar coordinates round the cat
+## (its distance and its angle round it, the angle kept continuous from frame to frame): it goes round the cat,
+## not through it; the long way round only when the short one passes one of `avoid` (the guide, the other
+## follower's place) or water and the long one does not.
+func _arrive_shown(actor: Node3D, sim: Vector2, place: Vector2, c: Vector2, w: float, avoid: Array[Vector2]) -> Vector2:
+	if w <= 0.0:
+		_walk_arc.erase(actor)
+		return sim
+	var a := sim - c
+	var b := place - c
+	if not _walk_arc.has(actor):
+		var cuts := a.length() > 0.01 and b.length() > 0.01 and Geometry2D.get_closest_point_to_segment(c, sim, place).distance_to(c) < KEEP_APART
+		var turn0 := wrapf(b.angle() - a.angle(), -PI, PI)
+		_walk_arc[actor] = INF
+		if cuts:   # (the short way round the cat; the long way only when it is clear and the short one is not)
+			var other := turn0 - signf(turn0) * TAU
+			_walk_arc[actor] = other if _polar_hits(c, a, b, other, avoid) == 0 and _polar_hits(c, a, b, turn0, avoid) > 0 else turn0
+	var last: float = _walk_arc[actor]
+	if last == INF or a.length() < 0.01 or b.length() < 0.01:
+		return sim.lerp(place, w)
+	var turn := last + wrapf(b.angle() - a.angle() - last, -PI, PI)   # (the angle nearest last frame's: no wrap)
+	_walk_arc[actor] = turn
+	return c + Vector2.from_angle(a.angle() + turn * w) * lerpf(a.length(), b.length(), w)
+
+
+## How many of 11 points on the polar interpolation round `c` from `a` to `b` (offsets from it) turning `turn` rad
+## come nearer one of `avoid` than KEEP_APART or stand in water.
+func _polar_hits(c: Vector2, a: Vector2, b: Vector2, turn: float, avoid: Array[Vector2]) -> int:
+	var n := 0
+	for k in range(1, 12):
+		var p := c + Vector2.from_angle(a.angle() + turn * k / 12.0) * lerpf(a.length(), b.length(), k / 12.0)
+		if map.water_at(p.x, p.y) or avoid.any(func(o: Vector2) -> bool: return o.distance_to(p) < KEEP_APART):
+			n += 1
+	return n
+
+
+## `step` (from `at` towards a follower's goal) turned to pass the KEEP_APART disc round `c` (the cat or the guide,
+## `index` of them) along its tangent when it would cut through it; at the disc's edge (where
+## the separation constraint left it) along the edge. A goal in the disc: as it is (the follower stops at its edge).
+## It passes on the side it already does, unless the other way round is less blocked (_arc_cost: by a pond, then the
+## `hard` disc, the cat or the guide, more than by the `soft` ones, the other follower and its place); dead behind
+## it, on the follower's own `side`. The side is kept while the disc is in the way (no wavering when the goal is
+## straight behind it).
+func _steer_round(actor: Node3D, index: int, at: Vector2, step: Vector2, c: Vector2, side: float, hard: Array[Vector2], soft: Array[Vector2]) -> Vector2:
+	var key := "%s/%d" % [actor.name, index]
+	var to_c := c - at
+	var d := to_c.length()
+	var goal := at + step
+	if step.length() < 1e-4 or d < 0.01 or step.dot(to_c) <= 0.0 or goal.distance_to(c) < KEEP_APART \
+			or Geometry2D.get_closest_point_to_segment(c, at, goal).distance_to(c) >= KEEP_APART - 0.001:
+		_walk_round.erase(key)
+		return step
+	var turn: float = _walk_round.get(key, 0.0)
+	if turn == 0.0:
+		var cross := to_c.cross(step)
+		turn = signf(cross) if absf(cross) > 1e-3 * d * step.length() else side
+		if _arc_cost(c, at, goal, -turn, hard, soft) < _arc_cost(c, at, goal, turn, hard, soft):
+			turn = -turn
+		_walk_round[key] = turn
+	return to_c.normalized().rotated(turn * asin(minf(KEEP_APART / d, 1.0))) * step.length()
+
+
+## How blocked the way round the disc at `c` from `from` to `to` turning `turn` (+1: the tangent's side of
+## _steer_round) is: 3 over a pond's water, 2 nearer one of `hard` than KEEP_APART, 1 nearer one of `soft`, 0 clear
+## (sampled every 15 deg).
+func _arc_cost(c: Vector2, from: Vector2, to: Vector2, turn: float, hard: Array[Vector2], soft: Array[Vector2]) -> int:
+	var r := maxf(from.distance_to(c), KEEP_APART)
+	var a := (from - c).angle()
+	var b := (to - c).angle()
+	var sweep := -wrapf(a - b, 0.0, TAU) if turn > 0.0 else wrapf(b - a, 0.0, TAU)   # (+1 turns the angle round c down)
+	var n := maxi(1, ceili(absf(sweep) / deg_to_rad(15.0)))
+	var cost := 0
+	for k in range(1, n + 1):
+		var p := c + Vector2.from_angle(a + sweep * k / n) * r
+		if map.water_at(p.x, p.y):
+			return 3
+		if hard.any(func(o: Vector2) -> bool: return o.distance_to(p) < KEEP_APART):
+			return 2
+		if soft.any(func(o: Vector2) -> bool: return o.distance_to(p) < KEEP_APART):
+			cost = 1
+	return cost
 
 
 ## The guide's place (x, z) `t` s into the walk (#120, 2026-11-16): KEEPER_LEAD x FOLLOW_LAG m ahead of the cat
@@ -1712,6 +1829,9 @@ func _walk_to_spot(index: int) -> void:
 	_walk_t = 0.0
 	_walk_last = {}
 	_walk_heading = {}
+	_walk_round = {}
+	_walk_sim = {}
+	_walk_arc = {}
 	_keeper_side = 1.0
 	if keeper != null:   # where it stands as (along, side) of the way: it leads on that side, never crossing the group (2026-11-13)
 		var at := Vector2(keeper.position.x, keeper.position.z)

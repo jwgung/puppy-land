@@ -1,16 +1,19 @@
-## 신 것과 미끈한 것 (#162, 2026-12-01; Curie Island's seventh spot):
+## 산과 염기 (#162, 2026-12-01; Curie Island's seventh spot; 2026-12-06 산 / 염기 and one thing a child knows per stage):
 ## - the data: a valid definition of the curie island; the dropper is the ink spot's (a hold object shown as a tap), the
-##   condition buttons are the four nameless bottles, code-drawn question and button pictures; its Korean lines are
-##   docs/islands/curie-lines.md 7 word for word (야옹이's two, Puppy's clue, Dugi's introduction with its one bold word 산
-##   and his "(주의) " warning, the question, the riddle, every stage's lines) with the doc's faces; the conditions are
+##   condition button is one nameless bottle a stage (vinegar, then soapy water: `missions.one_pick`), code-drawn question
+##   and button pictures; no lemon or baking soda anywhere in the spot and no '신 것' / '미끈한 것'; its Korean lines are
+##   docs/islands/curie-lines.md 7 word for word (야옹이's two, Puppy's clue, Dugi's introduction with its bold pair 산 and
+##   염기 and his "(주의) " warning, the question, the riddle, every stage's lines) with the doc's faces; the conditions are
 ##   curie-missions.md 7's; Puppy's result lines short with no science words, digits or symbols; 반말; English has every line;
-## - the model against the textbook: the pH of vinegar, lemon, soapy water and baking soda water, the colours' bands, baking
-##   soda eating an acid up and stopping at its own pH, deterministic;
-## - the judging (MissionRound on the real lab): each stage's hit and misses, the wrong thing's line, too much soda going green
-##   and vinegar putting it right; a press on the dropper through the shell's Manipulator is a drop;
-## - the bread cat squeezes the bulb, the picked bottle stands raised and its colour is the dropper's, the water's colour;
-## - the cups: a fresh one for stages 1 and 2 and the red one for stage 3, a pick on the fresh cups starts over and on the red
-##   cup does not; no number on the screen; what matters in view (phone, desktop, tablet);
+## - the model against the textbook: the pH of vinegar and soapy water, the colours' bands, soapy water neutralising the red
+##   water's acid (purple at the fourth drop, green past it), deterministic;
+## - the judging (MissionRound on the real lab): each stage's hit and misses, the wrong thing's line, too much soapy water
+##   going green and 다시 (reset) bringing the red water back; a press on the dropper through the shell's Manipulator is a drop;
+## - the bread cat squeezes the bulb, the picked bottle stands raised and its colour is the dropper's, the water's colour and
+##   the drop's own colour in the cloud (every drop shows, the first one into the red water too);
+## - the cups: a fresh one for stages 1 and 2 and the red one for stage 3, a cleared stage's cup on show until the next press;
+##   the real screen: one button a stage, set by the screen, the hand guide on the dropper; no number on the screen; what
+##   matters in view (phone, desktop, tablet);
 ## - the spot (curie's seventh, its own map landmark), the opening and the piece.
 extends RefCounted
 
@@ -32,6 +35,12 @@ const PAW_GAP := 0.02
 const STRETCH_MAX := 1.05
 const STEP := 1.0 / 60.0
 const WARNING := "(주의) "
+const UI_THEME := "res://scripts/app/ui_theme.gd"
+const EXPERIMENT_SCREEN := "res://scripts/shell/experiment_screen.gd"
+## Words that left the spot on 2026-12-06 (the user: '신 것' / '미끈한 것' unclear; lemon and baking soda not things a child
+## knows here, baking soda first comes at the ninth spot).
+const GONE_KO := ["미끈", "신 것", "신 걸", "레몬", "베이킹소다", "소다"]
+const GONE_EN := ["slippery", "lemon", "baking soda", "soda"]
 
 var tree: SceneTree
 var expect: Callable
@@ -49,6 +58,7 @@ func run() -> void:
 	check_data()
 	check_doc_lines()
 	check_missions_doc()
+	check_one_thing()
 	check_result_lines()
 	check_banmal()
 	check_model()
@@ -58,6 +68,7 @@ func run() -> void:
 	await check_cat_press()
 	await check_picks()
 	await check_cups()
+	await check_screen()
 	await check_look()
 	await check_no_numbers()
 	await check_in_view()
@@ -122,11 +133,11 @@ func check_data() -> void:
 		"; ".join(problems))
 
 
-## The section "## 7. 신 것과 미끈한 것" of the lines doc: its numbered lines [who, face, text], the question, the riddle and
+## The section "## 7. 산과 염기" of the lines doc: its numbered lines [who, face, text], the question, the riddle and
 ## the stage table's rows (cells).
 func _doc_section() -> Dictionary:
 	var text := FileAccess.get_file_as_string(LINES_PATH)
-	var start := text.find("## 7. 신 것과 미끈한 것")
+	var start := text.find("## 7. 산과 염기")
 	var end := text.find("\n## ", start + 4)
 	var out := {"lines": [], "rows": [], "question": {}}
 	if start < 0:
@@ -194,11 +205,11 @@ func check_doc_lines() -> void:
 		"; ".join(problems))
 
 
-## curie-missions.md 7: the conditions 식초·레몬 / 비눗물·베이킹소다 / 베이킹소다 (stage 3 also lets vinegar put it right),
-## the buttons 식초 / 레몬 / 비눗물 / 베이킹소다, the one science word 산 (Dugi's introduction marks it, and only it).
+## curie-missions.md 7: the conditions 식초 / 비눗물 / 비눗물, the buttons 식초 / 비눗물, the science words 산 and 염기 (a
+## pair: Dugi's introduction marks them, and only it).
 func check_missions_doc() -> void:
 	var text := FileAccess.get_file_as_string(MISSIONS_PATH)
-	var start := text.find("### 7. 신 것과 미끈한 것")
+	var start := text.find("### 7. 산과 염기")
 	var section := text.substr(start, text.find("\n### ", start + 4) - start)
 	var labels := {}
 	for p: Dictionary in _definition().kid.picks.substance:
@@ -218,11 +229,57 @@ func check_missions_doc() -> void:
 				walk.call(walk, item)
 	walk.call(walk, JSON.parse_string(FileAccess.get_file_as_string("res://content/locale/ko/experiments/%s.json" % ID)))
 	var button_words: Array = labels.values()
-	expect.call(start >= 0 and section.contains("**조건 단추**: 식초 / 레몬 / 비눗물 / 베이킹소다") and section.contains("**과학 낱말**: **산**") \
-			and button_words == ["식초", "레몬", "비눗물", "베이킹소다"] and got == [["식초", "레몬"], ["비눗물", "베이킹소다"], ["베이킹소다", "식초"]] \
-			and marks == ["산"] and bold == [intro],
-		"cabbage: the stages' conditions are curie-missions.md 7's (식초·레몬, 비눗물·베이킹소다, 베이킹소다 with 식초 to put it right; the buttons 식초 / 레몬 / 비눗물 / 베이킹소다); the one bold science word is 산",
+	expect.call(start >= 0 and section.contains("**조건 단추**: 식초 / 비눗물") and section.contains("**과학 낱말**: **산**, **염기**") \
+			and section.contains("| 1 | 식초 |") and section.contains("| 2 | 비눗물 |") and section.contains("| 3 | 비눗물 |") \
+			and button_words == ["식초", "비눗물"] and got == [["식초"], ["비눗물"], ["비눗물"]] \
+			and marks == ["산", "염기"] and bold == [intro],
+		"cabbage: the stages' conditions are curie-missions.md 7's (식초, 비눗물, 비눗물; the buttons 식초 / 비눗물); the bold science words are the pair 산 and 염기, in Dugi's introduction only",
 		"%s / %s, marks %s, bold %s" % [str(button_words), str(got), str(marks), str(bold)])
+
+
+## One thing a child knows per stage (2026-12-06): the control, the buttons and the model hold vinegar and soapy water
+## only; every stage asks one of them and shows that one button (one_pick, the screen sets it); no lemon, baking soda,
+## '신 것' or '미끈한 것' in the spot's Korean (its locale file, its ui words, the lines and missions docs' section 7) and
+## no lemon, baking soda or "slippery" in its English.
+func check_one_thing() -> void:
+	var definition := _definition()
+	var problems := []
+	var options: Array = definition.controls[0].options.map(func(o: Dictionary) -> String: return str(o.id))
+	if options != ["vinegar", "soap"] or CabbageModel.IDS != ["vinegar", "soap"] or CabbageModel.DOSES.size() != 2:
+		problems.append("the things %s / %s" % [str(options), str(CabbageModel.IDS)])
+	if not ConditionPicks.one_pick(definition) or not ConditionPicks.sets_conditions(definition) or ConditionPicks.auto(definition):
+		problems.append("not one_pick")
+	var wants := ["vinegar", "soap", "soap"]
+	for i in 3:
+		var groups := ConditionPicks.groups(definition, i)
+		var shown: Array = groups[0].presets.map(func(p: Dictionary) -> String: return str(p.value)) if groups.size() == 1 else []
+		if shown != [wants[i]] or ConditionPicks.auto_values(definition, i) != {"substance": wants[i]}:
+			problems.append("stage %d shows %s, sets %s" % [i + 1, str(shown), str(ConditionPicks.auto_values(definition, i))])
+	# one_pick insists on one fitting button a stage.
+	var two: Dictionary = definition.duplicate(true)
+	two.missions.stages[0].conditions.substance = ["vinegar", "soap"]
+	if not Array(ConditionPicks.validate(two)).any(func(p: String) -> bool: return p.contains("one_pick")):
+		problems.append("a stage with two fitting buttons passes")
+	var ko := FileAccess.get_file_as_string("res://content/locale/ko/experiments/%s.json" % ID)
+	for key in ["added.none", "added.acid", "added.base", "added.both", "pick.vinegar", "pick.soap"]:
+		ko += Locale.t("cabbage." + key)
+	for path in [LINES_PATH, MISSIONS_PATH]:
+		var text := FileAccess.get_file_as_string(path)
+		var start := text.find("7. 산과 염기")
+		var section := text.substr(start, text.find("\n#", start) - start)
+		# (the dated note quotes the user's own words: leave it out)
+		ko += "\n".join(Array(section.split("\n")).filter(func(l: String) -> bool: return not l.contains("2026-12-06")))
+	var en := FileAccess.get_file_as_string("res://content/locale/en/experiments/%s.json" % ID).to_lower()
+	for word: String in GONE_KO:
+		if ko.contains(word):
+			problems.append("Korean has '%s'" % word)
+	for word: String in GONE_EN:
+		if en.contains(word):
+			problems.append("English has '%s'" % word)
+	if "sub_lemon" in PickPictures.KINDS or "sub_soda" in PickPictures.KINDS:
+		problems.append("the lemon / soda button pictures are still listed")
+	expect.call(problems.is_empty(), "cabbage one thing a stage: vinegar and soapy water only (control, buttons, model); stage 1 shows and sets 식초, stages 2 and 3 비눗물 (one_pick, exactly one fitting button); no lemon, baking soda, '신 것' or '미끈한 것' in the Korean, no lemon, baking soda or slippery in the English",
+		"; ".join(problems))
 
 
 func check_result_lines() -> void:
@@ -266,8 +323,8 @@ func check_banmal() -> void:
 			for i in value.size():
 				walk.call(walk, "%s[%d]" % [where, i], value[i])
 	walk.call(walk, ID, JSON.parse_string(FileAccess.get_file_as_string("res://content/locale/ko/experiments/%s.json" % ID)))
-	for key in ["added.none", "added.sour", "added.slippery", "added.both", "water.red", "water.pink", "water.purple", "water.blue", "water.green",
-			"pick.vinegar", "pick.lemon", "pick.soap", "pick.soda"]:
+	for key in ["added.none", "added.acid", "added.base", "added.both", "water.red", "water.pink", "water.purple", "water.blue", "water.green",
+			"pick.vinegar", "pick.soap"]:
 		walk.call(walk, key, Locale.t("cabbage." + key))
 	expect.call(found.is_empty(), "cabbage: every Korean line is 반말 (no 요 / 세요 / 니다)", "; ".join(found))
 
@@ -281,7 +338,7 @@ func check_model() -> void:
 	for k in 2:
 		var m := CabbageModel.new()
 		var seen := []
-		m.set_substance(CabbageModel.SODA)
+		m.set_substance(CabbageModel.SOAP)
 		for i in 300:
 			if i % 100 == 0:
 				m.drop()
@@ -294,18 +351,18 @@ func check_model() -> void:
 	var m := CabbageModel.new()
 	if m.status() != "ready" or m.animating() or m.band() != "purple":
 		problems.append("before a press: %s" % m.status())
-	m.set_substance(CabbageModel.LEMON)
+	m.set_substance(CabbageModel.SOAP)
 	m.set_site(CabbageModel.RED)
 	m.drop()
 	if m.status() != "mixing" or not m.animating():
 		problems.append("right after a press: %s" % m.status())
 	_run(m, 3.0)
 	m.reset()
-	if m.status() != "ready" or m.substance() != CabbageModel.LEMON or m.site() != CabbageModel.RED or m.band_of_now() != "red" or m.dropped():
+	if m.status() != "ready" or m.substance() != CabbageModel.SOAP or m.site() != CabbageModel.RED or m.band_of_now() != "red" or m.dropped():
 		problems.append("reset: %s, %s" % [m.status(), m.band_of_now()])
 	# A press while the colour is still on its way starts from the colour shown, not from a jump.
 	var quick := CabbageModel.new()
-	quick.set_substance(CabbageModel.SODA)
+	quick.set_substance(CabbageModel.SOAP)
 	quick.drop()
 	_run(quick, 0.5)
 	var shown := quick.ph_shown()
@@ -317,15 +374,16 @@ func check_model() -> void:
 		"; ".join(problems))
 
 
-## Textbook (red cabbage juice, anthocyanin): 5 % vinegar about pH 2.4 and lemon juice about 2 undiluted (a drop in a cup
-## 3.4 and 2.9), soapy water about 10, baking soda water 8.3, pure water 7; red below pH 4.5, purple 5.5 to 7.5, green from
-## 8.2; baking soda eats an acid up and stops at its own 8.3.
+## Textbook (red cabbage juice, anthocyanin): 5 % vinegar about pH 2.4 undiluted (a drop in a cup 3.4), soapy water about
+## 10, pure water 7; red below pH 4.5, purple 5.5 to 7.5, green from 8.2; soapy water (a strong base) neutralises the red
+## water's acetic acid (a weak acid) a drop at a time: red, pink, then purple at the fourth drop, past the equivalence point
+## green; a drop's own colour (where it lands) is red for vinegar and green for soapy water.
 func check_textbook() -> void:
 	var problems := []
-	var ph := func(acetic: float, citric: float, soap: float, soda: float) -> float: return CabbageModel.ph_of(acetic, citric, soap, soda)
+	var ph := func(acetic: float, soap: float) -> float: return CabbageModel.ph_of(acetic, soap)
 	var want := {
-		"water": [ph.call(0.0, 0.0, 0.0, 0.0), 6.95, 7.05], "vinegar": [ph.call(0.83, 0.0, 0.0, 0.0), 3.2, 3.7], "lemon": [ph.call(0.0, 0.28, 0.0, 0.0), 2.6, 3.2],
-		"soap": [ph.call(0.0, 0.0, 0.01, 0.0), 9.8, 10.2], "soda": [ph.call(0.0, 0.0, 0.0, 0.4), 8.2, 8.5], "much soda": [ph.call(0.0, 0.0, 0.0, 4.0), 8.2, 8.5],
+		"water": [ph.call(0.0, 0.0), 6.95, 7.05], "vinegar": [ph.call(0.83, 0.0), 3.2, 3.7], "soap": [ph.call(0.0, 0.01), 9.8, 10.2],
+		"the red cup": [ph.call(CabbageModel.RED_START_ACETIC, 0.0), 3.5, 4.3],
 	}
 	for what: String in want:
 		var w: Array = want[what]
@@ -336,23 +394,27 @@ func check_textbook() -> void:
 	for p: float in bands:
 		if CabbageModel.band_of(p) != bands[p]:
 			problems.append("pH %.1f is %s, not %s" % [p, CabbageModel.band_of(p), bands[p]])
-	# Baking soda eats the acid up: a little of it takes the acid away only in part; just enough makes it purple, more of it
-	# stays at its own pH and never goes beyond.
+	# Soapy water into the red water: the pH climbs every drop, purple at the fourth, green past it, never beyond soap's own.
 	var seen := []
-	var worst := 0.0
+	var phs := []
 	for n in 8:
-		var p: float = ph.call(CabbageModel.RED_START_ACETIC, 0.0, 0.0, CabbageModel.DOSES[CabbageModel.SODA].soda * n)
+		var p: float = ph.call(CabbageModel.RED_START_ACETIC, CabbageModel.DOSES[CabbageModel.SOAP].soap * n)
 		seen.append(CabbageModel.band_of(p))
-		worst = maxf(worst, p)
-	if seen != ["red", "red", "pink", "pink", "purple", "green", "green", "green"] or worst > 8.5:
-		problems.append("soda into the red water: %s, highest %.2f" % [str(seen), worst])
+		phs.append(p)
+	var climbs := true
+	for n in range(1, phs.size()):
+		climbs = climbs and float(phs[n]) > float(phs[n - 1]) + 0.05
+	if seen != ["red", "red", "pink", "pink", "purple", "green", "green", "green"] or float(phs.max()) > 10.6 or not climbs:
+		problems.append("soapy water into the red water: %s, pH %s" % [str(seen), str(phs.map(func(v: float) -> float: return snappedf(v, 0.01)))])
+	if CabbageModel.band_of(CabbageModel.drop_ph(CabbageModel.VINEGAR)) != "red" or CabbageModel.band_of(CabbageModel.drop_ph(CabbageModel.SOAP)) != "green":
+		problems.append("a drop's own colour: vinegar %.2f, soap %.2f" % [CabbageModel.drop_ph(CabbageModel.VINEGAR), CabbageModel.drop_ph(CabbageModel.SOAP)])
 	# The colours: red, purple and green for the three bands, each clearly its own hue.
 	var red := CabbageModel.colour_of(3.4)
 	var purple := CabbageModel.colour_of(7.0)
-	var green := CabbageModel.colour_of(8.4)
+	var green := CabbageModel.colour_of(10.0)
 	if not (red.r > 0.7 and red.g < 0.4 and purple.b > purple.g and purple.r > purple.g and green.g > green.r and green.g > green.b - 0.05):
 		problems.append("colours %s / %s / %s" % [red.to_html(), purple.to_html(), green.to_html()])
-	expect.call(problems.is_empty(), "cabbage textbook: vinegar pH 3.4 and lemon 2.9 in a cup (red below 4.5), soapy water 10, baking soda water 8.3 (green from 8.2, never beyond), pure water 7 (purple from 5.5 to 7.5); soda eats the red water's acid up and goes green only with more than it takes (%s)" % ", ".join(seen),
+	expect.call(problems.is_empty(), "cabbage textbook: vinegar pH 3.4 in a cup (red below 4.5), soapy water 10 (green from 8.2), pure water 7 (purple from 5.5 to 7.5); soapy water neutralises the red cup's acid a drop at a time, purple at the fourth, green past it (%s); a drop's own colour red for vinegar, green for soapy water" % ", ".join(seen),
 		"; ".join(problems))
 
 
@@ -366,10 +428,9 @@ func check_judging() -> void:
 	var problems := []
 	# [stage, thing, presses, hit, missed]
 	var cases := [
-		[0, "vinegar", 1, true, false], [0, "lemon", 1, true, false], [0, "soap", 1, false, true], [0, "soda", 1, false, true],
-		[0, "vinegar", 0, false, false],
-		[1, "soap", 1, true, false], [1, "soda", 1, true, false], [1, "vinegar", 1, false, true], [1, "lemon", 1, false, true],
-		[2, "soda", 4, true, false], [2, "soda", 1, false, false], [2, "soda", 3, false, false], [2, "soda", 5, false, true], [2, "vinegar", 1, false, false],
+		[0, "vinegar", 1, true, false], [0, "soap", 1, false, true], [0, "vinegar", 0, false, false],
+		[1, "soap", 1, true, false], [1, "vinegar", 1, false, true],
+		[2, "soap", 4, true, false], [2, "soap", 1, false, false], [2, "soap", 3, false, false], [2, "soap", 5, false, true], [2, "vinegar", 1, false, false],
 	]
 	for case: Array in cases:
 		var stage := int(case[0])
@@ -382,23 +443,22 @@ func check_judging() -> void:
 		if (stamps == stage + 1) != bool(case[3]) or missed != bool(case[4]):
 			problems.append("stage %d %s x%d (%s, settled %s): stamps %d missed %s" % [stage + 1, case[1], int(case[2]), status, lab.settled(), stamps, missed])
 		lab.reset_run()
-	# Too much soda goes green, and vinegar and soda put it right (stage 3, the same cup, no reset between).
+	# Too much soapy water goes green (a miss); 다시 (reset) brings the red water back and four drops make it purple.
 	lab.set_game_stage(2, 2, false)
-	lab.set_control("substance", "soda")
+	lab.set_control("substance", "soap")
 	_press(lab, 5)
 	var over := lab.status()
-	lab.set_control("substance", "vinegar")
-	_press(lab, 1)
-	var back := lab.status()
-	lab.set_control("substance", "soda")
-	var step_ok := lab.status() == back
-	_press(lab, 1)
-	var fixed := lab.status()
-	if over != "green" or back != "pink" or not step_ok or fixed != "purple" \
-			or MissionRound.judge(definition, 2, fixed, lab, lab.observations()) != 3:
-		problems.append("too much soda then vinegar then soda: %s, %s, %s (stamps %d)" % [over, back, fixed, MissionRound.judge(definition, 2, fixed, lab, lab.observations())])
+	var over_missed := MissionRound.missed(definition, 2, over, lab.observations())
 	lab.reset_run()
-	var wants := [["soda", "식초나 레몬을 골라 봐!"], ["vinegar", "비눗물이나 소다를 골라 봐!"], ["soap", "베이킹소다를 골라 봐!"]]
+	var again := lab.status()
+	var again_red := (lab.model as CabbageModel).band_of_now() == "red"
+	_press(lab, 4)
+	var fixed := lab.status()
+	if over != "green" or not over_missed or again != "ready" or not again_red or fixed != "purple" \
+			or MissionRound.judge(definition, 2, fixed, lab, lab.observations()) != 3:
+		problems.append("too much soapy water, 처음으로, four drops: %s (missed %s), %s (red %s), %s" % [over, over_missed, again, again_red, fixed])
+	lab.reset_run()
+	var wants := [["soap", "식초를 골라 봐!"], ["vinegar", "비눗물을 골라 봐!"], ["vinegar", "비눗물을 골라 봐!"]]
 	for i in 3:
 		lab.set_control("substance", wants[i][0])
 		var off := not MissionRound.conditions_met(definition.missions.stages[i].conditions, lab)
@@ -406,7 +466,7 @@ func check_judging() -> void:
 		if line[0] != wants[i][1] or not off:
 			problems.append("stage %d wrong thing says '%s'" % [i + 1, line[0]])
 	var told := [MissionRound.result_line(definition, 0, false, false)[0], MissionRound.result_line(definition, 1, false, false)[0], MissionRound.result_line(definition, 2, false, false)[0]]
-	if told != ["신 것을 떨어뜨려 봐!", "미끈한 걸 넣어 봐!", "한 방울씩 넣어 봐!"]:
+	if told != ["식초를 떨어뜨려 봐!", "비눗물을 넣어 봐!", "다시 해서 한 방울씩 넣어 봐!"]:
 		problems.append("the miss lines %s" % str(told))
 	# Not judged while the finger is on the dropper or the colour is on its way.
 	lab.set_game_stage(0, 0, false)
@@ -424,10 +484,10 @@ func check_judging() -> void:
 	_run(lab.model as CabbageModel, 0.3)
 	if lab.settled() or lab.status() != "mixing":
 		problems.append("settled while the colour is on its way (%s)" % lab.status())
-	_run(lab.model as CabbageModel, 1.5)
+	_run(lab.model as CabbageModel, CabbageModel.MIX_S)
 	if not lab.settled() or MissionRound.judge(definition, 0, lab.status(), lab, lab.observations()) != 1:
 		problems.append("not judged after the colour settled")
-	expect.call(problems.is_empty(), "cabbage judging: vinegar or lemon turns it red (stage 1), soapy water or soda green (stage 2), four soda presses into the red water purple (stage 3); the wrong thing says the doc's \"…을 골라 봐!\" line; too much soda goes green (\"한 방울씩\") and vinegar then soda puts it right; not judged while the finger presses or the colour moves",
+	expect.call(problems.is_empty(), "cabbage judging: vinegar turns it red (stage 1), soapy water green (stage 2), four drops of soapy water into the red water purple (stage 3); the wrong thing says the doc's \"…을 골라 봐!\" line; too much soapy water goes green (a miss: \"다시 해서 한 방울씩 넣어 봐!\") and 다시 (reset) brings the red water back; not judged while the finger presses or the colour moves",
 		"; ".join(problems))
 	lab.queue_free()
 	await tree.process_frame
@@ -468,10 +528,10 @@ func check_hold() -> void:
 	m.handle_pointer("release", at)
 	if m.mode != "" or lab.pressing or lab.knobs[CabbageLab.KNOB_ID].global_position != knob:
 		problems.append("let go: mode '%s', pressing %s" % [m.mode, lab.pressing])
-	for i in 90:
+	for i in int(ceil((CabbageModel.MIX_S + 0.3) * 60.0)):
 		await tree.physics_frame
 	if not lab.settled() or lab.status() != "red":
-		problems.append("1.5 s after the drop of vinegar: %s, settled %s" % [lab.status(), lab.settled()])
+		problems.append("%.1f s after the drop of vinegar: %s, settled %s" % [CabbageModel.MIX_S + 0.3, lab.status(), lab.settled()])
 	expect.call(problems.is_empty(), "cabbage hand: a press on the dropper's bulb is a drop of the picked thing (the knob never moves), the water goes red after the let-go; the hand guide taps the bulb",
 		"; ".join(problems))
 	host.queue_free()
@@ -538,43 +598,32 @@ func check_cat_press() -> void:
 # --- the thing buttons ----------------------------------------------------------------------------
 
 func check_picks() -> void:
-	var definition := _definition()
 	var lab := _lab()
 	tree.root.add_child(lab)
 	await tree.process_frame
 	var problems := []
-	for i in 3:
-		var groups := ConditionPicks.groups(definition, i)
-		if groups.size() != 1 or groups[0].control != "substance" or groups[0].presets.size() != 4:
-			problems.append("stage %d buttons %s" % [i + 1, str(groups)])
-	var stage_set := []
-	for i in 3:
-		stage_set.append(ConditionPicks.stage_values(definition, i).get("substance"))
-	if stage_set != ["vinegar", "soap", "soda"]:
-		problems.append("the things set for the stages %s" % str(stage_set))
 	var model := lab.model as CabbageModel
 	if lab.control_value("substance") != "vinegar" or model.substance() != CabbageModel.VINEGAR:
 		problems.append("the start is not vinegar")
-	# Stages 1 and 2 (the fresh cup): another pick starts over with a fresh cup.
+	# Another pick starts over with a fresh cup (stage 1) and with the red cup (stage 3).
 	lab.set_game_stage(0, 0, false)
 	_press(lab, 1)
 	var resets := lab.reset_count
 	lab.set_control("substance", "soap")
 	if model.substance() != CabbageModel.SOAP or lab.reset_count != resets + 1 or model.dropped() or lab.status() != "ready":
 		problems.append("a pick on the fresh cup: soap %s, resets %d, dropped %s" % [model.substance(), lab.reset_count - resets, model.dropped()])
-	# Stage 3 (the red cup): a pick keeps what is in the cup.
 	lab.set_game_stage(2, 2, false)
-	lab.set_control("substance", "soda")
 	_press(lab, 5)
-	var green := lab.status()
 	resets = lab.reset_count
 	lab.set_control("substance", "vinegar")
-	if model.substance() != CabbageModel.VINEGAR or lab.reset_count != resets or not model.dropped() or lab.status() != green:
-		problems.append("a pick on the red cup: resets %d, dropped %s, %s" % [lab.reset_count - resets, model.dropped(), lab.status()])
+	if lab.reset_count != resets + 1 or model.dropped() or model.band_of_now() != "red":
+		problems.append("a pick on the red cup: resets %d, dropped %s, %s" % [lab.reset_count - resets, model.dropped(), model.band_of_now()])
+	lab.set_control("substance", "soap")
+	_press(lab, 2)
 	lab.reset_run()
-	if model.substance() != CabbageModel.VINEGAR or lab.status() != "ready" or model.band_of_now() != "red":
+	if model.substance() != CabbageModel.SOAP or lab.status() != "ready" or model.band_of_now() != "red":
 		problems.append("다시 lost the thing or the red water: %s" % lab.status())
-	expect.call(problems.is_empty(), "cabbage buttons: 식초 / 레몬 / 비눗물 / 베이킹소다 on every stage; a pick on the fresh cups starts over with a fresh cup, on the red cup keeps its water (to put too much soda right); 다시 keeps the thing and the red water",
+	expect.call(problems.is_empty(), "cabbage picks: vinegar at the start; another pick starts the cup over (fresh or red); 다시 keeps the thing and the red water",
 		"; ".join(problems))
 	lab.queue_free()
 	await tree.process_frame
@@ -594,20 +643,92 @@ func check_cups() -> void:
 		var band := "red" if want[stage] == CabbageModel.RED else "purple"
 		if model.input("site") != want[stage] or CabbageModel.band_of(model.ph_shown()) != band or CabbageLab.site_of(stage) != want[stage]:
 			problems.append("stage %d: site %.0f, %s" % [stage, model.input("site"), CabbageModel.band_of(model.ph_shown())])
-	# A stage just cleared keeps its cup (and its result) until the next reset.
+	# A stage just cleared keeps its cup (and its result) on show until the next reset; the new stage has not begun.
 	lab.set_game_stage(1, 1, false)
-	lab.set_control("substance", "soda")
+	lab.set_control("substance", "soap")
 	_press(lab, 1)
 	lab.set_game_stage(2, 2, true)
-	if model.input("site") != CabbageModel.FRESH or lab.status() != "green":
-		problems.append("the cleared stage's cup changed at once (%s)" % lab.status())
+	if model.input("site") != CabbageModel.FRESH or lab.status() != "ready" or lab.observations().water != CabbageLab.water_word("green"):
+		problems.append("the cleared stage's cup changed at once (%s, %s)" % [lab.status(), lab.observations().water])
 	lab.reset_run()
 	if model.input("site") != CabbageModel.RED or lab.status() != "ready" or CabbageModel.band_of(model.ph_shown()) != "red":
 		problems.append("the next stage's cup did not come with the reset (%s)" % lab.status())
-	expect.call(problems.is_empty(), "cabbage cups: stages 1 and 2 and a finished round the fresh purple water, stage 3 the red water; a stage just cleared keeps its cup until the next reset",
+	# The same kind of cup (stage 1 to 2): the red result stays on show while the screen sets soapy water; the next press
+	# starts a fresh purple cup, so the drop turns it green.
+	lab.set_game_stage(0, 0, false)
+	lab.set_control("substance", "vinegar")
+	_press(lab, 1)
+	lab.set_game_stage(1, 1, true)
+	var resets := lab.reset_count
+	lab.set_control("substance", "soap")
+	var kept := lab.reset_count == resets and model.band_of_now() == "red" and lab.status() == "ready" and model.substance() == CabbageModel.SOAP
+	_press(lab, 1)
+	if not kept or lab.status() != "green" or model.input("acetic") != 0.0:
+		problems.append("stage 1 to 2: kept %s, then %s (acid %.2f)" % [kept, lab.status(), model.input("acetic")])
+	expect.call(problems.is_empty(), "cabbage cups: stages 1 and 2 and a finished round the fresh purple water, stage 3 the red water; a stage just cleared keeps its cup on show (status ready) until the next press or reset, which start the new stage's cup (also a fresh one of the same kind)",
 		"; ".join(problems))
 	lab.queue_free()
 	await tree.process_frame
+
+
+# --- the screen -----------------------------------------------------------------------------------
+
+## On the real screen: one button a stage (식초, then 비눗물), pressed (the screen set the lab to it), the hand guide taps
+## the dropper; a cleared stage 1 (red) keeps its red water on show while the screen sets 비눗물 for stage 2, and the next
+## press turns a fresh cup green.
+func check_screen() -> void:
+	DirAccess.remove_absolute(ProgressStore.path)
+	var host := Control.new()
+	host.theme = load(UI_THEME).build()
+	host.size = TABLET
+	tree.root.add_child(host)
+	var screen: Control = load(EXPERIMENT_SCREEN).new()
+	screen.setup(_definition(), {})
+	host.add_child(screen)
+	await tree.process_frame
+	await tree.physics_frame
+	for i in 3:
+		await tree.process_frame
+	if screen.mission_round.asking():
+		screen.mission_round.end_question()
+	var problems := []
+	var lab: CabbageLab = screen.experiment
+	var shown := func() -> Array:
+		return screen.pick_buttons().map(func(p: Dictionary) -> String: return "%s%s" % [p.preset.value, "*" if (p.button as Button).button_pressed else ""])
+	screen._show_stamps(0)
+	await tree.process_frame
+	if shown.call() != ["vinegar*"] or lab.control_value("substance") != "vinegar":
+		problems.append("stage 1: %s" % str(shown.call()))
+	var guide: Dictionary = screen.manipulator.guide() if screen.manipulator != null else {}
+	if guide.get("kind", "") != "tap" or guide.get("id", "") != CabbageLab.KNOB_ID:
+		problems.append("hand guide %s" % str(guide))
+	# Stage 1 won through the screen's own judging (the stamp: the strip, then the lab), then the screen's poll sets the
+	# next stage's thing: the red water stays on show with soapy water in the dropper.
+	var model := lab.model as CabbageModel
+	_press(lab, 1)
+	screen._judge()
+	screen._apply_auto_conditions()
+	await tree.process_frame
+	if screen.mission_round.stamps != 1 or shown.call() != ["soap*"] or model.substance() != CabbageModel.SOAP or model.band_of_now() != "red":
+		problems.append("stage 2 after the win: stamps %d, %s, %s water" % [screen.mission_round.stamps, str(shown.call()), model.band_of_now()])
+	screen.mission_round.go_on()
+	_press(lab, 1)
+	if lab.status() != "green":
+		problems.append("stage 2's first drop: %s" % lab.status())
+	screen._judge()
+	screen._apply_auto_conditions()
+	await tree.process_frame
+	screen.mission_round.go_on()
+	if screen.mission_round.stamps != 2 or shown.call() != ["soap*"]:
+		problems.append("stage 3: stamps %d, %s" % [screen.mission_round.stamps, str(shown.call())])
+	_press(lab, 1)
+	if model.input("site") != CabbageModel.RED or lab.status() != "red":
+		problems.append("stage 3's first drop is not into the red water (%s)" % lab.status())
+	expect.call(problems.is_empty(), "cabbage screen: one button a stage (식초, 비눗물, 비눗물), pressed by the screen; the hand guide taps the dropper; a cleared stage's red water stays on show while 비눗물 is set, and the next drop turns a fresh cup green",
+		"; ".join(problems))
+	host.queue_free()
+	await tree.process_frame
+	DirAccess.remove_absolute(ProgressStore.path)
 
 
 # --- the look -------------------------------------------------------------------------------------
@@ -625,7 +746,7 @@ func check_look() -> void:
 	if not near.call(colour.call(), CabbageModel.colour_of(7.0)) or props.cup.cloud.visible:
 		problems.append("the first water is not plain purple: %s" % colour.call().to_html())
 	var seen := {}
-	for thing: String in ["vinegar", "soda"]:
+	for thing: String in ["vinegar", "soap"]:
 		lab.set_game_stage(0, 0, false)
 		lab.set_control("substance", thing)
 		lab.hold_started(CabbageLab.KNOB_ID)
@@ -637,8 +758,28 @@ func check_look() -> void:
 		_run(lab.model as CabbageModel, 2.0)
 		lab._show()
 		seen[thing] = colour.call()
-	if not near.call(seen.vinegar, CabbageModel.colour_of(3.4)) or not near.call(seen.soda, CabbageModel.colour_of(8.4)):
-		problems.append("the water after vinegar %s and soda %s" % [seen.vinegar.to_html(), seen.soda.to_html()])
+	if not near.call(seen.vinegar, CabbageModel.colour_of(3.4)) or not near.call(seen.soap, CabbageModel.colour_of(10.0)):
+		problems.append("the water after vinegar %s and soapy water %s" % [seen.vinegar.to_html(), seen.soap.to_html()])
+	# The first drop of soapy water into the red water (it moves the water's colour only a little): the cloud starts green
+	# where it lands, far from the red water, and turns into the water's own colour as it spreads.
+	lab.set_game_stage(2, 2, false)
+	lab.set_control("substance", "soap")
+	lab.hold_started(CabbageLab.KNOB_ID)
+	lab.hold_ended(CabbageLab.KNOB_ID)
+	var gap := func() -> float:
+		var a: Color = props.shown_cloud
+		var b: Color = props.shown_colour
+		return absf(a.r - b.r) + absf(a.g - b.g) + absf(a.b - b.b)
+	_run(lab.model as CabbageModel, CabbageModel.MIX_S * 0.25)
+	lab._show()
+	var early: float = gap.call()
+	var greenish: bool = props.shown_cloud.g > props.shown_cloud.r and props.cup.cloud.visible
+	_run(lab.model as CabbageModel, CabbageModel.MIX_S)
+	lab._show()
+	var late: float = gap.call()
+	var settled_change := CabbageModel.colour_of(CabbageModel.ph_of(CabbageModel.RED_START_ACETIC, 0.0)).to_html() != props.shown_colour.to_html()
+	if early < 0.6 or not greenish or late > 0.05 or not settled_change:
+		problems.append("the first drop into the red water: cloud %.2f off the water early (green %s), %.2f at the end, water changed %s" % [early, greenish, late, settled_change])
 	# The bottles and the dropper's liquid.
 	for i in CabbageModel.IDS.size():
 		lab.set_control("substance", CabbageModel.IDS[i])
@@ -649,9 +790,9 @@ func check_look() -> void:
 	var xs_ok := true
 	for i in row.size():
 		xs_ok = xs_ok and absf(float(row[i]) - float(CabbageProps.ROW_X[i])) < 1e-4 and absf(float(row[i])) < KitchenSet.TABLE_SIZE.x * 0.5 - 0.2
-	if props.bottles.size() != 4 or not xs_ok:
+	if props.bottles.size() != 2 or not xs_ok:
 		problems.append("the bottle row %s" % str(row))
-	expect.call(problems.is_empty(), "cabbage look: the water is plain purple at first and goes the model's red after vinegar and green after baking soda with a cloud of the new colour on its way; the picked bottle (of four on the table) stands raised and its colour is the dropper's liquid and drop",
+	expect.call(problems.is_empty(), "cabbage look: the water is plain purple at first and goes the model's red after vinegar and green after soapy water with a cloud on its way; the first drop of soapy water into the red water shows (a green cloud that turns into the water's colour); the picked bottle (of two on the table) stands raised and its colour is the dropper's liquid and drop",
 		"; ".join(problems))
 	lab.queue_free()
 	await tree.process_frame
@@ -672,7 +813,7 @@ func check_no_numbers() -> void:
 	if ExperimentRegistry.shown_cards(definition, -1) != ["water"] or ExperimentRegistry.shown_cards(definition, 2) != ["water"]:
 		problems.append("cards %s / %s" % [str(ExperimentRegistry.shown_cards(definition, -1)), str(ExperimentRegistry.shown_cards(definition, 2))])
 	var seen := {}
-	for thing: String in ["vinegar", "lemon", "soap", "soda"]:
+	for thing: String in ["vinegar", "soap"]:
 		lab.set_game_stage(0, 0, false)
 		lab.set_control("substance", thing)
 		for t: float in [0.0, 0.5, 3.0]:
@@ -760,7 +901,7 @@ func check_pictures() -> void:
 	tree.root.add_child(canvas)
 	var drawn := []
 	var predict_kinds := ["cabbage_red", "cabbage_green"]
-	var pick_kinds := ["sub_vinegar", "sub_lemon", "sub_soap", "sub_soda"]
+	var pick_kinds := ["sub_vinegar", "sub_soap"]
 	for kind: String in predict_kinds + pick_kinds:
 		var draw := func() -> void:
 			if kind in predict_kinds:
@@ -776,7 +917,7 @@ func check_pictures() -> void:
 	var listed := predict_kinds.all(func(k: String) -> bool: return k in PredictPictures.KINDS) \
 			and pick_kinds.all(func(k: String) -> bool: return k in PickPictures.KINDS)
 	expect.call(listed and drawn == predict_kinds + pick_kinds,
-		"cabbage pictures: the question's cups (PredictPictures) and the four thing buttons (PickPictures) are listed and draw",
+		"cabbage pictures: the question's cups (PredictPictures) and the two thing buttons (PickPictures) are listed and draw",
 		str(drawn))
 
 
