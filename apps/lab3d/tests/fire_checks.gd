@@ -12,7 +12,8 @@
 ##   long wick a miss; the wrong button says Puppy's line; the conditions locked while the candle is being covered;
 ## - the hand (the shell's Manipulator): the cup dragged over the candle comes down on it, short of it goes back; the
 ##   bottle dragged towards the candle is tipped and pours; a tap on the wick flares the flame;
-## - the motion (the plan's criteria): the flame always flickers, it shrinks under the cup with time without a jump, the big
+## - only the picked cup or the bottle on the table (one at a time, a new pick grows in);
+## - the motion (the plan's criteria): the flame always flickers, it shrinks under the cup from the moment it is down, the big
 ##   cup keeps it longer, the smoke puffs within their budget, the carried cup leans and bounces, the gas pools and climbs,
 ##   the bottle's liquid stays level and its bubbles rise; the cat cheers, steps back from the flare and holds the bottle
 ##   whenever it is off the table;
@@ -43,15 +44,19 @@ const SMALL_OUT_S := 5.0
 const BIG_OUT_S := 11.0
 const GAS_OUT_S := 9.0
 const EARLY_S := 2.0
-## The budgets: the lab's draws (art-direction.md 8 asks 16; a lab with the bread cat and a piece game is over it: this one 22-23, the
-## bubble lab's 24), the smoke and gas and bottle-bubble MultiMesh instances, the props' own vertices.
+## The budgets: the lab's draws (art-direction.md 8 asks 16; a lab with the bread cat and a piece game is over it: this one 21 with
+## a cup, 23 with the bottle, the bubble lab's 24; only the picked cup is drawn, one draw fewer than both cups), the smoke and
+## gas and bottle-bubble MultiMesh instances, the props' own vertices.
 const DRAWS_MAX := 23
+const CUP_DRAWS_MAX := 21
 const INSTANCES_MAX := 50
 const PROP_VERTICES_MAX := 15000
 ## The flame's biggest change in one frame while it shrinks (share of its size) and how much a still flame flickers at
 ## least (its scale between two moments).
 const FLAME_STEP_MAX := 0.05
 const FLICKER_MIN := 0.002
+## Seconds after the cup is down by which the flame must already be smaller.
+const SHRINK_FROM_S := 0.3
 
 var tree: SceneTree
 var expect: Callable
@@ -78,6 +83,7 @@ func run() -> void:
 	await check_judging()
 	await check_lock()
 	await check_hand()
+	await check_one_thing()
 	await check_motion()
 	await check_longer()
 	await check_bottle()
@@ -603,10 +609,61 @@ func check_hand() -> void:
 	await tree.process_frame
 
 
+# --- one thing on the table -----------------------------------------------------------------------
+
+## The table shows only what the button picked: on each stage with its condition exactly one thing at the right (the small
+## cup, the big cup, the bottle), never a cup beside the bottle; a new pick takes the old one away at once and grows in;
+## while the cup covers the candle and after, still that one alone.
+func check_one_thing() -> void:
+	var lab := await _lab_at(0, "small")
+	var props: FireProps = lab.props
+	var problems := []
+	var names := func() -> Array: return props.shown_things().map(func(n: Node3D) -> String: return str(n.name))
+	var expected := {"small": ["Cup0"], "big": ["Cup1"], "bottle": ["BubbleBottle"]}
+	for case: Array in [[0, "small"], [1, "big"], [2, "bottle"]]:
+		_at(lab, int(case[0]), case[1])
+		_play(lab, 0.5)
+		if names.call() != expected[case[1]]:
+			problems.append("stage %d (%s): %s" % [int(case[0]) + 1, case[1], str(names.call())])
+	# Switching the button: the one before gone on the same frame, the new one alone, growing in to its full size.
+	_at(lab, 0, "small")
+	_play(lab, 0.5)
+	for cond: String in ["big", "bottle", "small", "bottle", "big"]:
+		lab.set_control(FireLab.COND_CONTROL, cond)
+		if names.call() != expected[cond]:
+			problems.append("switched to %s: %s" % [cond, str(names.call())])
+		var thing: Node3D = props.shown_things()[0]
+		var full := FireProps.BOTTLE_SCALE if cond == "bottle" else 1.0
+		_play(lab, STEP)
+		var small_at_first := thing.scale.y < full * 0.6
+		var grows := true
+		var was := thing.scale.y
+		for k in int(FireProps.SWAP_S / STEP) + 2:
+			_play(lab, STEP)
+			grows = grows and absf(thing.scale.y - was) <= full * 0.35
+			was = thing.scale.y
+		if not small_at_first or not grows or absf(thing.scale.y - full) > 1e-3 or names.call() != expected[cond]:
+			problems.append("switched to %s: grows in %s/%s, at %.3f of %.3f, shown %s" % [cond, small_at_first, grows, thing.scale.y, full, str(names.call())])
+	# Covering and after: still the small cup alone.
+	_at(lab, 0, "small")
+	_drag_cup(lab, FireProps.CANDLE_AT.x)
+	var alone := true
+	for k in int(SMALL_OUT_S / STEP):
+		_play(lab, STEP)
+		alone = alone and names.call() == ["Cup0"]
+	if not alone or lab.status() != FireModel.OUT:
+		problems.append("covering: the small cup alone %s (%s)" % [alone, lab.status()])
+	expect.call(problems.is_empty(), "fire table: only the picked thing at the right (the small cup, the big cup or the bubble bottle, never two, never a cup beside the bottle); a new pick takes the old one away at once and grows in; still alone while it covers the candle",
+		"; ".join(problems))
+	lab.queue_free()
+	await tree.process_frame
+
+
 # --- the motion -----------------------------------------------------------------------------------
 
-## The flame always flickers (its scale and the shader's clock move with nothing done); under the small cup it shrinks with
-## time (no frame's jump above FLAME_STEP_MAX of its size) and fades out; the carried cup leans and bounces on landing; the
+## The flame always flickers (its scale and the shader's clock move with nothing done); under the small cup it is smaller
+## every frame from the moment the cup is down (already within SHRINK_FROM_S, no frame's step above FLAME_STEP_MAX of its
+## size) until its last ember has died away to nothing; the carried cup leans and bounces on landing; the
 ## smoke puffs come once it is out and stay within their MultiMesh.
 func check_motion() -> void:
 	var lab := await _lab_at(0, "small")
@@ -633,29 +690,43 @@ func check_motion() -> void:
 	var squashed := false
 	var sizes := []
 	var max_step := 0.0
-	var last := props.shown_flame
+	var growing := 0
+	var last := props.flame.scale.y
+	var covered_at := -1
+	var first_y := 0.0
+	var early_y := INF
+	var last_shown := INF
 	var puffs_most := 0
 	for k in int(8.0 / STEP):
 		_play(lab, STEP)
 		squashed = squashed or absf(props.cups[0].scale.y - 1.0) > 0.01
-		if _m(lab).covered() and not _m(lab).is_out():
-			max_step = maxf(max_step, absf(props.shown_flame - last) / FireProps.FLAME_SCALE)
-			if k % 30 == 0:
-				sizes.append(props.shown_flame)
-		last = props.shown_flame
+		var y := props.flame.scale.y if props.flame.visible else 0.0
+		if covered_at < 0 and _m(lab).covered():
+			covered_at = k
+			first_y = last
+		if covered_at >= 0 and last > 0.0:
+			# From the cup down until nothing is left: every frame a little smaller (out included: no cut).
+			max_step = maxf(max_step, absf(y - last) / FireProps.FLAME_SCALE)
+			if y > last + 1e-6:
+				growing += 1
+			if (k - covered_at) * STEP <= SHRINK_FROM_S:
+				early_y = y
+			if (k - covered_at) % 30 == 0:
+				sizes.append(y)
+			if y == 0.0:
+				last_shown = last
+		last = y
 		puffs_most = maxi(puffs_most, props.shown_puffs)
-	var shrinking := sizes.size() >= 3
-	for i in range(1, sizes.size()):
-		shrinking = shrinking and sizes[i] <= sizes[i - 1] + 1e-4
-	if not shrinking or sizes[-1] > sizes[0] * 0.75 or max_step > FLAME_STEP_MAX:
-		problems.append("under the cup the flame %s, the biggest frame step %.3f" % [str(sizes.map(func(s: float) -> String: return "%.2f" % s)), max_step])
+	if covered_at < 0 or growing > 0 or max_step > FLAME_STEP_MAX or early_y >= first_y * 0.99 or last_shown > FireProps.FLAME_SCALE * FLAME_STEP_MAX:
+		problems.append("under the cup the flame %s, the biggest frame step %.3f, growing on %d frames, %.3f -> %.3f in the first %.1f s, its last size %.3f" % [
+			str(sizes.map(func(s: float) -> String: return "%.2f" % s)), max_step, growing, first_y, early_y, SHRINK_FROM_S, last_shown])
 	if not squashed:
 		problems.append("the cup lands without a bounce")
 	if lab.status() != FireModel.OUT or props.flame.visible:
 		problems.append("after 8 s: %s, flame shown %s" % [lab.status(), props.flame.visible])
 	if puffs_most < FireProps.PUFFS / 2 or puffs_most > FireProps.PUFFS or props.smoke.multimesh.instance_count != FireProps.PUFFS:
 		problems.append("smoke puffs at most %d of %d" % [puffs_most, FireProps.PUFFS])
-	expect.call(problems.is_empty(), "fire motion: the flame flickers with nothing done; the carried cup lifts and leans, lands with a bounce; under it the flame shrinks with time without a jump and goes out; the smoke rises in at most %d puffs" % FireProps.PUFFS,
+	expect.call(problems.is_empty(), "fire motion: the flame flickers with nothing done; the carried cup lifts and leans, lands with a bounce; from the moment it is down the flame is smaller every frame (already within %.1f s, no frame's step over %d%% of its size) and its last ember dies away to nothing (no cut); the smoke rises in at most %d puffs" % [SHRINK_FROM_S, int(FLAME_STEP_MAX * 100.0), FireProps.PUFFS],
 		"; ".join(problems))
 	lab.queue_free()
 	await tree.process_frame
@@ -833,12 +904,13 @@ func check_budget() -> void:
 		var lab := await _lab_at(int(case[0]), case[1])
 		var out := {"draws": 0, "instances": 0, "multimeshes": 0, "own_vertices": 0}
 		_tally(lab, out)
-		if out.draws > DRAWS_MAX or out.instances > INSTANCES_MAX or out.multimeshes > 3 or out.own_vertices > PROP_VERTICES_MAX:
+		var draws_max := DRAWS_MAX if case[1] == "bottle" else CUP_DRAWS_MAX
+		if out.draws > draws_max or out.instances > INSTANCES_MAX or out.multimeshes > 3 or out.own_vertices > PROP_VERTICES_MAX:
 			problems.append("stage %d: %d draws, %d MultiMesh instances in %d MultiMeshes, %d prop vertices" % [int(case[0]) + 1, out.draws, out.instances, out.multimeshes, out.own_vertices])
 		seen.append("stage %d: %d draws, %d instances, %d prop vertices" % [int(case[0]) + 1, out.draws, out.instances, out.own_vertices])
 		lab.queue_free()
 		await tree.process_frame
-	expect.call(problems.is_empty(), "fire budget: at most %d draws in the lab (art-direction.md 8 asks 16: the bread cat and the piece game are over it, the bubble lab has 24), at most %d MultiMesh instances in at most three MultiMeshes (smoke, gas, the bottle's bubbles: no particles), at most %d vertices in the props themselves" % [DRAWS_MAX, INSTANCES_MAX, PROP_VERTICES_MAX],
+	expect.call(problems.is_empty(), "fire budget: at most %d draws in the lab with a cup (only the picked cup drawn) and %d with the bottle (art-direction.md 8 asks 16: the bread cat and the piece game are over it, the bubble lab has 24), at most %d MultiMesh instances in at most three MultiMeshes (smoke, gas, the bottle's bubbles: no particles), at most %d vertices in the props themselves" % [CUP_DRAWS_MAX, DRAWS_MAX, INSTANCES_MAX, PROP_VERTICES_MAX],
 		"; ".join(problems) if not problems.is_empty() else "; ".join(seen))
 
 
