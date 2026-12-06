@@ -50,6 +50,7 @@ func run() -> void:
 	Story.enabled = was
 	await check_direct_launch()
 	await check_bench_map()
+	await check_dev_badge()
 	DirAccess.remove_absolute(ProgressStore.path)
 
 
@@ -307,6 +308,49 @@ func check_direct_launch() -> void:
 	Story.app_may_enable = false
 	Story.enabled = false
 	quality_script.set("_args_cache", saved_args)
+
+
+## The "개발 실행" badge (2026-12-06: a dev launch's --progress=bench --sound=0 turns the hand guide, the story and
+## the sound off, and a tablet left like that looked broken): shown only when a dev switch is valid, never in the
+## Play build (it drops those args), never without one; a picture only, on the top overlay layer.
+func check_dev_badge() -> void:
+	var problems := []
+	var dev := PackedStringArray(["--progress=bench", "--sound=0"])
+	for arg in ["--progress=bench", "--sound=0", "--experiment=orbit", "--island=curie", "--islands=open", "--store=none",
+			"--auto-drag=2", "--demo-title", "--ctl-angle=3", "--screen=settings", "--camera=top", "--sidebar=1", "--scroll-to=3", "--ask=show"]:
+		if not Quality.dev_run(PackedStringArray([arg]), false):
+			problems.append("%s is not a dev run" % arg)
+		if Quality.dev_run(PackedStringArray([arg]), true) or Quality.dev_run(Quality.play_args(PackedStringArray([arg])), false):
+			problems.append("%s is a dev run in the Play build" % arg)
+	if Quality.dev_run(PackedStringArray(), false) or Quality.dev_run(PackedStringArray(["--quality=low", "--fps=1", "--ui-size=large", "--path", "."]), false):
+		problems.append("no dev switch is a dev run")
+	if Quality.dev_run(dev, true) or App.dev_badge(dev, true) != null or App.dev_badge(PackedStringArray(), false) != null:
+		problems.append("a badge without a valid dev switch")
+	var badge := App.dev_badge(dev, false)
+	if badge == null or badge.text != Locale.t("app.dev_run") or badge.mouse_filter != Control.MOUSE_FILTER_IGNORE or badge.modulate.a >= 1.0:
+		problems.append("the badge is not a faint, touch-through label of app.dev_run")
+	if badge != null:
+		badge.free()
+	var quality_script: GDScript = load("res://scripts/core/quality.gd")
+	var saved_args = quality_script.get("_args_cache")
+	var in_app := []
+	for args in [dev, PackedStringArray()]:
+		quality_script.set("_args_cache", args)
+		var app: Control = load("res://scripts/app/app.gd").new()
+		tree.root.add_child(app)
+		await tree.process_frame
+		var found: Node = app.find_child("DevRunBadge", true, false)
+		in_app.append(found != null and found.get_parent() is CanvasLayer and (found.get_parent() as CanvasLayer).layer >= 100)
+		app.queue_free()
+		for i in 3:
+			await tree.process_frame
+	if in_app != [true, false]:
+		problems.append("the app's badge on dev args / none: %s" % str(in_app))
+	quality_script.set("_args_cache", saved_args)
+	Story.app_may_enable = false
+	Story.enabled = false
+	expect.call(problems.is_empty(), "dev run badge: shown on a valid dev switch only, never in the Play build, touch-through, on the top layer",
+		"; ".join(problems))
 
 
 ## The measured map (--progress=bench: no story): day, every name, every spot opens, nothing lit.

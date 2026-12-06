@@ -135,6 +135,26 @@ const DEV_KEYS := ["island", "progress", "ask", "islands", "store"]
 const PLAY_ARGS := ["--quality=", "--q-", "--fps=", "--ui-size="]
 
 
+## Every switch a developer or a measurement passes (DEV_KEYS and the screen's, the demos', the
+## measurement's): the prefixes whose presence makes a launch a "dev run" (dev_run), the ones that can turn
+## the hand guide, the story and the sound off. The engine's own args (--path, --rendering-driver) are not.
+const DEV_RUN_PREFIXES := ["--island=", "--islands=", "--progress=", "--ask=", "--store=", "--experiment=",
+	"--screen=", "--sound=", "--demo-", "--ctl-", "--camera", "--sidebar", "--scroll-to", "--auto-"]
+
+
+## This launch is a dev run: `play` is false and some arg is a dev switch (DEV_RUN_PREFIXES). The Play build
+## drops those args (play_args) and so is never one. App shows a small badge for it (2026-12-06: a tablet
+## left with --progress=bench --sound=0 showed no hand guide, no story and no sound, and nobody saw why).
+static func dev_run(args: PackedStringArray, play: bool) -> bool:
+	if play:
+		return false
+	for arg in args:
+		for prefix in DEV_RUN_PREFIXES:
+			if arg.begins_with(prefix):
+				return true
+	return false
+
+
 ## Value of the developer switch `--<key>=` (DEV_KEYS) in this build ("" in the Play build).
 static func dev_value(key: String) -> String:
 	return dev_arg(all_args(), key, OS.has_feature("play"))

@@ -426,6 +426,7 @@
   "strata.status.ready": "Empty",
   "strata.status.shell_off": "Shell in another layer",
   "strata.status.stacking": "Piling up",
+  "app.dev_run": "Dev run",
   "app.title": "Bread Cat Science Island",
   "title.islands": "Islands",
   "title.start": "Start",

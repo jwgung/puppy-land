@@ -27,6 +27,8 @@
 ##   --islands=open     every island of the list open for this run (an island in the making too, #75):
 ##                       its voyage, its tag on 섬 고르기's map, its map, no day limit (#77); not in the Play build
 ##   --store=owned|none|pending|fail  the stand-in store (#77, IslandStore.FakeStore); not in the Play build
+## A launch with any of the switches above, --sound= or --auto-* etc. (Quality.dev_run) shows a small "개발 실행"
+## badge: they turn the hand guide, the story and the sound off, and the Play build never has them.
 ## The Play build reads only --quality=, --q-*, --fps= and --ui-size= (Quality.PLAY_ARGS, #77).
 ## plus the experiment screen's --camera / --ctl-<id> / --sidebar / --scroll-to / --auto-release / --auto-drag.
 class_name App
@@ -72,6 +74,9 @@ func _ready() -> void:
 
 	_set_fps(Quality.cmdline_value("fps") == "1")   # measurements only (no setting since 2026-10-31)
 	Locale.start()   # the child's language (saved), else the device's, else English
+	var badge := dev_badge(Quality.all_args(), OS.has_feature("play"))
+	if badge != null:
+		overlay.add_child(badge)
 	_definitions = ExperimentRegistry.load_all()
 	Island.set_dev_open(Quality.dev_value("islands") == "open")   # a developer switch: never in the Play build
 	add_child(IslandStore.make())   # #77: the islands bought (Play's billing, --store=, or none)
@@ -408,6 +413,23 @@ func _demo_story(value: String) -> Dictionary:
 	else:
 		ProgressStore.save(store)
 	return {}
+
+
+## The small "dev run" mark in a corner of a launch with dev switches (Quality.dev_run), else null: those
+## switches turn the hand guide, the story and the sound off. A picture only (it takes no touch).
+static func dev_badge(args: PackedStringArray, play: bool) -> Label:
+	if not Quality.dev_run(args, play):
+		return null
+	var badge := Ui.label(Locale.t("app.dev_run"), "MutedLabel")
+	badge.name = "DevRunBadge"
+	badge.modulate.a = 0.5
+	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# Top edge, left of the corner buttons (the lab's 더보기, the map's settings): clear of the dialogue box.
+	badge.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 2)
+	badge.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	badge.offset_left -= 110.0
+	badge.offset_right -= 110.0
+	return badge
 
 
 func _set_fps(on: bool) -> void:
