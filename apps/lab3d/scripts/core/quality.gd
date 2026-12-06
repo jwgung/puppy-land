@@ -143,7 +143,7 @@ const DEV_RUN_PREFIXES := ["--experiment=", "--screen=", "--sound=", "--demo-", 
 	"--sidebar", "--scroll-to", "--auto-"]
 
 
-## This launch has developer launch arguments (a "DEV launch"): `play` is false and some arg is a DEV_KEYS switch or has a DEV_RUN_PREFIXES
+## This launch is a dev run: `play` is false and some arg is a DEV_KEYS switch or has a DEV_RUN_PREFIXES
 ## prefix. The Play build drops those args (play_args) and so is never one. App shows a small badge for it
 ## (2026-12-06: a tablet left with --progress=bench --sound=0 showed no hand guide, no story and no sound,
 ## and nobody saw why).
