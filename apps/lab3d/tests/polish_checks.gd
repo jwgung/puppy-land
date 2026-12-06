@@ -395,7 +395,11 @@ func check_walk_group() -> void:
 				max_lag = maxf(max_lag, _flat(actor.position).distance_to(_flat(screen.cat.position)))
 				if screen.map.water_at(actor.position.x, actor.position.z):
 					problems.append("%s in the pond on the way to %s" % [actor.name, id])
-				if t > 0.6 and t < total * (1.0 - float((load(HOME_SCREEN) as GDScript).get_script_constant_map().SETTLE_SHARE)):   # (not stepping off at the start or into the group's places)
+				# (not stepping off at the start, round the cat where it walks past them: 0.8 s at most since 2026-12-07,
+				# when they no longer jump round it; nor stepping into the group's places, from SETTLE_SHARE of the walk
+				# or FOLLOW_SETTLE_S before its end)
+				var consts: Dictionary = (load(HOME_SCREEN) as GDScript).get_script_constant_map()
+				if t > 0.8 and t < total - maxf(total * float(consts.SETTLE_SHARE), float(consts.FOLLOW_SETTLE_S)):
 					var near := INF
 					for k in screen._route.size() - 1:
 						var q := Geometry2D.get_closest_point_to_segment(_flat(actor.position), screen._route[k], screen._route[k + 1])
