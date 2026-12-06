@@ -148,7 +148,7 @@ func _physics_process(delta: float) -> void:
 func _process(delta: float) -> void:
 	super(delta)
 	props.advance(delta)
-	if props.pouring() or props.peeling():
+	if props.pouring() or props.peeling() or props.egg_moving():
 		_redraw()
 
 
