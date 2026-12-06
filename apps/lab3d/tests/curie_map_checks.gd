@@ -8,6 +8,8 @@
 ## The flask lies at a slant (2026-11-16 user "방향을 좀 바꿔줄래? 비스듬하게", pick A): turn_deg -25
 ## turns the whole island, its neck up and to the right (away from the default view), nothing moved
 ## against anything else.
+## On every island (2026-12-06: the trio walked over the curie spring's pond) the walks from the square to every
+## spot and from spot to spot keep their way and every walker out of the water.
 extends RefCounted
 
 const UI_THEME := "res://scripts/app/ui_theme.gd"
@@ -19,6 +21,8 @@ const ZONES := {"kitchen": "meadow", "spring": "pond", "lighthouse": "hill"}
 const LABS := ["diffusion", "dissolving", "melt-cook", "dough", "clean-water", "soap", "cabbage", "tooth", "bubble", "fire", "rust", "flame"]
 ## The island's turn (curie.json turn_deg, 2026-11-16 user pick A): the flask's neck this far round from +x.
 const TURN := -25.0
+## The islands whose walks are checked.
+const ISLANDS := ["mechanics", "hutton", "curie"]
 
 var tree: SceneTree
 var expect: Callable
@@ -35,6 +39,7 @@ func run() -> void:
 	check_flask()
 	check_turn()
 	await check_map()
+	await check_walks_dry()
 	Island.use_for_run(ProgressStore.FIRST_ISLAND)
 
 
@@ -229,6 +234,50 @@ func check_map() -> void:
 		problems.append("the lighthouse is not by the flame spot")
 	await _free(screen)
 	expect.call(problems.is_empty(), "curie map: 12 stages on the grass, out of the pond, 2.5 m apart, all 12 spots (%s) are labs, none in the making; the paths on the grass; trees and rocks clear; the lighthouse on the shore by the flame spot" % ", ".join(LABS),
+		"; ".join(problems.slice(0, 8)))
+
+
+## On each island the walk's way (IslandHomeScreen.route) and everyone who walks it (the trio and the keeper,
+## stepped walk by walk) stay out of the water: from the square to every spot, then from spot to spot in the
+## map's order (2026-12-06: round the curie spring's pond the way and the followers went over the water).
+func check_walks_dry() -> void:
+	var problems := []
+	for id in ISLANDS:
+		Island.use_for_run(id)
+		var screen := await _home(PHONE)
+		screen.set_process(false)
+		var walks := 0
+		for from in range(-1, screen._spots.size() - 1):
+			var targets: Array = range(screen._spots.size()) if from < 0 else [from + 1]
+			for i: int in targets:
+				screen.rest_spot = from
+				screen.reset_trio()
+				var start := Vector2(screen.cat.position.x, screen.cat.position.z)
+				var stand: Vector3 = screen._spots[i].stand
+				for p in screen.route(start, Vector2(stand.x, stand.z)):
+					if screen.map.water_at(p.x, p.y):
+						problems.append("%s: the way %s to %s in the water at %s" % [id, "from the square" if from < 0 else "from " + screen._spots[from].id, screen._spots[i].id, str(p)])
+						break
+				screen._walk_to_spot(i)
+				var frames := 0
+				var wet := {}
+				while screen._walking and frames < 2000:
+					screen._step_walk(1.0 / 60.0)
+					frames += 1
+					for actor: Node3D in screen.walkers():
+						if screen.map.water_at(actor.position.x, actor.position.z):
+							wet[str(actor.name)] = int(wet.get(str(actor.name), 0)) + 1
+				walks += 1
+				if screen._walking:
+					problems.append("%s: the walk to %s never ended" % [id, screen._spots[i].id])
+					screen._walking = false
+				if not wet.is_empty():
+					problems.append("%s: walking %s to %s in the water %s (frames)" % [id, "from the square" if from < 0 else "from " + screen._spots[from].id, screen._spots[i].id, str(wet)])
+		if walks < 2 * screen._spots.size() - 1:
+			problems.append("%s: %d walks" % [id, walks])
+		await _free(screen)
+	Island.use_for_run(ProgressStore.FIRST_ISLAND)
+	expect.call(problems.is_empty(), "islands' walks: from the square to every spot and spot to spot in order, the way and every walker (the keeper too) out of the water (%s)" % ", ".join(ISLANDS),
 		"; ".join(problems.slice(0, 8)))
 
 

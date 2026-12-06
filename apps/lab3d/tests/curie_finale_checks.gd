@@ -1,11 +1,11 @@
 ## The curie island's finale "무지개 등대" (#168, 2026-12-05 user-approved mockups and decisions): its 9 lines word for
 ## word (docs/islands/curie-lines.md "끝 이야기 (불꽃 색 뒤)", in English too, no picture card, 반말), the dark lamp
 ## before it, the finale itself as the child watches it (nothing to do: the pages turn by themselves): the four at
-## the flame spot by the lighthouse (야옹이 only while it plays), the night, the lamp lighting on line 1 with the
+## the flame spot by the lighthouse (the map's own 야옹이 beside the cat: one 야옹이, never a second), the night, the lamp lighting on line 1 with the
 ## corner lens's flame, the rainbow beam turning, the boats coming home from line 4 (always closer, slowing, a wake as
 ## long as they are fast), the island's ribbon and fireworks on line 8, the day and the beam fading on line 9; then
 ## the map's end state (day, no star, the lamp lit without its beam, the boats docked with their lanterns on, the
-## keeper gone); 건너뛰기 to the same end; once only; its draws and no particles. The hutton and mechanics finales
+## keeper back in its place by the trio); 건너뛰기 to the same end; once only; its draws and no particles. The hutton and mechanics finales
 ## stay their own (tests/hutton_finale_checks.gd, tests/story_checks.gd).
 extends RefCounted
 
@@ -206,7 +206,8 @@ func check_finale() -> void:
 			words.append([story.dialogue.speaker, story.dialogue.face, story.dialogue.text])
 			if p == 0:
 				lit_at = p if lamp.lit and lamp.beam_on and (story.emblem as LensEmblem).whole and story.night >= 0.99 else -1
-				keeper_by = story.keeper != null and story.keeper.position.distance_to(home.cat.position) < 1.5 \
+				keeper_by = story.keeper != null and story.keeper == home.keeper and _yaongis(home) == 1 \
+					and story.keeper.position.distance_to(home.cat.position) < 1.5 \
 					and home.cat.position.distance_to(home.trio_spot(home.cat)) < 0.05 and home._spots[home.rest_spot].id == "flame"
 				draws = {"lamp": lamp.find_children("*", "MeshInstance3D", true, false).size(),
 					"beam_verts": (lamp.beam.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array).size(),
@@ -251,7 +252,7 @@ func check_finale() -> void:
 	if lit_at != 0:
 		problems.append("on line 1 the lamp is not lit with its beam, the lens's flame and the night (lit %s, beam %s, night %.2f)" % [lamp.lit, lamp.beam_on, story.night])
 	if not keeper_by:
-		problems.append("the four do not stand at the flame spot with 야옹이 beside the cat")
+		problems.append("the four do not stand at the flame spot with the map's 야옹이 (only one) beside the cat")
 	if turned < deg_to_rad(20.0):
 		problems.append("the beam turned only %.1f deg" % rad_to_deg(turned))
 	if not (closer and moved_home and wake_seen and wake_long_then_short[0] > 0.9 and wake_long_then_short[1] < 0.2):
@@ -273,7 +274,7 @@ func check_finale() -> void:
 		problems.append("the next map plays it again")
 	problems.append_array(_end_state(home, "the next map"))
 	await _free(home)
-	expect.call(problems.is_empty(), "curie finale: the 9 lines in order with nothing to do, at the flame spot with 야옹이; the night, the lamp lights on line 1 (the lens's flame), the rainbow beam turns; from line 4 the boats come home always closer with a wake that shortens as they slow; line 8 the ribbon and fireworks; line 9 the day, the beam fades; the lamp 3 draws, a boat 4, no particles; then day, no star, the lamp lit without its beam, the boats docked; once only",
+	expect.call(problems.is_empty(), "curie finale: the 9 lines in order with nothing to do, at the flame spot with the map's 야옹이 (one, never a second); the night, the lamp lights on line 1 (the lens's flame), the rainbow beam turns; from line 4 the boats come home always closer with a wake that shortens as they slow; line 8 the ribbon and fireworks; line 9 the day, the beam fades; the lamp 3 draws, a boat 4, no particles; then day, no star, the lamp lit without its beam, the boats docked; once only",
 		"; ".join(problems))
 
 
@@ -296,13 +297,14 @@ func check_skip() -> void:
 	var problems := _end_state(home, "skipped")
 	if not sailing or not Story.finale_seen():
 		problems.append("sailing %s, seen %s" % [sailing, Story.finale_seen()])
-	expect.call(problems.is_empty(), "curie finale: 건너뛰기 while the boats sail home ends it as played (day, the lamp lit without its beam, the boats docked, no keeper, no star)",
+	expect.call(problems.is_empty(), "curie finale: 건너뛰기 while the boats sail home ends it as played (day, the lamp lit without its beam, the boats docked, 야옹이 back in its place by the trio, no star)",
 		"; ".join(problems))
 	await _free(home)
 
 
 ## The map after the finale: day, no star in the sky, the lens's flame, the lamp lit without its beam, the boats docked
-## with their cargo and lanterns (no wake), no keeper, nothing of the story playing.
+## with their cargo and lanterns (no wake), the story's keeper let go and the map's 야옹이 (the only one) back in its
+## place by the trio, nothing of the story playing.
 func _end_state(home: Control, when: String) -> Array:
 	var story: StoryDirector = home.story
 	var lamp := story.lamp
@@ -316,11 +318,17 @@ func _end_state(home: Control, when: String) -> Array:
 		docked = docked and home.map.coast_fraction(at.x, at.z) > 1.0   # on the sea
 	var ok: bool = not story.busy() and story.night == 0.0 and story.sky_star == null and (story.emblem as LensEmblem).whole \
 		and lamp.lit and lamp.light == 1.0 and not lamp.beam_on and lamp.beam_level == 0.0 and not lamp.beam.visible \
-		and story.keeper == null and home.find_child("FinaleKeeper", true, false) == null and docked
+		and story.keeper == null and home.find_child("FinaleKeeper", true, false) == null and docked \
+		and _yaongis(home) == 1 and home.keeper.position.distance_to(home.trio_spot(home.keeper)) < 0.01
 	if ok:
 		return []
-	return ["%s: busy %s, night %.2f, star %s, lens %s, lamp %s/%.2f beam %.2f, keeper %s, docked %s" % [when, story.busy(), story.night,
-		story.sky_star != null, (story.emblem as LensEmblem).whole, lamp.lit, lamp.light, lamp.beam_level, story.keeper != null, docked]]
+	return ["%s: busy %s, night %.2f, star %s, lens %s, lamp %s/%.2f beam %.2f, keeper %s, docked %s, 야옹이 %d" % [when, story.busy(), story.night,
+		story.sky_star != null, (story.emblem as LensEmblem).whole, lamp.lit, lamp.light, lamp.beam_level, story.keeper != null, docked, _yaongis(home)]]
+
+
+## How many 야옹이 stand on the map (the map's own walker and any of the story's).
+func _yaongis(home: Control) -> int:
+	return home.world.get_children().filter(func(n: Node) -> bool: return str(n.name) in ["Yaongi", "FinaleKeeper"]).size()
 
 
 func _particles(home: Control) -> int:
