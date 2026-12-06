@@ -21,7 +21,9 @@ const LAB_VERTS_MAX := 30000   # lab_world_checks.VERTS_MAX
 ## hutton island (#72). The hutton features add nothing to an island without them; a change here must
 ## be intentional (update the pin with it). Positions only: a colour change is not seen here.
 ## The map: vertex count and the md5 of the exact position bytes (the same on CI).
-const MECHANICS_MAP_PIN := [44172, "de74f737388aa56fa921b1e37c4960da"]   # (the island 1.3 times wider, 2026-11-11)
+## (the island 1.3 times wider, 2026-11-11; 2026-12-06 the path up to the orbit tower lifted over the hill's ridge
+## it sank into, MapIsland.path_ribbon: positions only, the vertex count the same)
+const MECHANICS_MAP_PIN := [44172, "dd9526d76dfa37c4eebf45c5c7b0c2a5"]
 ## The lab worlds: their last float bits differ between machines (CI's md5 differed from a desktop's,
 ## 2026-11-06; LabWorld finds its coast by bisection, so a last-bit difference moves it by ~1e-5 m).
 ## So: vertex count exact, and per axis the sum of the coordinates, the sum of their squares and the
