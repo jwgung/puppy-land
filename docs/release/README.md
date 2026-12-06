@@ -49,7 +49,7 @@ gh api repos/<owner>/<repo>/environments/play-release   # 승인자·규칙이 �
 
 필수 승인자를 두었으므로 태그를 push(또는 수동 실행)하면 `bundle` job이 Actions 화면에서 승인을 기다린다. 승인하면 빌드가 시작된다.
 
-**Play 업로드(자동)**: 태그 push로 Release가 만들어지면 `play` job이 그 AAB를 Play 비공개 테스트 트랙(`alpha`)에 올린다(`r0adkll/upload-google-play`, 상태 `completed`). 이 job도 `play-release` Environment 승인을 따로 기다린다. 필요한 것:
+**Play 업로드(자동)**: 태그 push로 Release가 만들어지면 `play` job이 그 AAB를 Play 프로덕션 트랙(`production`)에 올린다(`r0adkll/upload-google-play`, 상태 `completed`). 이 job도 `play-release` Environment 승인을 따로 기다린다. 상태가 `completed`이므로 승인하면 곧바로 사용자에게 배포되고, 되돌리기는 Play Console에서 한다. 필요한 것:
 
 - Play Console → 사용자 및 권한에서 서비스 계정을 초대하고 `jwgung.puppyland` 앱에 **출시 관리(릴리스 올리기)** 권한을 준다. 서비스 계정은 Google Cloud에서 만들고 Play Developer API를 켠다.
 - 그 계정의 JSON 키를 Environment 시크릿 `PLAY_SERVICE_ACCOUNT_JSON`에 넣는다(`gh secret set PLAY_SERVICE_ACCOUNT_JSON --env play-release < key.json`). 저장소 수준 시크릿으로 두지 않는다.
@@ -93,7 +93,7 @@ apps/lab3d/tools/build.sh play
 2. 앱 콘텐츠: 개인정보처리방침 URL `https://jwgung.github.io/puppy-land/privacy/`(`site/privacy`. **main에 머지돼 Pages 배포가 끝난 뒤에야 열리므로** 그 뒤에 입력한다), 광고 없음, 대상 연령(아동 포함 → Families 정책), 콘텐츠 등급(IARC), 데이터 보안(수집·공유 없음. 구매 내역도 "수집 안 함": 구매 확인은 기기와 Google Play 사이에서만 한다. 결제 라이브러리의 인터넷 권한과 Android 백업이 '수집'에 드는지는 Console 도움말 전문으로 확인한다, #77), 앱 액세스(로그인 없음).
 3. 스토어 등록정보: `docs/release/store/` 의 그림·스크린샷. 한국어(기본)는 `feature-graphic-ko.png`·`screenshots/ko-*.png`, 영어(en-US)는 `feature-graphic-en.png`·`screenshots/en-*.png`를 쓴다. 그래픽은 Pillow가 필요하다(`pip install pillow`). `python3 docs/release/store/make_store_art.py`로 만든다(영어는 `scene-throw-en.png`가 있을 때). ko 그림은 `capture_store_shots.gd`가 만들고, 영어 그림은 영어 빌드를 태블릿에서 손으로 찍은 것이다.
 4. **Play 게임즈 서비스(기기 사이 기록 맞추기, #103)**: 성장 > Play 게임즈 서비스 > 설정에서 게임즈 서비스 프로젝트를 만들어 이 앱과 연결한다. 사용자 인증 정보에 Android OAuth 클라이언트를 패키지 `jwgung.puppyland`와 **앱 서명 키의 SHA-1**(설정 > 앱 무결성), 기기 확인용이면 **업로드 키의 SHA-1**로 각각 만든다. Saved Games를 켜고, 테스터 계정을 넣고, 게임즈 서비스 설정을 게시한다. 프로젝트 id를 `export_presets.cfg` "Android Play"의 `godot_play_game_services/game_id`에 넣는다(넣었다: 위 참고). Play Console의 "Play Games 서비스 SDK를 APK에 추가" 항목은 이 id가 든 **새 빌드(태그 push로 올라간 AAB)를 Play에 올린 뒤** 완료로 바뀐다(Play가 올라간 번들을 분석, 수 시간 걸릴 수 있음). 데이터 보안 답을 바꾼다: 앱 활동(게임 진행) 수집(Google Play 게임즈가 처리, 보호자가 켰을 때만, 전송 중 암호화, 삭제 요청 가능), 앱 정보·성능(SDK 분석·진단).
-5. **비공개 테스트** 트랙에 AAB 업로드(태그를 push하면 3절의 `play` job이 올린다. 같은 versionCode를 Console에서 또 올리지 않는다. 서비스 계정을 아직 안 만들었다면 Console에서 직접 올린다) → 테스터 12명 이상이 **14일 연속** 참여해야 프로덕션을 신청할 수 있다(2023-11 이후 만든 개인 계정). 테스트를 가장 먼저 시작한다.
+5. **비공개 테스트** 트랙에 AAB 업로드(최초 출시 전용. 같은 versionCode를 Console에서 또 올리지 않는다. 서비스 계정을 아직 안 만들었다면 Console에서 직접 올린다) → 테스터 12명 이상이 **14일 연속** 참여해야 프로덕션을 신청할 수 있다(2023-11 이후 만든 개인 계정). 테스트를 가장 먼저 시작한다. 프로덕션 출시 뒤의 태그 push는 3절의 `play` job이 프로덕션 트랙에 바로 올리므로 이 단계를 거치지 않는다.
 6. 프로덕션 신청 → 심사.
 
 인앱 상품(수익 창출 > 제품 > 인앱 상품)은 `island_hutton`, `island_curie`(일회성·소모되지 않음, 990원)를 앱 출시 전에 활성 상태로 등록한다. 등록이 없으면 가격이 오지 않아 구매 단추가 눌리지 않는다(`IslandStore.price`가 빈 문자열).
