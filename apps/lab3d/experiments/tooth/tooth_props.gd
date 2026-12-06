@@ -43,8 +43,14 @@ const SOFT := Color("f0dfa0")
 const SOFT_DARK := Color("d9c476")
 const COAT := Color("ffffff")
 const COAT_SPARKLE := Color("4aa8f5")
-## How the shell looks softened (0 hard .. 1 soft): wider and lower.
+## How the shell looks softened (0 hard .. 1 soft): wider and lower, and its colour turning (continuously, with the
+## softness) from the cream of the hard shell into the pale yellow jelly: the tint the soft shell wears (x the cream's
+## own colours). The toothpaste coat wears off the same way, from white to this dull blue grey (at the softness
+## fluoride lets through, FLUORIDE_WORN).
 const SAG := Vector2(0.22, 0.42)
+const SOFT_TINT := Color(0.96, 0.70, 0.36)
+const COAT_WORN := Color(0.55, 0.68, 0.92)
+const FLUORIDE_WORN := 0.1
 ## Carried over the cup it hovers this high above the table's top (m) so it passes over the rim, from
 ## LIFT_FROM (m before the cup's catch) on.
 const LIFT := 1.1
@@ -71,6 +77,10 @@ const CAT_AT := Vector3(-2.3, KitchenSet.TABLE_TOP + 0.78, -0.45)
 ## The shell falls into the cup from this high (m) at this speed (m/s).
 const FALL := LIFT
 const FALL_SPEED := 3.5
+## The fizz the bubbles follow eases to what the model says in this many seconds (whatever its size): they swell as
+## the shell is dropped in and die down when the time stops, not in one frame. A bubble's smallest size (never a zero scale).
+const FIZZ_EASE_S := 0.5
+const GONE := 0.0001
 
 var cat: CatActor
 var cat_stand: CatCrates
@@ -83,6 +93,8 @@ var shell: Node3D
 var shell_hard: MeshInstance3D
 var shell_soft: MeshInstance3D
 var shell_coat: MeshInstance3D
+var shell_material: ShaderMaterial
+var coat_material: ShaderMaterial
 var tube: Node3D
 var cap: MeshInstance3D
 var paste: MeshInstance3D
@@ -95,11 +107,20 @@ var shown_soft := 0.0
 var shown_coat := false
 var shown_drink := false
 var shown_fizz := 0.0
+## How strongly the acid shows now (0..1): the fizz, fading out as the shell goes soft (what the bubbles and the foam follow).
+var shown_strength := 0.0
+## The tint the shell wears and the coat's now (tests: they turn continuously, never in one frame).
+var shown_shell_tint := Color.WHITE
+var shown_coat_tint := Color.WHITE
+## The biggest bubble's and foam lump's size now (tests: a headless MultiMesh keeps no transforms).
+var shown_bubble_size := 0.0
+var shown_foam_size := 0.0
 var shown_ring := true
 var shown_paste := false
 var shown_night := 0.0
 var shown_in_cup := false
 var _t := 0.0
+var _fizz_now := 0.0
 var _fall := 0.0
 var _was_carried := false
 
@@ -155,13 +176,19 @@ func build(lab: Node3D) -> void:
 	shell = Node3D.new()
 	shell.name = "Shell"
 	lab.add_child(shell)
-	shell_hard = ArtKit.instance(_shell_mesh(SHELL, SHELL_DARK, true))
+	var shell_mesh := _shell_mesh(SHELL, SHELL_DARK, true)
+	shell_material = ArtKit.lit_material().duplicate() as ShaderMaterial
+	shell_hard = ArtKit.instance(shell_mesh, shell_material)
 	shell_hard.name = "HardShell"
 	shell.add_child(shell_hard)
-	shell_soft = ArtKit.instance(_shell_mesh(SOFT, SOFT_DARK, false))
+	# (the jelly is the same shell wearing the whole tint: the swap at full softness changes nothing on screen)
+	var jelly_material := ArtKit.lit_material().duplicate() as ShaderMaterial
+	jelly_material.set_shader_parameter("tint", SOFT_TINT)
+	shell_soft = ArtKit.instance(shell_mesh, jelly_material)
 	shell_soft.name = "SoftShell"
 	shell.add_child(shell_soft)
-	shell_coat = ArtKit.instance(_coat_mesh())
+	coat_material = ArtKit.lit_material().duplicate() as ShaderMaterial
+	shell_coat = ArtKit.instance(_coat_mesh(), coat_material)
 	shell_coat.name = "PasteCoat"
 	shell.add_child(shell_coat)
 	sign = TimeSign.new(SIGN_AT.y - KitchenSet.TABLE_TOP)
@@ -213,6 +240,8 @@ func show(in_cup: bool, carried_x: float, soft: float, coat: bool, drink: bool, 
 	shown_coat = coat
 	shown_drink = drink
 	shown_fizz = clampf(fizz, 0.0, 1.0)
+	if not shown_in_cup:
+		_fizz_now = shown_fizz   # (nothing to ease on the table)
 	_pose_shell()
 	liquid_vinegar.visible = not drink
 	liquid_drink.visible = drink
@@ -227,31 +256,40 @@ func show(in_cup: bool, carried_x: float, soft: float, coat: bool, drink: bool, 
 	_pose_bubbles()
 
 
-## The shell at shown_soft: wider and lower as it softens, the hard cream before half way and the pale
-## jelly after, the coat when it wears the toothpaste (which holds its shape).
+## The shell at shown_soft: wider and lower as it softens, its tint moving continuously from the hard cream to the pale
+## jelly (the mesh swaps only at softness 1, same tint so nothing changes on screen), the coat when it wears the toothpaste (which holds its shape).
 func _pose_shell() -> void:
 	var k := shown_soft
 	shell.scale = Vector3(1.0 + SAG.x * k, 1.0 - SAG.y * k, 1.0 + SAG.x * k)
 	shell.rotation.z = 0.0
-	shell_hard.visible = k < 0.5
-	shell_soft.visible = k >= 0.5
+	shown_shell_tint = Color.WHITE.lerp(SOFT_TINT, k)
+	shell_material.set_shader_parameter("tint", shown_shell_tint)
+	shell_hard.visible = k < 1.0
+	shell_soft.visible = k >= 1.0
+	shown_coat_tint = Color.WHITE.lerp(COAT_WORN, clampf(k / FLUORIDE_WORN, 0.0, 1.0))
+	coat_material.set_shader_parameter("tint", shown_coat_tint)
 	shell_coat.visible = shown_coat
 
 
-## The bubbles rise through the liquid while the acid works (as many as `shown_fizz` says) and a little
-## foam sits on top; none when it does not (the shell not in the cup, soft already).
+## The bubbles rise through the liquid while the acid works (as many as `shown_strength` says: the fizz that
+## dies away as the shell goes soft, a bubble at a time and the last one shrinking away, never vanishing whole)
+## and a little foam sits on top; none when it does not (the shell not in the cup, soft already).
 func _pose_bubbles() -> void:
-	var n := ceili(shown_fizz * BUBBLES - 0.001) if shown_in_cup else 0
+	shown_strength = _fizz_now * (1.0 - shown_soft) if shown_in_cup else 0.0
+	var n := ceili(shown_strength * BUBBLES - 0.001)
 	bubbles.multimesh.visible_instance_count = clampi(n, 0, BUBBLES)
 	bubbles.visible = n > 0
-	var f := ceili(shown_fizz * FOAM - 0.001) if shown_in_cup else 0
+	var f := ceili(shown_strength * FOAM - 0.001)
 	foam.multimesh.visible_instance_count = clampi(f, 0, FOAM)
 	foam.visible = f > 0
 	var r := cup.radius_at(CUP_FILL) - 0.1
+	shown_foam_size = 0.0
 	for i in FOAM:
 		var a := TAU * fposmod(i * 0.618034, 1.0)
 		var d := r * (0.2 + 0.7 * fposmod(i * 0.37 + 0.1, 1.0))
-		var size := 0.05 + 0.03 * fposmod(i * 0.53, 1.0)
+		var size := (0.05 + 0.03 * fposmod(i * 0.53, 1.0)) * clampf(shown_strength * FOAM - i, GONE, 1.0)
+		if i < f:
+			shown_foam_size = maxf(shown_foam_size, size)
 		foam.multimesh.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * size),
 			Vector3(cos(a) * d, CUP_FILL - 0.04, sin(a) * d * 0.6)))
 	_move_bubbles()
@@ -260,15 +298,19 @@ func _pose_bubbles() -> void:
 ## Each bubble rises from the shell's top to the liquid's top again and again.
 func _move_bubbles() -> void:
 	if not bubbles.visible:
+		shown_bubble_size = 0.0
 		return
 	var low := KNOB_UP + SHELL_R.y * 0.6
+	shown_bubble_size = 0.0
 	for i in BUBBLES:
 		var u := fposmod(i * 0.618034, 1.0)
 		var phase := fposmod(_t * (0.35 + 0.25 * fposmod(i * 0.37, 1.0)) + i * 0.173, 1.0)
 		var y := lerpf(low, CUP_FILL - 0.05, phase)
 		var a := TAU * u
 		var d := (SHELL_R.x + 0.05) * (0.3 + 0.9 * fposmod(i * 0.41, 1.0))
-		var size := 0.025 + 0.025 * fposmod(i * 0.29, 1.0)
+		var size := (0.025 + 0.025 * fposmod(i * 0.29, 1.0)) * clampf(shown_strength * BUBBLES - i, GONE, 1.0)
+		if i < bubbles.multimesh.visible_instance_count:
+			shown_bubble_size = maxf(shown_bubble_size, size)
 		bubbles.multimesh.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * size),
 			Vector3(cos(a) * d + 0.02 * sin(_t * 3.0 + i), y, sin(a) * d * 0.6)))
 
@@ -276,6 +318,9 @@ func _move_bubbles() -> void:
 ## The props' clock: the bubbles rise, the shell drops into the cup.
 func advance(delta: float) -> void:
 	_t += delta
+	if shown_in_cup and _fizz_now != shown_fizz:
+		_fizz_now = move_toward(_fizz_now, shown_fizz, delta * maxf(_fizz_now, shown_fizz) / FIZZ_EASE_S)
+		_pose_bubbles()
 	if _fall > 0.0:
 		_fall = maxf(_fall - delta * FALL_SPEED, 0.0)
 		shell.position = shell_point(true) + Vector3.UP * _fall

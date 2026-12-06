@@ -48,6 +48,15 @@ const BLOB_GROWN := 1.3
 const GROW_SPAN := 0.5
 const ONSET_SPREAD := 0.55
 const WASH_FROM := 0.05
+## The rust starts where the water is and climbs: the blots under the water's surface start in the first
+## SUBMERGED_SHARE of the onsets (nearest the tip first), the ones above it follow up to the head; a little
+## jitter keeps the front from being a straight line. How much of the nail's own tint (the whole nail's
+## colour, the same everywhere) is on: the rest of the rusty look is the blots'.
+const SUBMERGED_SHARE := 0.3
+const ONSET_JITTER := 0.05
+const WASH_SHARE := 0.55
+## A blot ages from young orange to old red brown over this much rust after its onset.
+const AGE_SPAN := 0.6
 const BLOB_YOUNG := Color(0.96, 0.56, 0.18)
 const BLOB_OLD := Color(0.5, 0.17, 0.07)
 const BASE_RUSTY := Vector3(0.7, 0.33, 0.16)
@@ -149,6 +158,7 @@ var shown_night := 0.0
 var shown_ripples := 0
 var shown_sheen := false
 var shown_spots := PackedFloat32Array()   # (each rust spot's size now)
+var shown_ages := PackedFloat32Array()   # (each rust spot's age now, 0 young orange .. 1 old red brown)
 var _t := 0.0
 var _fall := 0.0
 var _was_carried := false
@@ -347,23 +357,43 @@ func _pose_nail() -> void:
 		nail.rotation = Vector3(0.0, 0.0, -PI * 0.5)
 		nail.scale = s
 	nail.rotation.y = 0.0
-	var iron_tint := Vector3.ONE.lerp(BASE_RUSTY, smoothstep(WASH_FROM, 1.0, shown_rust))
+	var iron_tint := Vector3.ONE.lerp(BASE_RUSTY, WASH_SHARE * smoothstep(WASH_FROM, 1.0, shown_rust))
 	if shown_oiled:
 		iron_tint = iron_tint * OIL_TINT
 	nail_material.set_shader_parameter("tint", Color(iron_tint.x, iron_tint.y, iron_tint.z, 1.0))
 
 
-## Each blob grows from its own onset (staggered along the nail, nearest the water first, so the rust
-## spreads), its colour from a young orange to an old red brown as the rust ages.
+## How far up the nail (m from its tip) the water's surface stands while it is in the bowl.
+static func water_line() -> float:
+	return (BOWL_FILL - 0.1) / lean_dir().y
+
+
+## When (as a share of ONSET_SPREAD) a blot `along` m from the tip starts: the ones in the water first, from the tip
+## up to the surface, then the ones above it up to the head (a blot's own jitter `jitter` 0..1 moves it a little).
+static func onset_share(along: float, jitter: float) -> float:
+	var wet := water_line()
+	var s := SUBMERGED_SHARE * along / wet if along < wet else SUBMERGED_SHARE + (1.0 - SUBMERGED_SHARE) * (along - wet) / (LENGTH - wet)
+	return clampf(s + ONSET_JITTER * (jitter - 0.5), 0.0, 1.0)
+
+
+## How far up the nail (m from its tip) blot `i` sits (a few are on the head's face: the very top).
+static func blob_along(i: int) -> float:
+	if i % 11 == 0:
+		return LENGTH
+	var u := fposmod(i * 0.618034, 1.0)
+	return lerpf(0.05, LENGTH - HEAD_H - 0.04, u)
+
+
+## Each blob grows from its own onset (the rust climbs the nail from the tip: the part in the water first, up to
+## the head), its colour from a young orange to an old red brown as the blot ages (rust since its onset).
 func _pose_rust() -> void:
 	shown_spots.resize(BLOBS)
-	var old := smoothstep(0.35, 1.0, shown_rust)
+	shown_ages.resize(BLOBS)
 	for i in BLOBS:
-		var u := fposmod(i * 0.618034, 1.0)
 		var v := fposmod(i * 0.381966 + 0.13, 1.0)
-		var onset := ONSET_SPREAD * fposmod(i * 0.7548776662, 1.0)
+		var y := blob_along(i) - LENGTH * 0.5
+		var onset := ONSET_SPREAD * onset_share(blob_along(i), fposmod(i * 0.7548776662, 1.0))
 		var grow := smoothstep(onset, onset + GROW_SPAN, shown_rust)
-		var y := lerpf(-LENGTH * 0.5 + 0.05, LENGTH * 0.5 - HEAD_H - 0.04, u)
 		var a := -1.9 + 3.8 * v
 		var r := SHAFT_R * 0.78
 		var size := (0.03 + 0.04 * fposmod(i * 0.29, 1.0)) * BLOB_GROWN * grow   # (from nothing: a spot never pops in)
@@ -377,7 +407,9 @@ func _pose_rust() -> void:
 		blobs.multimesh.set_instance_transform(i, Transform3D(basis, at))
 		shown_spots[i] = basis.get_scale().x
 		var shade := fposmod(i * 0.43, 1.0)
-		var c := BLOB_YOUNG.lerp(BLOB_OLD, clampf(old * 0.9 + (shade - 0.5) * 0.25, 0.0, 1.0))
+		var age := smoothstep(0.0, AGE_SPAN, shown_rust - onset)
+		shown_ages[i] = age
+		var c := BLOB_YOUNG.lerp(BLOB_OLD, clampf(age * 0.9 + (shade - 0.5) * 0.25 * age, 0.0, 1.0))
 		blobs.multimesh.set_instance_color(i, c)
 	blobs.visible = shown_rust > 0.01
 

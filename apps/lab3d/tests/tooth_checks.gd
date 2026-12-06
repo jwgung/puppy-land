@@ -68,6 +68,7 @@ func run() -> void:
 	await check_drag()
 	await check_night()
 	await check_look()
+	await check_smooth()
 	await check_finish()
 	await check_no_numbers()
 	await check_screen_lock()
@@ -656,6 +657,82 @@ func check_look() -> void:
 		"; ".join(problems))
 	lab.queue_free()
 	await tree.process_frame
+
+
+## Plays `lab` for `seconds` by hand (its physics step and its frame, one fixed step at a time) and returns what the
+## shell and the bubbles showed after each step: [shell tint, coat tint, bubbles' strength, biggest bubble, biggest
+## foam, shell scale y].
+static func _trace(lab: ToothLab, seconds: float) -> Array:
+	var props: ToothProps = lab.props
+	var out := []
+	for k in int(round(seconds / STEP)):
+		lab._physics_process(STEP)
+		lab._process(STEP)
+		out.append([props.shown_shell_tint, props.shown_coat_tint, props.shown_strength, props.shown_bubble_size, props.shown_foam_size, props.shell.scale.y])
+	return out
+
+
+## The biggest frame to frame step of column `col` of a trace (the value `of` takes of each row) and whether it never rose
+## (`falling`) or never fell (not falling) by more than a rounding error.
+static func _steps(trace: Array, of: Callable) -> Dictionary:
+	var biggest := 0.0
+	var up := 0.0
+	var down := 0.0
+	for i in range(1, trace.size()):
+		var d: float = of.call(trace[i]) - of.call(trace[i - 1])
+		biggest = maxf(biggest, absf(d))
+		up = maxf(up, d)
+		down = maxf(down, -d)
+	return {"step": biggest, "up": up, "down": down}
+
+
+## Nothing changes in one frame: dropped into vinegar the shell turns from cream to pale yellow jelly and sags with the softness
+## (the tint a little every frame, never back), the bubbles and the foam die down a bubble at a time (the last one shrinking
+## away) from the first bubble to none, with no frame's jump above a limit; under fluoride the coat wears from white to a dull
+## blue grey the same way while the shell stays firm.
+func check_smooth() -> void:
+	var problems := []
+	for fluoride in [false, true]:
+		var lab := _lab()
+		tree.root.add_child(lab)
+		await tree.process_frame
+		var props: ToothProps = lab.props
+		lab.reset_run()
+		lab.set_control(ToothLab.PASTE_CONTROL, "fluoride" if fluoride else "none")
+		lab.manipulation_started(ToothLab.SHELL_ID)
+		lab.manipulation_placed(ToothLab.SHELL_ID, Transform3D(Basis(), ToothProps.shell_point(true)))
+		var trace := _trace(lab, ToothModel.DAY_S + 1.0)
+		var tag := "fluoride" if fluoride else "plain"
+		var blue := _steps(trace, func(r: Array) -> float: return (r[0] as Color).b)
+		var coat := _steps(trace, func(r: Array) -> float: return (r[1] as Color).r)
+		var strength := _steps(trace, func(r: Array) -> float: return r[2])
+		var settled := trace.slice(int(0.6 / STEP))   # (after the bubbles swelled as the shell dropped in)
+		var bubble := _steps(settled, func(r: Array) -> float: return r[3])
+		var foam := _steps(settled, func(r: Array) -> float: return r[4])
+		var sag := _steps(trace, func(r: Array) -> float: return r[5])
+		var last: Array = trace[trace.size() - 1]
+		if blue.step > 0.004 or blue.up > 1e-6 or coat.step > 0.012 or coat.up > 1e-6:
+			problems.append("%s: the tint jumps or turns back (shell %.4f, coat %.4f a frame)" % [tag, blue.step, coat.step])
+		if strength.step > 0.04 or bubble.step > 0.004 or foam.step > 0.004 or sag.step > 0.004:
+			problems.append("%s: a frame's jump in the bubbles (strength %.3f, bubble %.4f, foam %.4f) or the sag (%.4f)" % [tag, strength.step, bubble.step, foam.step, sag.step])
+		if not fluoride:
+			var first: Array = trace[int(0.5 / STEP)]
+			if (last[0] as Color).b > 1.0 - 0.4 or (first[0] as Color).b < 0.9 or (last[3] as float) > 0.0 or (last[4] as float) > 0.0 or (last[2] as float) > 0.0:
+				problems.append("plain: shell blue %.2f after half a second, %.2f at the end; the bubbles %.3f / foam %.3f / strength %.3f left" % [(first[0] as Color).b, (last[0] as Color).b, last[3], last[4], last[2]])
+			# The bubbles die down for the whole day, not in its last moments: well fed half way, thin at the end.
+			var half: Array = trace[int(ToothModel.DAY_S * 0.5 / STEP)]
+			var near_end: Array = trace[int(ToothModel.DAY_S * 0.9 / STEP)]
+			if (half[2] as float) < 0.3 or (half[2] as float) > 0.7 or (near_end[2] as float) > 0.2 or (near_end[2] as float) <= 0.0:
+				problems.append("plain: strength %.2f half way and %.2f near the end (a steady die-down)" % [half[2], near_end[2]])
+		else:
+			if (last[1] as Color).r > 1.0 - 0.3 or (last[0] as Color).b < 0.9:
+				problems.append("fluoride: coat red %.2f at the end (it wears a little), shell blue %.2f (it stays cream)" % [(last[1] as Color).r, (last[0] as Color).b])
+			if absf((last[5] as float) - 1.0) > ToothProps.SAG.y * ToothModel.FLUORIDE_LEFT + 1e-3:
+				problems.append("fluoride: the shell sagged to %.3f" % last[5])
+		lab.queue_free()
+		await tree.process_frame
+	expect.call(problems.is_empty(), "tooth smooth: in vinegar the shell's colour turns from cream to jelly yellow a little every frame and the bubbles and foam die down all day, a bubble at a time, to none (no frame's jump); under fluoride the coat wears from white to dull blue grey while the shell stays firm",
+		"; ".join(problems))
 
 
 # --- the finished round ---------------------------------------------------------------------------
