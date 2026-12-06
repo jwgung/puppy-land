@@ -1,7 +1,8 @@
 ## 불이 타려면 (#165; Curie Island's tenth spot, docs/islands/curie-missions.md 10 and curie-lines.md 10; the approved
-## mockup scene): the lighthouse hill's candle table, a candle burning on a saucer, a small and a big glass cup upside
-## down at the right, a glass box behind with the piece in it. The child picks what covers the candle (the condition
-## buttons, 왼쪽 아래: 작은 컵 / 큰 컵 / 거품 병) and drags it to the candle:
+## mockup scene): the lighthouse hill's candle table, a candle burning on a saucer, a glass box behind with the piece in
+## it. The child picks what covers the candle with the condition buttons (왼쪽 아래: 작은 컵 / 큰 컵 / 거품 병); only the
+## picked one stands on the table at the right (the small or the big glass cup upside down, or the bubble bottle), and
+## the child drags it to the candle:
 ## - a cup is lifted and follows the finger; let go over the candle it comes down over it, anywhere else it goes back.
 ##   Under it the air runs out (FireModel), the flame shrinks and goes out and smoke fills the cup's top. Picking the cup
 ##   up off a burning candle lets fresh air in; picking it up after the flame went out starts the run over;

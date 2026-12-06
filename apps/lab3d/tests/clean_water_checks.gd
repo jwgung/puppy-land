@@ -14,6 +14,11 @@
 ## - the bellows through the shell's Manipulator: each drag down past the line is a pump;
 ## - the places: the kettle and the column (stages 1-2), the fire, the pot, the bellows and the magnifier
 ##   window (stage 3); a stage just cleared keeps its place until the next reset;
+## - the pour seen (2026-12-06 "여과되는 게 하나도 안 보인다"): while pouring the muddy water stands on
+##   the filter, the sand soaks down, drops fall into the jar in the colour coming through and the jar's
+##   water rises (never down); stage 1's yellowish water is far from the sand's colour; every level and
+##   colour moves on by a little each frame (no jump); stage 3 shows the warming (edge bubbles, a thin
+##   steam) before the boil and puts the kettle away;
 ## - no number on the screen; what matters in view (phone, desktop, tablet);
 ## - the spot (curie's fifth, its own map landmark), the opening (the first-use line on the first visit only)
 ##   and the piece (in the muddy well until the last stamp, then the well clears and it jumps to the cat).
@@ -59,6 +64,8 @@ func run() -> void:
 	await check_same_by_any_hand()
 	await check_bellows()
 	await check_places()
+	await check_pour_seen()
+	await check_heat_seen()
 	await check_no_numbers()
 	await check_in_view()
 	await check_pictures()
@@ -598,6 +605,137 @@ func check_places() -> void:
 	lab.motion.clear_tilt()
 	expect.call(problems.is_empty(), "clean-water places: the kettle, the slot and the column on stages 1-2, the fire, the pot, the bellows and the window on stage 3; a cleared stage keeps its place until the reset; the layers follow the button; the stream is as thick as the tilt; tilted back the kettle only rocks",
 		"; ".join(problems))
+	lab.queue_free()
+	await tree.process_frame
+
+
+## One frame of the lab by hand: the tilt, a model step, the drawing, the props' motion.
+static func _frame(lab: CleanWaterLab) -> void:
+	lab._feed_tilt()
+	lab.model.step(STEP)
+	lab._show()
+	lab.props.advance(STEP)
+
+
+static func _rgb_distance(a: Color, b: Color) -> float:
+	return Vector3(a.r - b.r, a.g - b.g, a.b - b.b).length()
+
+
+## The pour seen (stages 1-2, the empty column): the column holds water while it is poured (it used to
+## let it all through in the same step, so nothing ever stood on the filter and no drop fell), the jar's
+## water only rises, the drops fall in the colour coming through, and each frame changes the levels and
+## colours by a little.
+func check_pour_seen() -> void:
+	var lab := _lab()
+	tree.root.add_child(lab)
+	await tree.process_frame
+	var props: CleanWaterProps = lab.props
+	var problems := []
+	# (c) The colours: stage 1's water come through vs the sand, the wet sand and the muddy water.
+	var yellow := CleanWaterProps.pass_color(CleanWaterModel.SAND)
+	var far := {"sand": [yellow, CleanWaterProps.SAND, 0.3], "wet sand": [yellow, CleanWaterProps.WET_SAND, 0.15], "muddy": [yellow, CleanWaterProps.MUDDY, 0.15],
+		"clear": [CleanWaterProps.pass_color(CleanWaterModel.CHARCOAL), yellow, 0.3], "clear vs sand": [CleanWaterProps.pass_color(CleanWaterModel.CHARCOAL), CleanWaterProps.SAND, 0.3]}
+	for what: String in far:
+		var pair: Array = far[what]
+		if _rgb_distance(pair[0], pair[1]) < float(pair[2]):
+			problems.append("the yellowish water too close to %s (%.2f < %.2f)" % [what, _rgb_distance(pair[0], pair[1]), pair[2]])
+	for spec: Array in [[0, "sand", CleanWaterModel.SAND], [1, "charcoal", CleanWaterModel.CHARCOAL], [0, "empty", CleanWaterModel.EMPTY]]:
+		lab.set_game_stage(spec[0], spec[0], false)
+		lab.set_control("filter", spec[1])
+		lab.reset_run()
+		var m := lab.model as CleanWaterModel
+		lab.motion.inject_tilt(1.0)
+		var last := [props.shown_column_h, props.shown_wet, props.shown_jar_y, props.shown_pool, m.input("jar"), props.shown_jar_color]
+		var dry := 0
+		var drops_seen := false
+		var worst := [0.0, 0.0, 0.0, 0.0, 0.0]
+		for i in int(round(3.0 / STEP)):
+			_frame(lab)
+			# (a) While pouring the column always holds water, and the jar's water never goes down.
+			if m.pouring() and m.input("column") <= 0.0:
+				dry += 1
+			drops_seen = drops_seen or (props.shown_drops and props.drops[0].visible)
+			var now := [props.shown_column_h, props.shown_wet, props.shown_jar_y, props.shown_pool, m.input("jar"), props.shown_jar_color]
+			if now[4] < last[4] or now[2] < last[2] - 1e-6:
+				problems.append("%s: the jar went down at frame %d" % [spec[1], i])
+			for k in 4:
+				worst[k] = maxf(worst[k], absf(float(now[k]) - float(last[k])))
+			if props.shown_jar and i > 0:
+				worst[4] = maxf(worst[4], _rgb_distance(now[5], last[5]))
+			last = now
+		var standing := props.shown_column_h
+		lab.motion.inject_tilt(0.0)
+		for i in int(round(3.0 / STEP)):
+			_frame(lab)
+			var now := [props.shown_column_h, props.shown_wet, props.shown_jar_y, props.shown_pool, m.input("jar"), props.shown_jar_color]
+			if now[4] < last[4] or now[2] < last[2] - 1e-6:
+				problems.append("%s: the jar went down while draining" % spec[1])
+			for k in 4:
+				worst[k] = maxf(worst[k], absf(float(now[k]) - float(last[k])))
+			last = now
+		if dry > 0:
+			problems.append("%s: the column was empty on %d frames of the pour" % [spec[1], dry])
+		# (b) The drops fell (in the colour coming through), the water stood on the filter, the sand soaked
+		# down to its foot, and all of it ran through: the drops stop, the jar's water stands high.
+		if not drops_seen or props.drops[0].mesh == null:
+			problems.append("%s: no drop fell" % spec[1])
+		if standing < 0.2 or (spec[2] >= CleanWaterModel.SAND and props.shown_wet < 1.0):
+			problems.append("%s: standing %.2f m, soaked %.2f" % [spec[1], standing, props.shown_wet])
+		if props.shown_drops or props.shown_column_h > 0.0 or m.input("column") > 0.0 or props.shown_jar_y < CleanWaterProps.JAR_H - 0.1:
+			problems.append("%s: after the pour: drops %s, standing %.3f, column %.3f, the jar's water at %.2f" % [spec[1], props.shown_drops, props.shown_column_h, m.input("column"), props.shown_jar_y])
+		if _rgb_distance(props.shown_pass, CleanWaterProps.pass_color(spec[2])) > 1e-3 or _rgb_distance(props.shown_jar_color, CleanWaterProps.pass_color(spec[2])) > 0.02:
+			problems.append("%s: the drops' or the jar's colour is not what comes through" % spec[1])
+		# (d) No jump: per frame at most 2 cm of standing water, 5% of the soaking, 1 cm of the jar's water or
+		# the chamber's pool, a colour step of 0.05.
+		if worst[0] > 0.02 or worst[1] > 0.05 or worst[2] > 0.01 or worst[3] > 0.01 or worst[4] > 0.05:
+			problems.append("%s: a jump in a frame (standing %.3f, soaked %.3f, jar %.3f, pool %.3f, colour %.3f)" % [spec[1], worst[0], worst[1], worst[2], worst[3], worst[4]])
+		if lab.status() != {CleanWaterModel.SAND: "filtered", CleanWaterModel.CHARCOAL: "clear", CleanWaterModel.EMPTY: "muddy"}[spec[2]]:
+			problems.append("%s: judged %s" % [spec[1], lab.status()])
+	lab.motion.clear_tilt()
+	expect.call(problems.is_empty(), "clean-water pour seen: while pouring the muddy water stands on the filter, the sand soaks to its foot, drops fall in the colour coming through and the jar's water only rises; it all runs through within 3 s of standing the tablet up; stage 1's water is far from the sand's colour; no level or colour jumps in a frame",
+		"; ".join(problems.slice(0, 8)))
+	lab.queue_free()
+	await tree.process_frame
+
+
+## Stage 3 seen: before the boil (20 -> 80 °C) small bubbles gather at the pot's edge and a thin steam
+## rises, more as it warms, one bubble at most a frame and no jump in the steam; the kettle and its stand
+## are put away.
+func check_heat_seen() -> void:
+	var lab := _lab()
+	tree.root.add_child(lab)
+	await tree.process_frame
+	var props: CleanWaterProps = lab.props
+	var problems := []
+	lab.set_game_stage(2, 2, false)
+	lab.set_control("filter", "charcoal")
+	lab.reset_run()
+	var m := lab.model as CleanWaterModel
+	_frame(lab)
+	if props.shown_bubbles != 0 or props.shown_steam > 0.0 or props.kettle_pivot.visible or props.kettle_stand.visible or props.stream.visible:
+		problems.append("cold: bubbles %d, steam %.2f, kettle %s, stand %s" % [props.shown_bubbles, props.shown_steam, props.kettle_pivot.visible, props.kettle_stand.visible])
+	var at_80 := []
+	var last := [props.shown_bubbles, props.shown_steam]
+	var t := 0.0
+	while m.status() != "boiled" and t < 20.0:
+		if fmod(t, 0.5) < STEP:
+			m.pump()
+		_frame(lab)
+		t += STEP
+		if at_80.is_empty() and m.input("water") >= 80.0:
+			at_80 = [props.shown_bubbles, props.shown_steam, m.boiling()]
+		if props.shown_bubbles - int(last[0]) > 1 or absf(props.shown_steam - float(last[1])) > 0.05:
+			problems.append("a jump at %.1f °C (bubbles %d -> %d, steam %.2f -> %.2f)" % [m.input("water"), last[0], props.shown_bubbles, last[1], props.shown_steam])
+			break
+		last = [props.shown_bubbles, props.shown_steam]
+	if at_80.is_empty() or int(at_80[0]) < 4 or float(at_80[1]) < 0.3 or at_80[2]:
+		problems.append("at 80 °C: %s" % str(at_80))
+	if m.status() != "boiled" or props.shown_bubbles != CleanWaterProps.BUBBLES or props.shown_steam < 1.0:
+		problems.append("boiled: %s, bubbles %d, steam %.2f" % [m.status(), props.shown_bubbles, props.shown_steam])
+	if props.bubbles.multimesh.visible_instance_count != props.shown_bubbles or not props.steam.visible:
+		problems.append("the bubbles or the steam not drawn")
+	expect.call(problems.is_empty(), "clean-water heat seen: on the fire the kettle is put away; warming, small bubbles gather at the pot's edge and a thin steam rises (at 80 °C: %s), one bubble at most a frame, all of them and the full steam at the boil" % str(at_80),
+		"; ".join(problems.slice(0, 6)))
 	lab.queue_free()
 	await tree.process_frame
 

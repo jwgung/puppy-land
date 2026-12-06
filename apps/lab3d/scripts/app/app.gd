@@ -29,6 +29,9 @@
 ##   --store=owned|none|pending|fail  the stand-in store (#77, IslandStore.FakeStore); not in the Play build
 ## The Play build reads only --quality=, --q-*, --fps= and --ui-size= (Quality.PLAY_ARGS, #77).
 ## plus the experiment screen's --camera / --ctl-<id> / --sidebar / --scroll-to / --auto-release / --auto-drag.
+## A launch with any of the switches above, --sound= or --auto-* etc. (Quality.dev_run) shows a small "DEV"
+## badge: it is a dev or measurement run and some of these switches turn the hand guide, the story and the
+## sound off. The Play build never has them.
 class_name App
 extends Control
 
@@ -72,6 +75,9 @@ func _ready() -> void:
 
 	_set_fps(Quality.cmdline_value("fps") == "1")   # measurements only (no setting since 2026-10-31)
 	Locale.start()   # the child's language (saved), else the device's, else English
+	var badge := dev_badge(Quality.all_args(), OS.has_feature("play"))
+	if badge != null:
+		overlay.add_child(badge)
 	_definitions = ExperimentRegistry.load_all()
 	Island.set_dev_open(Quality.dev_value("islands") == "open")   # a developer switch: never in the Play build
 	add_child(IslandStore.make())   # #77: the islands bought (Play's billing, --store=, or none)
@@ -408,6 +414,29 @@ func _demo_story(value: String) -> Dictionary:
 	else:
 		ProgressStore.save(store)
 	return {}
+
+
+## The "dev run" badge: how far the corner buttons (the lab's 더보기, the map's settings) reach in from the
+## right edge, and how faint the badge is.
+const DEV_BADGE_GAP := 110.0
+const DEV_BADGE_ALPHA := 0.5
+
+
+## The small "dev run" mark in a corner of a launch with dev switches (Quality.dev_run), else null: some of
+## those switches turn the hand guide, the story and the sound off. A picture only (it takes no touch).
+static func dev_badge(args: PackedStringArray, play: bool) -> Label:
+	if not Quality.dev_run(args, play):
+		return null
+	var badge := Ui.label(Locale.t("app.dev_run"), "MutedLabel")
+	badge.name = "DevRunBadge"
+	badge.modulate.a = DEV_BADGE_ALPHA
+	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# Top edge, left of the corner buttons: clear of the dialogue box.
+	badge.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 2)
+	badge.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	badge.offset_left -= DEV_BADGE_GAP
+	badge.offset_right -= DEV_BADGE_GAP
+	return badge
 
 
 func _set_fps(on: bool) -> void:
