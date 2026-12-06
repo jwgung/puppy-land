@@ -14,7 +14,9 @@
 ## - the motion (the plan's criteria): the bottle and balloon never stand still, the balloon fills continuously and
 ##   springs, the foam and the bubbles rise and fall with the gas, the spoon tips and is put down, the cat cheers when the
 ##   balloon is full and tilts its head when nothing comes, the particle and draw budgets;
-## - the scale: the needle never moves and the mark is on its line, the plate shivers while the bottle fizzes;
+## - the scale: the needle never moves and the mark is on its line, the plate shakes while the bottle fizzes (enough to see,
+##   slowly enough for a 30 fps screen); stage 3 has the soda spoon on a stand on the same plate from the start, so the
+##   soda moves on the scale from the spoon into the bottle and what stands on the plate weighs the first weight throughout;
 ## - the stages' bottle (a stage just cleared keeps its place until the next reset), the finished round, no number on the
 ##   screen, what matters in view on the phone, the desktop and the tablet, the spot, the pictures, the opening, the piece.
 extends RefCounted
@@ -40,6 +42,10 @@ const STEP := 1.0 / 60.0
 const DRAWS_MAX := 24
 const INSTANCES_MAX := 90
 const PROP_VERTICES_MAX := 15000
+## The plate's shake that the eye sees (m: about 2 % of the bottle's height, a few pixels on a phone) and the most shakes a
+## second a 30 fps screen still draws in five frames or more.
+const TREMOR_SEEN := 0.03
+const TREMOR_HZ_MAX := 6.0
 
 var tree: SceneTree
 var expect: Callable
@@ -69,6 +75,7 @@ func run() -> void:
 	await check_motion()
 	await check_cat()
 	await check_scale()
+	await check_stand()
 	await check_site()
 	await check_finish()
 	await check_budget()
@@ -638,8 +645,10 @@ func check_scale() -> void:
 		if props.shown_tremor > 0.0 and props.bottle.position.distance_to(bottle_foot) > BubbleProps.TREMOR * 1.5:
 			problems.append("the bottle shook %.4f m" % props.bottle.position.distance_to(bottle_foot))
 			break
-	if most < BubbleProps.TREMOR * 0.3 or most > BubbleProps.TREMOR * 1.2 or not moved:
-		problems.append("the plate's shiver %.4f m (at most %.4f)" % [most, BubbleProps.TREMOR])
+	if most < maxf(BubbleProps.TREMOR * 0.3, TREMOR_SEEN) or most > BubbleProps.TREMOR * 1.2 or not moved:
+		problems.append("the plate's shake %.4f m (at most %.4f, seen from %.3f)" % [most, BubbleProps.TREMOR, TREMOR_SEEN])
+	if maxf(BubbleProps.TREMOR_RATE.x, BubbleProps.TREMOR_RATE.y) > TAU * TREMOR_HZ_MAX:
+		problems.append("the plate shakes %.1f times a second (a 30 fps screen needs at most %.0f)" % [maxf(BubbleProps.TREMOR_RATE.x, BubbleProps.TREMOR_RATE.y) / TAU, TREMOR_HZ_MAX])
 	if not needle_same:
 		problems.append("the dial or its needle moved")
 	if props.shown_tremor > 1e-3 or lab.status() != "weighed":
@@ -654,7 +663,79 @@ func check_scale() -> void:
 		table_most = maxf(table_most, props.shown_tremor)
 	if table_most != 0.0 or props.site != 0:
 		problems.append("on the table: shiver %.5f, site %d" % [table_most, props.site])
-	expect.call(problems.is_empty(), "bubble scale: the needle is part of the dial's mesh and never moves, the mark stands on its line; the plate and the bottle on it shiver (at most %.0f mm) while the bottle fizzes on the scale, calm before and after, never on the table" % (BubbleProps.TREMOR * 1000.0),
+	expect.call(problems.is_empty(), "bubble scale: the needle is part of the dial's mesh and never moves, the mark stands on its line; the plate and the bottle on it shake (%.0f mm at most, %.0f mm and more seen, at most %.0f shakes a second) while the bottle fizzes on the scale, calm before and after, never on the table" % [BubbleProps.TREMOR * 1000.0, TREMOR_SEEN * 1000.0, TREMOR_HZ_MAX],
+		"; ".join(problems))
+	lab.queue_free()
+	await tree.process_frame
+
+
+## Stage 3 (user, 2026-12-07: "소다 무게가 포함된 무게라고 해줘야지"): from the start the soda spoon hangs, its heap on it, on a
+## stand on the scale's plate beside the closed bottle (the cat does not hold it), so what stands on the plate (BubbleLab.
+## plate_load) is the first weight with the soda in it. The tap: the cat tips the spoon on its stand, the soda moves from the
+## spoon into the bottle (the heap goes as it leaves, the bottle has it once poured), the cat lets go and the spoon swings
+## back on its stand; at every frame the plate holds the first weight, the spoon's hinge stays on the plate's stand and the
+## needle on its mark. Stage 1's spoon is the cat's (no stand).
+func check_stand() -> void:
+	var lab := await _lab_at(2, "both")
+	var props: BubbleProps = lab.props
+	var problems := []
+	var first := BubbleModel.start_mass()
+	var hinge_of := func() -> Vector3: return props.spoon.position - props.spoon.basis * Vector3(BubbleProps.STAND_REACH, 0.0, 0.0)
+	var plate_box := AABB(BubbleProps._plate_point() + BubbleProps.PLATE_MID - BubbleProps.PLATE_SIZE * 0.5, BubbleProps.PLATE_SIZE)
+	var foot := BubbleProps.stand_hinge()
+	var needle := BubbleProps.needle_angle()
+	_play(lab, 0.3)
+	var load: Dictionary = lab.plate_load()
+	if props.site != 1 or absf(load.get("spoon", 0.0) - BubbleModel.SODA_G) > 1e-9 or absf(load.get("bottle", 0.0) + load.get("spoon", 0.0) - first) > 1e-9:
+		problems.append("stage 3 start: site %d, on the plate %s" % [props.site, str(load)])
+	if props.shown_heap < 0.999 or props.cat.attached() or (hinge_of.call() as Vector3).distance_to(foot) > 1e-3:
+		problems.append("stage 3 start: heap %.2f, cat holds %s, hinge %s (stand %s)" % [props.shown_heap, props.cat.attached(), str(hinge_of.call()), str(foot)])
+	if foot.x < plate_box.position.x or foot.x > plate_box.end.x or foot.z < plate_box.position.z or foot.z > plate_box.end.z:
+		problems.append("the stand %s is not on the plate %s" % [str(foot), str(plate_box)])
+	var hinge_from_plate: Vector3 = hinge_of.call() - props.plate.position
+	lab.hold_started(BubbleLab.SPOON_ID)
+	var tilt_min := 0.0
+	var held_late := false
+	var held_ever := false
+	var worst := 0.0
+	for k in int(9.0 / STEP):
+		_play(lab, STEP)
+		load = lab.plate_load()
+		worst = maxf(worst, absf(load.bottle + load.spoon - first))
+		var off: Vector3 = hinge_of.call() - props.plate.position
+		if off.distance_to(hinge_from_plate) > 1e-3:
+			problems.append("%.2f s: the spoon's hinge left the plate's stand by %.4f m" % [lab.pour_t, off.distance_to(hinge_from_plate)])
+			break
+		if (props.shown_heap > 0.0 and load.spoon <= 0.0) or (lab.model.poured() and props.shown_heap > 0.0):
+			problems.append("%.2f s: heap %.2f but %.1f g on the spoon" % [lab.pour_t, props.shown_heap, load.spoon])
+			break
+		if BubbleProps.needle_angle() != needle:
+			problems.append("%.2f s: the needle moved" % lab.pour_t)
+			break
+		tilt_min = minf(tilt_min, props.shown_tilt)
+		held_ever = held_ever or props.cat.attached()
+		held_late = held_late or (props.cat.attached() and lab.pour_t > BubbleProps.STAND_SWING_S.x + 0.1)
+	if worst > 1e-9:
+		problems.append("the plate's load moved by %.2e g" % worst)
+	if absf(load.spoon) > 1e-9 or absf(load.bottle - first) > 1e-9 or lab.status() != "weighed":
+		problems.append("after: on the plate %s, %s" % [str(load), lab.status()])
+	if tilt_min > BubbleProps.STAND_TILT * 0.9 or absf(props.shown_tilt) > 1e-4 or props.spoon.position.distance_to(props.spoon_rest()) > 0.02:
+		problems.append("the spoon on its stand: tipped to %.2f, now %.2f at %s (rest %s)" % [tilt_min, props.shown_tilt, str(props.spoon.position), str(props.spoon_rest())])
+	if not held_ever or held_late:
+		problems.append("the cat tips the spoon %s, still holds it after the swing %s" % [held_ever, held_late])
+	# Swung back, the bowl is out of the full balloon's reach (and the stand's post too).
+	var axis := props.bottle_point()
+	var bowl_from_axis := Vector2(props.spoon.position.x - axis.x, props.spoon.position.z - axis.z).length()
+	var post_from_axis := Vector2(BubbleProps.STAND_HINGE.x, BubbleProps.STAND_HINGE.z).length()
+	if bowl_from_axis < BubbleProps.BALLOON_R1 + 0.3 or post_from_axis < BubbleProps.BALLOON_R1 * 1.1:
+		problems.append("the swung spoon %.2f m, the post %.2f m from the bottle's axis" % [bowl_from_axis, post_from_axis])
+	# Stage 1: the cat's spoon, no stand.
+	lab.set_game_stage(0, 0, false)
+	lab.reset_run()
+	_play(lab, 0.2)
+	if not lab.plate_load().is_empty() or not props.cat.attached() or props.spoon.position.distance_to(props.spoon_pivot()) > 1e-3:
+		problems.append("stage 1: on the plate %s, the cat holds %s" % [str(lab.plate_load()), props.cat.attached()])
+	expect.call(problems.is_empty(), "bubble stand: stage 3 starts with the soda spoon (its heap on) on a stand on the scale's plate beside the closed bottle, so the first weight has the soda in it; the cat tips it, the soda moves on the plate from the spoon into the bottle, the plate holds the first weight at every frame, the spoon stays on its stand and swings back out of the balloon's way; the needle stays",
 		"; ".join(problems))
 	lab.queue_free()
 	await tree.process_frame
@@ -887,15 +968,20 @@ func check_in_view() -> void:
 			edges.call(at.call(foot + Vector3.UP * (BubbleProps.MOUTH_Y + 1.7)), "site %d: the full balloon's top" % site)
 			edges.call(at.call(foot + Vector3(BubbleProps.BALLOON_R1, BubbleProps.MOUTH_Y + 1.0, 0.0)), "site %d: the full balloon's right" % site)
 			edges.call(at.call(foot + Vector3(-BubbleProps.BALLOON_R1, BubbleProps.MOUTH_Y + 1.0, 0.0)), "site %d: the full balloon's left" % site)
-			inside.call(at.call(props.spoon_pivot()), "site %d: the spoon held" % site)
-			inside.call(at.call(props.spoon_pivot() + BubbleProps.PULL_BACK), "site %d: the spoon pulled back" % site)
+			if site == 0:
+				inside.call(at.call(props.spoon_pivot()), "site 0: the spoon held")
+				inside.call(at.call(props.spoon_pivot() + BubbleProps.PULL_BACK), "site 0: the spoon pulled back")
+			else:
+				inside.call(at.call(BubbleProps.stand_pose(-1.0).origin), "site 1: the spoon on its stand")
+				inside.call(at.call(BubbleProps.stand_pose(BubbleProps.TIP_S.y).origin), "site 1: the spoon tipped")
+				inside.call(at.call(BubbleProps.stand_hinge() + Vector3.UP * 0.1), "site 1: the stand's top")
 			inside.call(at.call(props.spoon_rest()), "site %d: the spoon put down" % site)
 		inside.call(at.call(BubbleProps.tower_top() + Vector3.UP * (BubbleGame.BOX_SIZE.y + 0.4)), "the chest's top")
 		inside.call(at.call(BubbleProps.tower_top() + Vector3(0.45, 0.0, 0.0)), "the dial tower's right")
 		inside.call(at.call(BubbleGame.box_at() + Vector3.UP * 0.9), "the piece risen from the chest")
 		host.queue_free()
 		await tree.process_frame
-	expect.call(problems.is_empty(), "bubble in view: the bottle (on the table and on the scale), the full balloon, the spoon (held, pulled back, put down), the scale's dial tower with the prize chest and the bread cat's head between the top band and the bottom %.0f%% (phone, desktop and tablet)" % ((1.0 - BOTTOM_FREE) * 100.0),
+	expect.call(problems.is_empty(), "bubble in view: the bottle (on the table and on the scale), the full balloon, the spoon (held, pulled back, put down; on its stand, tipped, swung back), the scale's dial tower with the prize chest and the bread cat's head between the top band and the bottom %.0f%% (phone, desktop and tablet)" % ((1.0 - BOTTOM_FREE) * 100.0),
 		"; ".join(problems.slice(0, 6)))
 
 

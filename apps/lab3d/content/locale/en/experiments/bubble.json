@@ -5,9 +5,9 @@
   "steps": [
     "Use the buttons at the bottom left to pick what goes in the bottle: vinegar and soda, vinegar only, or soda and water.",
     "Tap the spoon. Bread Cat tips the soda into the bottle.",
-    "Watch what the balloon does. In stage 3 the closed bottle stands on the scale."
+    "Watch what the balloon does. In stage 3 the closed bottle and the soda spoon stand on the scale together."
   ],
-  "observe": "When vinegar (acetic acid) meets baking soda (sodium bicarbonate) a new gas, carbon dioxide, is made: it fizzes and the balloon fills. Vinegar alone, or soda that only dissolves in plain water, has nothing to meet, so no new substance is made. A closed bottle on a scale weighs the same even though gas is made.",
+  "observe": "When vinegar (acetic acid) meets baking soda (sodium bicarbonate) a new gas, carbon dioxide, is made: it fizzes and the balloon fills. Vinegar alone, or soda that only dissolves in plain water, has nothing to meet, so no new substance is made. A closed bottle on a scale, weighed with the soda too, weighs the same even though gas is made.",
   "terms": [
     {
       "name": "Reaction",
@@ -21,7 +21,7 @@
   "law": {
     "equation": "vinegar + baking soda → carbon dioxide (gas) + water + another substance",
     "title": "The two must meet to make a new gas, and a closed bottle weighs the same",
-    "description": "When vinegar and baking soda meet they make a new gas that fills the balloon. With only one of them nothing happens. Even when gas is made, what is inside a closed bottle has only changed form, so the weight stays the same."
+    "description": "When vinegar and baking soda meet they make a new gas that fills the balloon. With only one of them nothing happens. The gas that is made stays in the balloon, so the weight, soda and all, stays the same."
   },
   "tip": "Tap the spoon and Bread Cat tips the soda into the bottle. To try again tap the spoon once more, or press Start over.",
   "tip_short": "Tap the spoon",
@@ -62,8 +62,8 @@
         "miss_conditions": "Pick only one!"
       },
       {
-        "text": "Closed bottle on the scale! Will the scale change when it fizzes?",
-        "say": "Even when it fizzes, what is in the bottle has only changed form. A closed bottle weighs the same.",
+        "text": "Closed bottle and soda on the scale together! Will the scale change when it fizzes?",
+        "say": "We put the soda on too and weighed it all. When it fizzes, the gas it makes stays in the balloon. So the scale stays the same.",
         "win": "The needle won't budge! A piece!",
         "miss": "Close the bottle tight!",
         "miss_conditions": "Pick vinegar and soda!"
@@ -97,7 +97,7 @@
   },
   "note": {
     "law": "Vinegar and baking soda make carbon dioxide when they meet. A closed bottle weighs the same even though gas is made.",
-    "learn": "When vinegar (about 5 % acetic acid) meets baking soda (sodium bicarbonate) it makes carbon dioxide gas, water and sodium acetate (conservation of mass: a closed bottle weighs the same before and after). In this lab 5 g of soda makes about 2.6 g of carbon dioxide (about 1.4 L at room temperature). When the soda is used up the fizz stops, and the balloon grows with the volume of gas made (the rule model: a curve that slows as the soda runs out, 95 % in about 3 seconds). With vinegar only, or soda that only dissolves in plain water, there is nothing to meet and no gas. In stage 3 the scale's needle stays on its first mark to the end; the plate's tiny shiver while the bottle fizzes is only for looks, the weight number does not change. With the cap off, gas escapes and the weight drops. Here the balloon is the bottle's cap.",
+    "learn": "When vinegar (about 5 % acetic acid) meets baking soda (sodium bicarbonate) it makes carbon dioxide gas, water and sodium acetate (conservation of mass: a closed bottle weighs the same before and after). In this lab 5 g of soda makes about 2.6 g of carbon dioxide (about 1.4 L at room temperature). When the soda is used up the fizz stops, and the balloon grows with the volume of gas made (the rule model: a curve that slows as the soda runs out, 95 % in about 3 seconds). With vinegar only, or soda that only dissolves in plain water, there is nothing to meet and no gas. In stage 3 the soda spoon hangs on a stand on the scale's plate from the start, so the first weight already has the soda in it (pouring only moves the soda from the spoon into the bottle, both on the scale). The scale's needle stays on its first mark to the end; the plate's small shake while the bottle fizzes is only for looks, the weight number does not change. With the cap off, gas escapes and the weight drops. Here the balloon is the bottle's cap.",
     "talk": [
       "What happens to the weight of a bottle left open, without the balloon?",
       "What else fizzes besides vinegar and baking soda?"

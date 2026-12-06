@@ -6,12 +6,16 @@
 ##   small lumps (one MultiMesh each, no particles: art-direction.md 8);
 ## - the baking-soda spoon the bread cat holds over the mouth by the handle; it tips (overshoots a little and settles),
 ##   the soda falls in grains and the spoon is put down on the table (the soda heap is one more instance of the grains'
-##   MultiMesh, so the spoon and its soda are two draws);
+##   MultiMesh, so the spoon and its soda are two draws); in stage 3 the same spoon hangs from the start on a stand that
+##   stands on the scale's plate (the stand is part of the plate's mesh), so the first weight has the soda in it (user,
+##   2026-12-07): the cat tips it there, the soda only moves on the scale from the spoon into the bottle, and the spoon
+##   swings back on the stand out of the filling balloon's way;
 ## - the balloon: a spring drives its size to the gas's volume (it overshoots and wobbles), the same shape growing;
 ## - the bathroom-type scale at the table's right (a flat plate, a dial tower the prize chest stands on): the closed
 ##   bottle moves onto its plate for stage 3. Its needle never moves: it is part of the scale's mesh, and beside its tip
 ##   the dial has a mark at the needle's first place, so the child sees it stays on the mark. While the bottle fizzes on
-##   the plate the plate (and the bottle) shiver a hair's breadth, the number does not change.
+##   the plate the plate (and the bottle and the stand on it) shakes a little, slowly enough to see (a few frames a
+##   shake), while the needle stays on its mark: the number does not change.
 ## The bread cat (CatActor, the app's) stands on crates left of the bottle: it holds the spoon, looks at the balloon,
 ## cheers when it is full and tilts its head when nothing comes (BubbleLab). No human hand, ever (user feedback).
 ## Visual only: no body, nothing the model or the mission reads.
@@ -45,9 +49,11 @@ const DIAL_DX := 1.15
 const BUBBLES := 28
 const FOAM := 40
 const GRAINS := 14
-## How much the plate (and the closed bottle on it) shivers while the bottle fizzes (m, at most) and how fast (rad/s).
-const TREMOR := 0.009
-const TREMOR_RATE := Vector2(151.0, 227.0)
+## How much the plate (and the closed bottle and the stand on it) shakes while the bottle fizzes (m, at most, up and down;
+## sideways a third of it) and how fast (rad/s: 3.8 and 5.3 shakes a second, so a 30 fps screen draws 5 frames and more
+## a shake and the eye sees it, about 10 px on a 1600 px wide screen at its most; the first one, 9 mm at 24 and 36 shakes a second, did not show, user 2026-12-07).
+const TREMOR := 0.06
+const TREMOR_RATE := Vector2(24.0, 33.0)
 ## The needle's first place (rad about +z, the dial's zero mark up and left) and the mark that shows it.
 const NEEDLE_REST := 0.9
 const MARK_COLOR := Color("ff8a1f")
@@ -76,6 +82,25 @@ const BACK_END := 2.9
 const PUT_END := 3.6
 ## Once the last grain has left, the cat pulls the spoon this far back and up (m), out of the filling balloon's way.
 const PULL_BACK := Vector3(-0.6, 0.2, 0.0)
+## Stage 3: the spoon hangs on a stand on the scale's plate. The stand's hinge (from the bottle's foot on the plate:
+## behind and left of the bottle, out of the full balloon's reach), the spoon's reach from it to the bowl, the arm's turn
+## (rad about +y) that points the bowl at the mouth, the tilt that pours (rad about the spoon's +z: the soda leaves the
+## rim beside the balloon's neck), the swing back (rad about +y) out of the filling balloon's way and its clock (s), the
+## tilt's way back (s), and where the cat's paws tip it (m from the bowl along the handle).
+const STAND_HINGE := Vector3(-0.7, MOUTH_Y + 0.9, -0.45)
+const STAND_REACH := 0.56
+const STAND_TURN := -0.85
+const STAND_TILT := -0.82
+const STAND_SWING := 2.9
+const STAND_SWING_S := Vector2(1.3, 2.0)
+const STAND_BACK_S := Vector2(1.7, 2.4)
+const STAND_GRIP := 0.4
+## On the stand the cat stands nearer the spoon (m left of its paws: far enough that the spoon swung back shows between its head and the stand) and leans less (deg).
+const STAND_CAT_FROM := 1.0
+const STAND_LEAN_MAX := 25.0
+## The scale's plate (its middle from the bottle's axis, its size): it reaches back and left to the stand's foot.
+const PLATE_MID := Vector3(-0.095, 0.0, -0.09)
+const PLATE_SIZE := Vector3(1.49, 0.06, 1.02)
 ## The cat: how far left of the spoon's pivot its feet are and how high its crates lift it over the table.
 const CAT_FROM := 0.85
 const CAT_STAND := 1.6
@@ -96,8 +121,9 @@ var balloon: MeshInstance3D
 var spoon: Node3D
 var scale_node: Node3D
 var plate: MeshInstance3D
-## How far the plate is shivered from its place now (m, the lab's tests).
+## How far the plate is shaken from its place now (m, the lab's tests), and the share of the soda heap still on the spoon.
 var shown_tremor := 0.0
+var shown_heap := 1.0
 ## What is shown now (tests): the site, the tilt (rad), the balloon's radius and its spring's speed, the foam's share.
 var site := 0
 var shown_tilt := 0.0
@@ -113,6 +139,7 @@ var _wobble := 0.0
 var _fizz := 0.0
 var _has_soda := true
 var _shape_u := -1.0
+var _shake := Vector3.ZERO
 
 
 func build(parent: Node3D) -> void:
@@ -186,13 +213,57 @@ func spoon_pivot() -> Vector3:
 
 
 func cat_point() -> Vector3:
+	if site == 1:
+		var grip := stand_pose(-1.0) * Vector3(-STAND_GRIP, 0.0, 0.0)
+		return Vector3(grip.x - STAND_CAT_FROM, KitchenSet.TABLE_TOP + CAT_STAND, BOTTLE_Z)
 	return Vector3(spoon_pivot().x - GRIP - CAT_FROM, KitchenSet.TABLE_TOP + CAT_STAND, BOTTLE_Z)
 
 
 ## Where the spoon lies once put down: on the table in front, on the cat's side of the bottle (the growing balloon
-## never reaches it, nor the way there).
+## never reaches it, nor the way there). Stage 3: where it rests on its stand, swung back.
 func spoon_rest() -> Vector3:
+	if site == 1:
+		return stand_pose(PUT_END + 1.0).origin
 	return Vector3(float(SITE_X[site]) - 0.8, KitchenSet.TABLE_TOP + 0.05, BOTTLE_Z + 0.4)
+
+
+## The stand's hinge (world): on the scale's plate, where the spoon hangs in stage 3.
+static func stand_hinge() -> Vector3:
+	return Vector3(float(SITE_X[1]), KitchenSet.TABLE_TOP + SCALE_H, BOTTLE_Z) + STAND_HINGE
+
+
+## The spoon on its stand `t` s into the pour (< 0 before; the bowl at the origin, the handle to -x ending at the hinge):
+## it tips about the hinge towards the mouth, holds, swings back about the stand and comes level.
+static func stand_pose(t: float) -> Transform3D:
+	var theta := stand_tilt_at(t)
+	var k := clampf((t - STAND_SWING_S.x) / (STAND_SWING_S.y - STAND_SWING_S.x), 0.0, 1.0) if t >= 0.0 else 0.0
+	var turn := STAND_TURN + STAND_SWING * (1.0 - (1.0 - k) * (1.0 - k))
+	var basis := Basis(Vector3.UP, turn) * Basis(Vector3.BACK, theta)
+	return Transform3D(basis, stand_hinge() + basis * Vector3(STAND_REACH, 0.0, 0.0))
+
+
+## The spoon's tilt on its stand (rad, about its own +z) `t` s into the pour: it tips (and wobbles a little), holds while
+## the soda falls and the swing begins, then comes level.
+static func stand_tilt_at(t: float) -> float:
+	if t < TIP_S.x:
+		return 0.0
+	if t < TIP_S.y:
+		return STAND_TILT * smoothstep(TIP_S.x, TIP_S.y, t)
+	if t < STAND_BACK_S.x:
+		return STAND_TILT + 0.04 * sin((t - TIP_S.y) * 9.0) * exp(-(t - TIP_S.y) * 2.5)
+	return STAND_TILT * (1.0 - smoothstep(STAND_BACK_S.x, STAND_BACK_S.y, t))
+
+
+## The spoon's pose (its bowl at the origin) `t` s into the pour (< 0 before): held over the mouth by the cat and put
+## down on the table (site 0), or on its stand on the scale's plate (site 1).
+func spoon_pose(t: float) -> Transform3D:
+	if site == 1:
+		return stand_pose(t)
+	var put := smoothstep(BACK_END, PUT_END, t) if t >= 0.0 else 0.0
+	var back := smoothstep(GRAINS_FROM + GRAIN_GAP * GRAINS, HOLD_END, t) if t >= 0.0 else 0.0
+	var held := spoon_pivot() + PULL_BACK * back
+	var turn := Vector3(0.0, 0.0, tilt_at(t)).lerp(Vector3(0.0, 0.25, 0.0), put)
+	return Transform3D(Basis.from_euler(turn), held.lerp(spoon_rest(), put))
 
 
 static func _dial_center() -> Vector3:
@@ -224,6 +295,7 @@ static func mark_angle() -> float:
 func set_site(new_site: int) -> void:
 	site = new_site
 	bottle.position = bottle_point()
+	plate.mesh = _plate_mesh(site == 1)
 	_place_cat()
 
 
@@ -259,48 +331,51 @@ func advance(delta: float, pour_t: float, gas: float, reacts: bool, since: float
 	_t += delta
 	var rate := (1.0 - gas) if (reacts and since >= 0.0) else 0.0
 	_fizz = lerpf(_fizz, rate, clampf(delta * 6.0, 0.0, 1.0))
+	_tremble()
 	_spoon(pour_t)
 	_bubbles()
 	_foam(gas, reacts)
 	_cloud(since, reacts)
 	_grains(pour_t)
 	_balloon(delta, gas)
-	_tremble()
 
 
-## The closed bottle on the plate: while the gas is made the plate and the bottle shiver a hair's breadth (the dial and its
-## needle stay put). Off the scale, or when nothing is made, they stand still.
+## The closed bottle on the plate: while the gas is made the plate, the bottle and the stand with its spoon shake (the
+## dial and its needle stay put). Off the scale, or when nothing is made, they stand still.
 func _tremble() -> void:
 	var k := _fizz if site == 1 else 0.0
-	var shake := Vector3(0.35 * sin(_t * TREMOR_RATE.y), sin(_t * TREMOR_RATE.x), 0.0) * (TREMOR * k)
-	shown_tremor = shake.length()
-	plate.position = _plate_point() + shake
-	bottle.position = bottle_point() + shake
+	_shake = Vector3(0.35 * sin(_t * TREMOR_RATE.y), sin(_t * TREMOR_RATE.x), 0.0) * (TREMOR * k)
+	shown_tremor = _shake.length()
+	plate.position = _plate_point() + _shake
+	bottle.position = bottle_point() + _shake
 
 
 func _spoon(pour_t: float) -> void:
-	var theta := tilt_at(pour_t)
-	shown_tilt = theta
-	var put := smoothstep(BACK_END, PUT_END, pour_t) if pour_t >= 0.0 else 0.0
-	var back := smoothstep(GRAINS_FROM + GRAIN_GAP * GRAINS, HOLD_END, pour_t) if pour_t >= 0.0 else 0.0
-	var held := spoon_pivot() + PULL_BACK * back
-	spoon.position = held.lerp(spoon_rest(), put)
-	spoon.rotation = Vector3(0.0, 0.0, theta).lerp(Vector3(0.0, 0.25, 0.0), put)
+	var pose := spoon_pose(pour_t)
+	shown_tilt = (stand_tilt_at(pour_t) if site == 1 else tilt_at(pour_t)) if pour_t >= 0.0 else 0.0
+	spoon.transform = Transform3D(pose.basis, pose.origin + _shake)
 	var spill := 0.0 if pour_t < TIP_S.y else clampf((pour_t - TIP_S.y) / 0.9, 0.0, 1.0)
+	if site == 1:
+		# On the stand the heap goes as the grains leave it (the soda is on the spoon until it is in the bottle).
+		spill = clampf((pour_t - GRAINS_FROM) / (GRAIN_GAP * (GRAINS - 1)), 0.0, 1.0) if pour_t >= 0.0 else 0.0
+	shown_heap = (1.0 - spill) if _has_soda else 0.0
 	# The heap of soda: the grains' last instance, a grain scaled up (flattened) and carried by the spoon.
 	var heap := Vector3(1.0 - 0.8 * spill, (1.0 - 0.9 * spill) * 0.7, (1.0 - 0.8 * spill) * 0.85) * (HEAP_R / GRAIN_R)
 	if _has_soda and spill < 1.0:
 		grains.multimesh.set_instance_transform(GRAINS, Transform3D(spoon.basis * Basis.from_scale(heap), spoon.position + spoon.basis * Vector3(0.0, 0.07, 0.0)))
 	else:
 		grains.multimesh.set_instance_transform(GRAINS, Transform3D(Basis.from_scale(Vector3.ZERO), Vector3.ZERO))
-	if put > 0.0:
+	# The cat holds the spoon on the table all the time and puts it down; on the stand it only tips it (from the tap until
+	# the swing back), so before the tap and after nothing but the stand holds the spoon on the scale.
+	var held := pour_t >= 0.0 and pour_t < STAND_SWING_S.x if site == 1 else pour_t < BACK_END
+	if not held:
 		if cat.attached():
 			cat.let_go(Vector3.ZERO)
 	else:
-		var grip := spoon.position + spoon.basis * Vector3(-GRIP, 0.0, 0.0)
+		var grip := spoon.position + spoon.basis * Vector3(-(STAND_GRIP if site == 1 else GRIP), 0.0, 0.0)
 		var root := cat_point()
 		var paws := DiffusionProps.paw_points(grip, root, 0.0)
-		cat.grab(root, CatActor.facing(root, grip), paws, 0.4, CAT_LEAN_MAX)
+		cat.grab(root, CatActor.facing(root, grip), paws, 0.4, STAND_LEAN_MAX if site == 1 else CAT_LEAN_MAX)
 
 
 ## The spoon's tilt (rad, about +z; 0 flat) `t` s into the pour: it tips with a little overshoot, holds, comes back.
@@ -388,8 +463,7 @@ func _grains(pour_t: float) -> void:
 		if not _has_soda or pour_t < 0.0 or u < 0.0 or u >= 1.0:
 			mm.set_instance_transform(j, Transform3D(Basis.from_scale(Vector3.ZERO), Vector3.ZERO))
 			continue
-		var th := tilt_at(t0)
-		var tip := spoon_pivot() + Vector3(0.24 * cos(th), 0.24 * sin(th), 0.07 * sin(j * 2.3))
+		var tip := spoon_pose(t0) * Vector3(0.24, 0.0, 0.07 * sin(j * 2.3))
 		var y_end := axis.y + MOUTH_Y
 		var drop := (tip.y - y_end) * u * u
 		var inward := smoothstep(0.75, 1.0, u)
@@ -599,7 +673,7 @@ static func _scale_mesh() -> Mesh:
 	var x := float(SITE_X[1])
 	var top := KitchenSet.TABLE_TOP
 	var body := Color("5d7aa6")
-	b.add_rounded_box(Transform3D(Basis(), Vector3(x, top + SCALE_H * 0.4, BOTTLE_Z)), Vector3(1.5, SCALE_H * 0.8, 1.0), 0.05, 2, body, body.lightened(0.2))
+	b.add_rounded_box(Transform3D(Basis(), Vector3(x - 0.05, top + SCALE_H * 0.4, BOTTLE_Z + PLATE_MID.z - 0.01)), Vector3(1.6, SCALE_H * 0.8, PLATE_SIZE.z + 0.18), 0.05, 2, body, body.lightened(0.2))
 	b.add_rounded_box(Transform3D(Basis(), Vector3(x + DIAL_DX, top + 0.47, BOTTLE_Z)), Vector3(0.8, 0.94, 0.5), 0.06, 2, body, body.lightened(0.15))
 	var face := _dial_center()
 	b.add_cylinder(Transform3D(Basis(Vector3.RIGHT, PI * 0.5), face), 0.34, 0.34, 0.02, 24, Color("fbfdff"), true, Color("fbfdff"))
@@ -623,9 +697,17 @@ static func _scale_mesh() -> Mesh:
 	return b.commit()
 
 
-## The scale's top plate (local: its middle at the origin; the node stands at _plate_point()). It and the closed bottle shiver.
-static func _plate_mesh() -> Mesh:
+## The scale's top plate (local: the bottle's axis at the origin, its top 0.03 up; the node stands at _plate_point()) and,
+## `stand` (stage 3), the spoon's stand on it: a round foot, a post up to the hinge and the hinge's clamp. It, the closed
+## bottle and the spoon shake together.
+static func _plate_mesh(stand := false) -> Mesh:
 	var b := ArtKit.builder()
 	b.ao_min = 0.85
-	b.add_rounded_box(Transform3D(), Vector3(1.3, 0.06, 0.84), 0.025, 2, Color("e8eef6"), Color("fbfdff"))
+	b.add_rounded_box(Transform3D(Basis(), PLATE_MID), PLATE_SIZE, 0.025, 2, Color("e8eef6"), Color("fbfdff"))
+	if stand:
+		var metal := Color("8d99ab")
+		var foot := Vector3(STAND_HINGE.x, 0.03, STAND_HINGE.z)
+		b.add_cylinder(Transform3D(Basis(), foot), 0.11, 0.1, 0.05, 16, metal.darkened(0.1), true, metal)
+		b.add_cylinder(Transform3D(Basis(), foot), 0.035, 0.035, STAND_HINGE.y - 0.04, 8, metal, false)
+		b.add_rounded_box(Transform3D(Basis(Vector3.UP, STAND_TURN), foot + Vector3.UP * STAND_HINGE.y), Vector3(0.13, 0.11, 0.13), 0.02, 1, metal.darkened(0.15), metal)
 	return b.commit()
