@@ -48,7 +48,7 @@ const STEP := 1.0 / 60.0
 const POUR_S := 3.1
 ## The budgets: the lab's draws (art-direction.md 8 asks 16; a lab with the bread cat, its crates and a piece game is over
 ## it: the 불이 타려면 lab 23, the bubble lab 24), the MultiMeshes and their instances, the props' own vertices.
-const DRAWS_MAX := 20
+const DRAWS_MAX := 22
 const MULTIMESHES_MAX := 3
 const INSTANCES_MAX := 44
 const PROP_VERTICES_MAX := 15000
@@ -90,6 +90,7 @@ func run() -> void:
 	await check_hand()
 	await check_motion()
 	await check_cat()
+	await check_lamps()
 	await check_lens()
 	await check_finish()
 	await check_budget()
@@ -654,6 +655,68 @@ func check_motion() -> void:
 	await tree.process_frame
 
 
+## Stage 3's lanterns light and go out continuously (2026-12-06): each rises to lit over LANTERN_ON_S (its colour from the pale
+## one, a little swell on the way, a halo rising with it) and goes out the same way, never in one frame; the order and the
+## lit count the model decides are unchanged. Stepped by hand at 60 fps through whole pours.
+func check_lamps() -> void:
+	var lab := await _lab_at(2, "salt")
+	var props: FlameProps = lab.props
+	var problems := []
+	var step_max := 1.05 / (FlameProps.LANTERN_ON_S * 60.0)
+	var first := _lamp_run(lab, "salt", [0])
+	problems.append_array(_lamp_ramp("lantern 1 lights", first[0], step_max, true))
+	if props.lantern_halo.mesh == null or not props.lantern_halo.mesh.get_surface_count() > 0:
+		problems.append("no halo round the lit lantern")
+	var second := _lamp_run(lab, "copper", [0, 1])
+	problems.append_array(_lamp_ramp("lantern 2 lights", second[1], step_max, true))
+	if second[0].min() < 1.0:
+		problems.append("lantern 1 flickered while 2 lit (%.2f)" % second[0].min())
+	var wrong := _lamp_run(lab, "salt", [0, 1])
+	problems.append_array(_lamp_ramp("lantern 1 goes out", wrong[0], step_max, false))
+	problems.append_array(_lamp_ramp("lantern 2 goes out", wrong[1], step_max, false))
+	if props.shown_lit != 0:
+		problems.append("the order was not started again (%d lit)" % props.shown_lit)
+	expect.call(problems.is_empty(), "flame lamps: each stage-3 lantern lights and goes out over LANTERN_ON_S in bounded steps (colour, swell, halo), no one-frame change",
+		"; ".join(problems))
+	lab.queue_free()
+	await tree.process_frame
+
+
+## Pours `cond` by hand through the pour and 1.5 s more, returns the lamps `which` as a list of frame values each.
+func _lamp_run(lab: FlameLab, cond: String, which: Array) -> Array:
+	if str(lab.control_value(FlameLab.COND_CONTROL)) != cond:
+		lab.set_control(FlameLab.COND_CONTROL, cond)
+	var out := []
+	for w in which:
+		out.append([float(lab.props.lamps[w])])
+	lab.hold_started(FlameLab.SPOON_ID)
+	lab.hold_ended(FlameLab.SPOON_ID)
+	for k in int(round((POUR_S + 1.5) / STEP)):
+		lab._physics_process(STEP)
+		lab._process(STEP)
+		for j in which.size():
+			out[j].append(float(lab.props.lamps[which[j]]))
+	return out
+
+
+## `values` move one way (`up`) in steps of at most `step_max`, from one end to the other.
+static func _lamp_ramp(label: String, values: Array, step_max: float, up: bool) -> Array:
+	var out := []
+	var worst := 0.0
+	for i in range(1, values.size()):
+		var d: float = (float(values[i]) - float(values[i - 1])) * (1.0 if up else -1.0)
+		if d < -1e-9:
+			out.append("%s goes back at frame %d" % [label, i])
+			break
+		worst = maxf(worst, d)
+	if worst > step_max:
+		out.append("%s steps %.4f in a frame (limit %.4f)" % [label, worst, step_max])
+	var total := absf(float(values[values.size() - 1]) - float(values[0]))
+	if total < 0.99:
+		out.append("%s changes only %.2f" % [label, total])
+	return out
+
+
 ## The bread cat: it holds the spoon on its crates (its paws at the grip); it cheers a new colour, tilts its head at the
 ## mystery flame and at a miss and cheers a match; the lanterns light in turn and sway.
 func check_cat() -> void:
@@ -807,6 +870,7 @@ func check_budget() -> void:
 		var lab := await _lab_at(stage, "salt")
 		if stage == 2:
 			lab.game.show_stage(-1, 3, false)   # the lit lens: its halo and beams too
+			lab.props.finish_pose(lab.model)   # and the three lit lanterns (one draw) with their halo (one more)
 		var out := {"draws": 0, "instances": 0, "multimeshes": 0, "own_vertices": 0, "lens_vertices": 0}
 		_tally(lab, out)
 		if out.draws > DRAWS_MAX or out.instances > INSTANCES_MAX or out.multimeshes > MULTIMESHES_MAX or out.own_vertices > PROP_VERTICES_MAX \
