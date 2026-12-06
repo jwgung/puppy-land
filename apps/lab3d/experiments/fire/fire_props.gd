@@ -3,11 +3,13 @@
 ## and on it:
 ## - a candle on a saucer (wax, a wick) and its flame (fire_flame.gdshader: a drop, round below and pointed above, a pale
 ##   core in a yellow body with an orange rim) that always flickers;
-## - a small and a big glass cup standing upside down at the right: the picked one follows the finger lifted over the
-##   table (leaning the way it goes), comes down over the candle (a small bounce) or goes back to its place; under the cup
-##   the air runs out (faster under the small one), the flame grows thin, red and small and goes out, and a thin strand of
-##   smoke rises from the wick and spreads under the cup's top;
-## - stage 3: the 거품 풍선 bottle (BubbleProps' glass without the balloon's band, its vinegar and its rising bubbles, the
+## - at the right only what the condition button picked (a new pick grows in where the one before was): the small or the
+##   big glass cup standing upside down, or the bubble bottle;
+## - the cup follows the finger lifted over the table (leaning the way it goes), comes down over the candle (a small
+##   bounce) or goes back to its place; under the cup the air runs out (faster under the small one), the flame grows thin,
+##   red and small from the moment the cup is down, as the air goes, and the last ember dies away; a thin strand of smoke
+##   rises from the wick and spreads under the cup's top;
+## - the 거품 풍선 bottle (BubbleProps' glass without the balloon's band, its vinegar and its rising bubbles, the
 ##   gas inside it) on the table at the right; the bread cat takes it in both paws, lifts and tips it towards the candle as
 ##   the finger drags it; the liquid stays level (fire_liquid.gdshader), the gas (heavier than air) falls out in soft
 ##   puffs, pools round the candle and climbs until it covers the wick; once the flame is out the cat puts the bottle back
@@ -37,14 +39,19 @@ const WAX := Color("fff3da")
 const WAX_TOP := Color("fffaf0")
 const SAUCER := Color("e0614a")
 ## The flame's quad (width, height; its foot 0.1 of the height above the quad's bottom), its size and the long wick's, how
-## fast its shown size follows (1/s) and how long it takes to fade out (s).
+## fast its shown size follows (1/s), its size with no usable air left (share: the small ember that then dies away) and how
+## long that ember takes to shrink away once out (s).
 const FLAME_QUAD := Vector2(0.6, 1.0)
 const FLAME_SCALE := 0.68
 const LONG_SCALE := 1.1
 const FLAME_FOLLOW := 5.0
+const EMBER := 0.25
 const FADE_S := 0.45
-## The cups: [radius, height, x at rest] (the model has their air).
-const CUPS := [[0.3, 0.95, 1.2], [0.47, 1.35, 2.1]]
+## The cups: [radius, height, x at rest] (the model has their air). Only the picked one is on the table, both at about the
+## bottle's place.
+const CUPS := [[0.3, 0.95, 1.2], [0.47, 1.35, 1.3]]
+## A newly picked cup or bottle grows onto the table (s; a small overshoot) where the one before was.
+const SWAP_S := 0.3
 const CUP_Z := 0.4
 const GLASS := Color(0.86, 0.95, 1.0, 0.22)
 const SHINE := Color(1, 1, 1, 0.45)
@@ -140,6 +147,7 @@ var _fall_v := 0.0
 var _land_t := -1.0
 var _cheered := false
 var _seeds: Array[Vector3] = []
+var _swap_t := SWAP_S   # seconds since the picked thing came onto the table (SWAP_S and over: in place)
 
 
 func build(parent: Node3D) -> void:
@@ -220,14 +228,35 @@ static func _puffs(node_name: String, mesh: Mesh, count: int, edge: float) -> Mu
 	return mmi
 
 
-## Condition 0 / 1: the two cups stand upside down at the right; 2: the bubble bottle stands there instead and the cat
-## beside it. Everything back at the start (reset()).
+## Only what the condition button picked is on the table at the right: 0 the small cup, 1 the big cup (upside down), 2 the
+## bubble bottle (and the cat beside it). A new pick takes the place of the one before: that one is gone at once and the
+## new one grows in (SWAP_S). Everything back at the start (reset()).
 func set_condition(cond: int) -> void:
+	if cond != condition:
+		_swap_t = 0.0
 	condition = cond
 	for i in cups.size():
-		cups[i].visible = cond < 2
+		cups[i].visible = i == cond
 	bottle.visible = cond == 2
 	reset()
+
+
+## The things on the table at the right now (tests: exactly one, the condition's).
+func shown_things() -> Array[Node3D]:
+	var out: Array[Node3D] = []
+	for thing: Node3D in cups + [bottle]:
+		if thing.visible:
+			out.append(thing)
+	return out
+
+
+## The newly picked thing's size share now (0 .. a small overshoot .. 1).
+func _appear() -> float:
+	if _swap_t >= SWAP_S:
+		return 1.0
+	var u := _swap_t / SWAP_S
+	var c := 1.7
+	return 1.0 + (c + 1.0) * pow(u - 1.0, 3.0) + c * pow(u - 1.0, 2.0)
 
 
 ## The run's start: the flame lit on the usual wick, the cups on their places, the bottle upright on the table, no smoke
@@ -238,7 +267,7 @@ func reset() -> void:
 	for i in cups.size():
 		cups[i].position = _cup_rest(i)
 		cups[i].rotation = Vector3.ZERO
-		cups[i].scale = Vector3.ONE
+		cups[i].scale = Vector3.ONE * _appear()
 	if condition < 2:
 		cup_x = float(CUPS[condition][2])
 	cup_up = 0.0
@@ -249,6 +278,7 @@ func reset() -> void:
 	tip = 0.0
 	tip_goal = 0.0
 	stepped_back = 0.0
+	bottle.scale = Vector3.ONE * BOTTLE_SCALE * _appear()
 	_pose_bottle()
 	_hide_all(smoke.multimesh, PUFFS)
 	_hide_all(gas.multimesh, GAS_PUFFS + 2)
@@ -349,6 +379,7 @@ func finish_pose(m: FireModel) -> void:
 ## Poses everything for `delta` s from the model `m` (its air, the cup, the gas, out or not).
 func advance(delta: float, m: FireModel) -> void:
 	_t += delta
+	_swap_t = minf(_swap_t + delta, SWAP_S)
 	if m.is_out():
 		_out_t = maxf(_out_t, 0.0) + delta
 	_carry(delta)
@@ -360,14 +391,17 @@ func advance(delta: float, m: FireModel) -> void:
 	_cat(delta, m)
 
 
+## The flame's size follows the usable air left from the moment the cup is down (no wait, no last-moment drop): full in
+## fresh air, a small ember with none left; once out that ember shrinks away to nothing (size and glow together).
 func _flame(delta: float, m: FireModel) -> void:
-	var life := smoothstep(0.04, 0.75, m.air())
-	var want := (LONG_SCALE if long_wick else FLAME_SCALE) * (0.3 + 0.7 * life)
+	var life := clampf(m.air(), 0.0, 1.0)
+	var want := (LONG_SCALE if long_wick else FLAME_SCALE) * lerpf(EMBER, 1.0, life)
 	shown_flame = lerpf(shown_flame, want, clampf(delta * FLAME_FOLLOW, 0.0, 1.0))
 	if m.is_out():
 		_fade = maxf(0.0, _fade - delta / FADE_S)
-	var k := shown_flame * (0.4 + 0.6 * _fade)
-	flame.visible = _fade > 0.0
+	var k := shown_flame * _fade * (2.0 - _fade)
+	flame.visible = k > 0.0
+	k = maxf(k, 0.001)   # (no zero scale on the node)
 	flame.scale = Vector3(k * (1.0 + 0.04 * sin(_t * 8.3)), k, k)
 	flame.position = wick_top() - CANDLE_AT - Vector3(0.0, 0.1 * k + 0.01, 0.0)
 	flame_material.set_shader_parameter("phase", _t)
@@ -414,7 +448,7 @@ func _carry(delta: float) -> void:
 	if _land_t >= 0.0:
 		_land_t += delta
 	var squash := 0.05 * exp(-_land_t * 7.0) * cos(_land_t * 22.0) if _land_t >= 0.0 else 0.0
-	cup.scale = Vector3(1.0 + squash * 0.5, 1.0 - squash, 1.0 + squash * 0.5)
+	cup.scale = Vector3(1.0 + squash * 0.5, 1.0 - squash, 1.0 + squash * 0.5) * _appear()
 
 
 ## The bottle follows its tip (lifted by the cat's paws and tipped towards the candle); once the flame is out under the gas
@@ -422,6 +456,7 @@ func _carry(delta: float) -> void:
 func _tip(delta: float, m: FireModel) -> void:
 	if condition != 2:
 		return
+	bottle.scale = Vector3.ONE * BOTTLE_SCALE * _appear()
 	if m.is_out() and _out_t >= PUT_BACK_S:
 		tip_goal = 0.0
 	tip = lerpf(tip, tip_goal, 1.0 - exp(-TIP_RATE * delta))
