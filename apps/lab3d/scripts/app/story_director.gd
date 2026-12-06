@@ -52,13 +52,13 @@
 ## The lighthouse's finale "무지개 등대" (#168, 2026-12-05 user-approved mockups; the curie island: its lens emblem
 ## and features.lighthouse, home's LighthouseLamp `lamp`): the pages are its story file's 9 lines and the child only
 ## watches (no pull, no drag; the pages turn by themselves, DialogueBox's read timer). The four stand at the lookout
-## (the flame spot, right in front of the lighthouse): the trio and the keeper 야옹이 (IslandCast.keeper_model, only
-## while it plays). The night comes (1) and the lamp lights: its glow, its halo and one slowly turning rainbow beam
+## (the flame spot, right in front of the lighthouse): the trio and the keeper 야옹이 (the map's own, home.keeper, who
+## walks the map with them; it stands beside the cat while it plays). The night comes (1) and the lamp lights: its glow, its halo and one slowly turning rainbow beam
 ## out over the sea; the corner lens gets its flame (lines 1-3). The three boats wait far out with their lanterns and,
 ## from line 4, sail home with cargo and a wake each (an ease-out: always coming closer, slowing to their places by
 ## the lighthouse, LIGHTHOUSE_BOATS). Line 8: fireworks, confetti and the "<island> 완성!" ribbon (_celebrate_island).
 ## Line 9: the day comes and the beam fades. After it (or 건너뛰기, the same end) the map is day, no star in the sky,
-## the lamp lit without its beam, the boats docked by the lighthouse with their lanterns on, the keeper gone.
+## the lamp lit without its beam, the boats docked by the lighthouse with their lanterns on, the keeper back by the trio.
 ##
 ## Pictures and words only: the director never opens a lab, sets a control or reads a body (the
 ## finale's launch is its own formula, no physics body). Its 3D nodes are outside the map's default
@@ -1370,15 +1370,17 @@ func _lamp_intro() -> void:
 	page = -1
 	home.rest_spot = home._spot_index(str(_lookout().id))
 	home.reset_trio()
-	keeper = IslandCast.keeper_model(home.island.keeper if home.island.keeper != "" else "yaongi")
-	keeper.name = "FinaleKeeper"
-	keeper.scale = Vector3.ONE * IslandHomeScreen.ACTOR_SCALE
+	keeper = home.keeper   # the map's own 야옹이 (it walks the map with the trio, 2026-12-06): one, never a second
+	if keeper == null:   # (an island whose map has no keeper: one only while it plays)
+		keeper = IslandCast.keeper_model("yaongi")
+		keeper.name = "FinaleKeeper"
+		keeper.scale = Vector3.ONE * IslandHomeScreen.ACTOR_SCALE
+		home.world.add_child(keeper)
 	var out := _sea_out()
 	var c := home.cat.position
 	var p := Vector2(c.x, c.z) + out * KEEPER_BESIDE.x + Vector2(-out.y, out.x) * KEEPER_BESIDE.y
 	keeper.position = Vector3(p.x, home.map.walk_height(p.x, p.y), p.y)
 	keeper.rotation.y = home.cat.rotation.y
-	home.world.add_child(keeper)
 	_facing = lamp.position
 	_night(1.0, LAMP_NIGHT_S)
 	lamp.aim(atan2(out.x, out.y), deg_to_rad(BEAM_START_DEG))
@@ -1476,11 +1478,12 @@ func _step_lighthouse_cast(delta: float) -> void:
 		_keeper_hop = {}
 
 
-## The lighthouse's finale is over (its end or 건너뛰기): the keeper gone, the map in its end state.
+## The lighthouse's finale is over (its end or 건너뛰기): the keeper back in its place by the trio (the map's;
+## one of the finale's own gone), the map in its end state.
 func _end_lamp() -> void:
-	if keeper != null:
+	if keeper != null and keeper != home.keeper:
 		keeper.queue_free()
-		keeper = null
+	keeper = null   # (the map's own is back in its place: _finish put the trio back)
 	_keeper_hop = {}
 	_facing = Vector3.INF
 	_boats_out = false
