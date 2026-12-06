@@ -6,15 +6,25 @@
 ## - the pot's chocolate (chocolate item): two dark blocks that soften and sink as they warm, a glossy
 ##   puddle once melted, a flat slab if it sets again in the pot; steam while warm;
 ## - the star mold: the bread cat tips the pot and pours the melted chocolate into the star (the pour
-##   starts with a stage-2 reset: begin_pour()); the star steams and shines while it is runny and turns
-##   matte and a little lighter once set; a press melts it again (the right burner's flames);
-## - the pot's water and an egg in it (egg item): the water bubbles when it boils; a magnifier window
-##   floating above the stove shows the egg's inside only (a clear white and an orange yolk when raw, a
-##   milky white and a yellow yolk once cooked: never the egg broken open, 2026-11-16 user); the shiny
-##   egg of the basket on the table's right is the one that goes into the pot at stage 3 (hidden in
-##   the basket until then); when the round is won the bread cat peels it (shell pieces on the stove);
-## - the bread cat on its crates left of the stove (it does the lab: it pours, it peels).
-## Where things stand: POT_AT, MOLD_AT, HANDLE_AT, LENS_AT, BASKET_AT. Visual only: no body, nothing the model or the mission reads.
+##   starts with a stage-2 reset: begin_pour()); the star sets as it cools, step by step with the core's
+##   temperature (2026-12-06 user "식는 게 눈에 안 보인다"): runny it is dark and wet with a big gloss;
+##   cooling, a matte band grows in from the edges and the points (the thin parts set first), the gloss
+##   shrinks and dulls, the top sinks a hair; set it is matte all over and a little lighter (dry, dull
+##   brown, not wet). Its steam thins with the warmth and is gone once it has set. A press melts it again
+##   the same way backwards (the right burner's flames);
+## - the pot's water and an egg in it (egg item): an egg hops from the basket into the pot when the egg
+##   is picked (never just appears there); the water bubbles when it boils; a magnifier window floating
+##   above the stove shows the egg's inside only (a clear white and an orange yolk when raw, a milky white
+##   and a yellow yolk once cooked: never the egg broken open, 2026-11-16 user; cooled it stays cooked);
+##   the shiny egg of the basket on the table's right is the one that goes into the pot at stage 3 (hidden
+##   in the basket until then);
+## - the cold-water bowl (2026-12-06 user "후라이팬에 그대로 두면 이상하다"): on a crate in front of the
+##   bread cat, with two ice cubes. Once the egg is cooked and the fire is off, the cat takes it out of
+##   the pot with both paws (the pour's grab) and lays it in the bowl: a ripple, then steam and rings
+##   that thin as it cools; when the round is won the cat peels it there (shell pieces on the table);
+## - the bread cat on its crates left of the stove (it does the lab: it pours, it moves the egg, it peels).
+## Where things stand: POT_AT, MOLD_AT, HANDLE_AT, LENS_AT, BASKET_AT, BOWL_AT. Visual only: no body,
+## nothing the model or the mission reads (the egg's move never changes the model).
 class_name MeltCookProps
 extends RefCounted
 
@@ -62,6 +72,17 @@ const CHOC_MELT := Color("6b3a1e")
 const CHOC_SHINE := Color("c58a5c")
 const CHOC_SET := Color("4a2814")
 const CHOC_SET_TOP := Color("6a3c20")
+## The star's chocolate as it sets: runny (dark, wet), set (matte, a little lighter), its side set, the
+## line where the set band meets the runny middle; all runny above STAR_RUNNY_C, all set at SET_C (the
+## model's), how fast the shown share follows (share/s: no jump when the latch flips), how far the top
+## sinks once set (m).
+const STAR_RUNNY := Color("5a2b12")
+const STAR_SET := Color("8c5c3b")
+const STAR_SET_SIDE := Color("6c4226")
+const STAR_FRONT := Color("a3734f")
+const STAR_RUNNY_C := 42.0
+const STAR_EASE := 1.5
+const STAR_SINK := 0.014
 ## The star mold: its tray, the star's outer and inner radius (m).
 const MOLD_TRAY := Vector3(1.4, 0.08, 1.0)
 const MOLD_METAL := Color("e8edf2")
@@ -100,6 +121,32 @@ const STEAM_WHITE := Color(1.0, 1.0, 1.0)
 ## takes (s) and how far the egg's inside lifts the piece out (m).
 const SHARDS := [Vector3(0.95, -0.43, 0.55), Vector3(-0.15, -0.43, 0.72), Vector3(1.15, -0.43, -0.1)]
 const PEEL_S := 0.8
+## The cold-water bowl: the crate's foot on the table in front of the cat's crates (world), the crate's
+## size, the bowl's radii and height, its water's height over the bowl's foot, the egg's middle in it
+## (world: sunk to below its middle, a ring of water round it; leaning EGG_LIE rad about z, not lying
+## flat: lying it would cover the water), the colours (the mold's steel, cold water, ice).
+const BOWL_AT := Vector3(-1.2, KitchenSet.TABLE_TOP, 1.0)
+const BOWL_CRATE := Vector3(0.66, 0.62, 0.56)
+const BOWL_RB := 0.32
+const BOWL_RT := 0.42
+const BOWL_H := 0.26
+const BOWL_WATER_Y := BOWL_H
+const BOWL_EGG := Vector3(BOWL_AT.x, KitchenSet.TABLE_TOP + 0.62 + BOWL_H - 0.08, BOWL_AT.z)
+const EGG_LIE := 0.3
+const BOWL_COLD := Color("4fa8e8")
+const ICE := Color("eef8ff")
+## The shell's pieces once peeled in the bowl: on the table beside the crate (world).
+const SHARDS_BOWL := [Vector3(-0.52, KitchenSet.TABLE_TOP + 0.015, 1.18), Vector3(-0.3, KitchenSet.TABLE_TOP + 0.015, 0.98), Vector3(-1.85, KitchenSet.TABLE_TOP + 0.015, 1.2)]
+## The egg's moves (s): the hop from the basket into the pot (and how high it arcs, m); out of the pot
+## into the bowl: the beat before the cat reaches, the reach, the carry, the let-go; the ripple's.
+const HOP_IN_S := 0.9
+const HOP_IN_H := 0.9
+const MOVE_WAIT_S := 0.35
+const REACH_S := 0.45
+const CARRY_S := 1.5
+const DROP_S := 0.45
+const SPLASH_S := 1.1
+const RIPPLE_S := 1.4
 ## The bread cat: how far left of the pot's middle it stands (its crates clear of the stove), how high its
 ## crates lift it over the table's top, how it grips (CatActor.grab's effort, the most it leans in deg).
 const CAT_AT_X := -1.2
@@ -133,7 +180,25 @@ var shiny_egg: Node3D
 var lens: Node3D
 var lens_inside: MeshInstance3D
 var steam_pot: MultiMeshInstance3D
-var steam_mold: MultiMeshInstance3D
+var steam_mold: MultiMeshInstance3D   # over the star; with the egg item, over the egg in the bowl
+var bowl: Node3D
+var ripple: MeshInstance3D
+var _lens_frame: MeshInstance3D
+## Where the egg is: "out" (no egg item), "hop" (from the basket into the pot), "pot", "carry" (the cat
+## moves it to the bowl), "bowl"; its middle now (world) and its roll (rad about z: leaning in the bowl).
+var egg_spot := "out"
+var egg_at := EGG_POT
+var egg_roll := 0.0
+## The bread cat holds the egg (the carry's reach and move).
+var carrying := false
+## How set the star's chocolate looks (0 runny .. 1 set: follows star_target at STAR_EASE), the steam's
+## strengths (0 none .. 1 full) over the pot and over the star / the bowl's egg.
+var star_set := 0.0
+var star_target := 0.0
+var steam_pot_k := 0.0
+var steam_mold_k := 0.0
+## How warm the egg in the bowl is (0 cooled .. 1 just in): the rings and the steam.
+var bowl_heat := 0.0
 ## What is shown now (tests).
 var shown_item := -1.0
 var shown_site := -1.0
@@ -155,6 +220,12 @@ var gripping := false
 ## The pour is under way (it started at _pour_at; -1 none), the peel too.
 var _pour_at := -1.0
 var _peel_at := -1.0
+var _move_at := -1.0
+var _splash_at := -1.0
+var _reach_from: Array[Vector3] = []
+var _was_shiny := false
+var _snap := true
+var _egg_item := false
 var _t := 0.0
 var _content_key := []
 var _mold_key := []
@@ -265,13 +336,25 @@ func build(lab: Node3D) -> void:
 	lens.position = LENS_AT
 	lens.visible = false
 	lab.add_child(lens)
-	lens.add_child(ArtKit.instance(_lens_mesh()))
+	_lens_frame = ArtKit.instance(_lens_mesh(EGG_POT))
+	_lens_frame.name = "Frame"
+	lens.add_child(_lens_frame)
 	lens_inside = ArtKit.instance(ArrayMesh.new())
 	lens_inside.name = "LensInside"
 	lens_inside.position = Vector3(0.0, 0.0, 0.09)
 	lens.add_child(lens_inside)
+	bowl = Node3D.new()
+	bowl.name = "Bowl"
+	bowl.position = BOWL_AT
+	bowl.visible = false
+	lab.add_child(bowl)
+	bowl.add_child(ArtKit.instance(_bowl_mesh()))
+	ripple = ArtKit.instance(_ring_flat_mesh(), _unshaded())
+	ripple.name = "Ripple"
+	ripple.visible = false
+	bowl.add_child(ripple)
 	steam_pot = _steam(lab, "SteamPot")
-	steam_mold = _steam(lab, "SteamMold")
+	steam_mold = _steam(lab, "SteamMold", 0.6)
 	cat = CatActor.new(BreadCat.new())
 	cat.name = "Cat"
 	lab.add_child(cat)
@@ -315,6 +398,32 @@ static func paw_points(grip: Vector3, root: Vector3) -> Array[Vector3]:
 	return [grip + right * PAW_HALF, grip - right * PAW_HALF] as Array[Vector3]
 
 
+## Where the cat's paws ([right, left], world) hold the egg whose middle is at `egg` from `root`: on the
+## egg's near upper side, either side across the cat's facing (it cups the egg from behind).
+static func egg_paws(egg: Vector3, root: Vector3) -> Array[Vector3]:
+	var f := Vector3(egg.x - root.x, 0.0, egg.z - root.z).normalized()
+	var right := Vector3(-f.z, 0.0, f.x)
+	var near := egg - f * EGG_R.x * 1.1 + Vector3.UP * 0.1
+	return [near + right * 0.13, near - right * 0.13] as Array[Vector3]
+
+
+## The egg's path out of the pot into the bowl at share `u` (0 in the pot .. 1 in the bowl, world): up
+## clear of the pot's rim, over and down into the water (a cubic).
+static func carry_point(u: float) -> Vector3:
+	var p0 := EGG_POT
+	var p1 := EGG_POT + Vector3(-0.35, 0.45, 0.0)
+	var p2 := BOWL_EGG + Vector3(0.1, 0.6, -0.15)
+	var p3 := BOWL_EGG
+	var v := 1.0 - u
+	return p0 * v * v * v + p1 * 3.0 * v * v * u + p2 * 3.0 * v * u * u + p3 * u * u * u
+
+
+## The egg's hop from the basket into the pot at share `u` (world): an arc HOP_IN_H over the higher end.
+static func hop_point(u: float) -> Vector3:
+	var p := SHINY_AT.lerp(EGG_POT, u)
+	return p + Vector3.UP * 4.0 * HOP_IN_H * u * (1.0 - u)
+
+
 ## The star's outline (a flat polygon in x / z: `points` outer points alternating with inner ones) of
 ## outer radius `outer` and inner `inner`, point up (towards -z, the back).
 static func star_points(outer: float, inner: float, points := 5) -> PackedVector3Array:
@@ -337,6 +446,8 @@ func press(on: bool) -> void:
 func begin_pour() -> void:
 	_pour_at = _t
 	_peel_at = -1.0
+	star_set = 0.0
+	_mold_key = []
 
 
 ## Whether the pour is going on now.
@@ -364,14 +475,22 @@ func peel_share() -> float:
 
 ## The egg's top (world): where the piece rises from once the shell is off.
 func egg_top() -> Vector3:
-	return EGG_POT + Vector3(0.0, EGG_R.y, 0.0)
+	return egg_at + Vector3(0.0, lerpf(EGG_R.y, EGG_R.x, absf(sin(egg_roll))), 0.0)
+
+
+## The egg is being moved (the hop into the pot, the cat's carry to the bowl).
+func egg_moving() -> bool:
+	return egg_spot == "hop" or egg_spot == "carry"
 
 
 ## Back to the first state without any animation (a stage reached by jump or a reset): the pour is over
-## (when the site is poured), the shell is back on.
+## (when the site is poured), the shell is back on, the egg (if any) in the pot.
 func settle(poured: bool) -> void:
 	_pour_at = -1.0
 	_peel_at = -1.0
+	_snap = true
+	egg_spot = "out"
+	carrying = false
 	peeled = false
 	tilt = 0.0
 	pot_level = 0.0 if poured else 1.0
@@ -409,15 +528,63 @@ func show(m: MeltCookModel) -> void:
 	if shown_done <= 0.0 and not m.touched() and not peeling():
 		peeled = false
 		_peel_at = -1.0
+	_place_egg(m, in_pot)
+	star_target = star_share(m)
+	if _snap:
+		star_set = star_target
+	_snap = false
+	_egg_item = egg_item
 	mold.visible = poured
 	water.visible = egg_item
 	egg.visible = egg_item
 	lens.visible = egg_item
+	bowl.visible = egg_item
 	shiny_egg.visible = not in_pot
 	_draw_pot(m)
-	_draw_mold(m)
+	_draw_mold()
 	_draw_lens(m)
 	_pose_heat(m)
+
+
+## Where the egg goes for the model now: it hops in from the basket when it comes (the egg picked, or
+## the shiny one at stage 3), straight in the pot on a jump or a new run; once it is cooked and the fire
+## is off the cat moves it to the bowl (it stays there until a new run).
+func _place_egg(m: MeltCookModel, shiny: bool) -> void:
+	if not m.is_egg():
+		egg_spot = "out"
+		carrying = false
+	elif egg_spot == "out" or shiny != _was_shiny:
+		carrying = false
+		if _snap:
+			egg_spot = "pot"
+		else:
+			egg_spot = "hop"
+			_move_at = _t
+			egg_at = hop_point(0.0)
+	elif (egg_spot == "carry" or egg_spot == "bowl") and not m.touched() and m.input("doneness") <= 0.0:
+		egg_spot = "pot"
+		carrying = false
+	if egg_spot == "pot" and m.cooked() and not m.pressing():
+		egg_spot = "carry"
+		_move_at = _t
+		_reach_from = []
+	_was_shiny = shiny
+	if egg_spot == "pot" or egg_spot == "out":
+		egg_at = EGG_POT
+		egg_roll = 0.0
+	egg.position = egg_at
+	egg.rotation = Vector3(0.0, 0.0, egg_roll)
+
+
+## How set the star's chocolate is for the model (0 runny .. 1 set): melted it sets as the core cools
+## from STAR_RUNNY_C to SET_C; set it softens back a little as the core warms towards MELT_C (where the
+## latch melts it and the melted share takes over).
+static func star_share(m: MeltCookModel) -> float:
+	var c := m.core_c()
+	if m.molten():
+		return clampf((STAR_RUNNY_C - c) / (STAR_RUNNY_C - MeltCookModel.SET_C), 0.0, 1.0)
+	var melted_at := (STAR_RUNNY_C - MeltCookModel.MELT_C) / (STAR_RUNNY_C - MeltCookModel.SET_C)
+	return 1.0 - (1.0 - melted_at) * clampf((c - MeltCookModel.SET_C) / (MeltCookModel.MELT_C - MeltCookModel.SET_C), 0.0, 1.0)
 
 
 # --- drawing --------------------------------------------------------------------------------------
@@ -437,46 +604,72 @@ func _draw_pot(m: MeltCookModel) -> void:
 	pot_content.mesh = _chocolate_mesh(m.softness(), m.molten(), m.input("slab") > 0.5, level)
 
 
-## The star mold's chocolate: runny and shiny, or set (matte, lighter), as full as the pour has filled it.
-func _draw_mold(m: MeltCookModel) -> void:
+## The star mold's chocolate: as set as star_set shows it, as full as the pour has filled it (rebuilt
+## when either moves on by a step).
+func _draw_mold() -> void:
 	var level := snappedf(mold_level, 0.05)
-	var key := [m.molten(), level]
+	var k := snappedf(star_set, 0.025)
+	var key := [k, level]
 	if key == _mold_key:
 		return
 	_mold_key = key
-	mold_content.mesh = _star_mesh(m.molten(), level) if level > 0.0 else ArrayMesh.new()
+	mold_content.mesh = _star_mesh(k, level) if level > 0.0 else ArrayMesh.new()
 
 
-## The magnifier window's inside: the egg's white and yolk, milky and yellow as the egg cooks.
+## The magnifier window's inside: the egg's white and yolk, milky and yellow as the egg cooks (cooled it
+## stays as it is: the doneness never goes down); its dots point at the egg wherever it is.
 func _draw_lens(m: MeltCookModel) -> void:
 	var done := snappedf(m.input("doneness"), 0.1)
-	if [done] == _lens_key:
+	var at := egg_at.snapped(Vector3.ONE * 0.2)
+	if [done, at] == _lens_key:
 		return
-	_lens_key = [done]
-	lens_inside.mesh = _lens_inside_mesh(done)
+	if _lens_key.is_empty() or _lens_key[1] != at:
+		_lens_frame.mesh = _lens_mesh(at)
+	if _lens_key.is_empty() or _lens_key[0] != done:
+		lens_inside.mesh = _lens_inside_mesh(done)
+	_lens_key = [done, at]
 
 
-## The flames, the ring, the steam, the bubbles: what the heat does.
+## The flames, the ring, the steam, the bubbles: what the heat does. The steam's strength follows the
+## warmth (thinner as it cools, gone when cool), never on and off at one temperature: over the pot the
+## chocolate block's (as before: on while steaming) or the egg's water and the egg while it is in there;
+## over the star its chocolate until it has set; over the bowl the egg until it has cooled.
 func _pose_heat(m: MeltCookModel) -> void:
 	var on_pot := m.is_egg() or not m.poured()
 	for i in flames.size():
 		flames[i].visible = _pressing and ((i < 2) == on_pot)
 	handle_ring.visible = _pressing
-	steam_pot.visible = (m.is_egg() or not m.poured()) and m.steaming()
-	steam_mold.visible = m.poured() and m.core_c() >= MeltCookModel.COOL_C + 3.0 and mold_level > 0.5
+	if m.is_egg():
+		var water_k := clampf((m.water_c() - (MeltCookModel.COOL_C + 10.0)) / (MeltCookModel.BOIL_C - 10.0 - MeltCookModel.COOL_C), 0.0, 1.0)
+		var core_k := clampf((m.core_c() - (MeltCookModel.COOL_C + 5.0)) / (MeltCookModel.COOK_C - MeltCookModel.COOL_C), 0.0, 1.0)
+		var in_pot := egg_spot == "pot" or egg_spot == "hop"
+		steam_pot_k = maxf(water_k, core_k if in_pot else 0.0)
+		bowl_heat = clampf((m.core_c() - MeltCookModel.COOL_C) / (MeltCookModel.COOK_C + 15.0 - MeltCookModel.COOL_C), 0.0, 1.0) if egg_spot == "bowl" else 0.0
+		steam_mold_k = bowl_heat
+	elif m.poured():
+		steam_pot_k = 0.0
+		steam_mold_k = clampf((m.core_c() - MeltCookModel.SET_C) / (STAR_RUNNY_C - MeltCookModel.SET_C), 0.0, 1.0) if mold_level > 0.5 else 0.0
+		bowl_heat = 0.0
+	else:
+		steam_pot_k = 1.0 if m.steaming() else 0.0
+		steam_mold_k = 0.0
+		bowl_heat = 0.0
+	steam_pot.visible = steam_pot_k > 0.02
+	steam_mold.visible = steam_mold_k > 0.02
 	for b in bubbles:
 		b.visible = m.boiling()
 
 
-## Steam puffs: a MultiMesh of soft lumps (SoftCloud), one per puff.
-func _steam(lab: Node3D, node_name: String) -> MultiMeshInstance3D:
+## Steam puffs: a MultiMesh of soft lumps (SoftCloud), one per puff (`alpha`: the star's / the bowl's
+## steam is a little thicker, it rises in front of the bread cat's bag).
+func _steam(lab: Node3D, node_name: String, alpha := 0.4) -> MultiMeshInstance3D:
 	var steam := MultiMeshInstance3D.new()
 	steam.name = node_name
 	steam.multimesh = MultiMesh.new()
 	steam.multimesh.transform_format = MultiMesh.TRANSFORM_3D
 	steam.multimesh.mesh = SoftCloud.mesh()
 	steam.multimesh.instance_count = PUFFS
-	steam.material_override = SoftCloud.material(STEAM_WHITE, 0.4, GlassCup.STEAM_PRIORITY)
+	steam.material_override = SoftCloud.material(STEAM_WHITE, alpha, GlassCup.STEAM_PRIORITY)
 	steam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	steam.visible = false
 	lab.add_child(steam)
@@ -495,27 +688,95 @@ func advance(delta: float) -> void:
 		var flicker := 0.85 + 0.15 * sin(_t * FLAME_RATE + i * 1.7) + 0.08 * sin(_t * FLAME_RATE * 1.9 + i)
 		flames[i].scale = Vector3(1.0, _flame_k * flicker, 1.0)
 	_advance_pour(delta)
+	_advance_egg()
 	_advance_peel()
-	_advance_steam(steam_pot, POT_AT + Vector3(0.0, POT_H + 0.25, 0.0))
-	_advance_steam(steam_mold, MOLD_AT + Vector3(0.0, 0.2, 0.0))
+	star_set = move_toward(star_set, star_target, STAR_EASE * delta)
+	if mold.visible:
+		_draw_mold()
+	_advance_steam(steam_pot, POT_AT + Vector3(0.0, POT_H + 0.25, 0.0), steam_pot_k)
+	var mold_base := egg_at + Vector3(0.12, EGG_R.y, 0.2) if _egg_item else MOLD_AT + Vector3(0.0, 0.2, 0.0)
+	_advance_steam(steam_mold, mold_base, steam_mold_k)
+	_advance_ripple()
 	for i in bubbles.size():
 		if bubbles[i].visible:
 			var k := fposmod(_t * 1.7 + i * 0.31, 1.0)
 			var angle := i * 1.9 + _t * 0.5
 			bubbles[i].position = Vector3(cos(angle) * 0.32, POT_H + 0.04 + 0.1 * k, sin(angle) * 0.2) if i % 2 == 0 else Vector3(-cos(angle) * 0.3, POT_H + 0.06 + 0.1 * k, sin(angle) * 0.25)
 			bubbles[i].scale = Vector3.ONE * (1.0 - 0.5 * k)
-	egg.position = EGG_POT + Vector3(0.0, 0.015 * sin(_t * 4.0) if shown_boiling else 0.0, 0.0)
 	_place_cat()
 
 
-func _advance_steam(steam: MultiMeshInstance3D, base: Vector3) -> void:
+## The puffs from `base` at `strength` (0..1): weaker steam is fewer puffs (each fades out in turn, not
+## all at once), thinner and rising less high.
+func _advance_steam(steam: MultiMeshInstance3D, base: Vector3, strength: float) -> void:
 	if not steam.visible:
 		return
+	var thin := lerpf(0.4, 1.0, strength)
 	for i in PUFFS:
 		var k := fposmod(_t * PUFF_RATE + i / float(PUFFS), 1.0)
-		var at := base + Vector3(0.12 * sin(_t * 1.3 + i * 2.0), k * PUFF_RISE, 0.0)
-		var size := lerpf(0.12, 0.26, k) * (1.0 - k * k * k)
+		var at := base + Vector3(0.12 * sin(_t * 1.3 + i * 2.0) * thin, k * PUFF_RISE * lerpf(0.55, 1.0, strength), 0.0)
+		var share := clampf(strength * PUFFS - i, 0.0, 1.0)
+		var size := lerpf(0.12, 0.26, k) * (1.0 - k * k * k) * thin * share
 		steam.multimesh.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * maxf(size, 0.001)), at))
+
+
+## The egg's moves: the hop from the basket into the pot; the cat's carry from the pot into the bowl (a
+## beat, the reach, the move along carry_point, the let-go as it settles in the water); bobbing while the
+## pot boils or while it is warm in the bowl.
+func _advance_egg() -> void:
+	var since := _t - _move_at
+	match egg_spot:
+		"hop":
+			var u := clampf(since / HOP_IN_S, 0.0, 1.0)
+			egg_at = hop_point(_smooth(u))
+			egg_roll = 0.0
+			if u >= 1.0:
+				egg_spot = "pot"
+		"pot":
+			egg_at = EGG_POT + Vector3(0.0, 0.015 * sin(_t * 4.0) if shown_boiling else 0.0, 0.0)
+			egg_roll = 0.0
+		"carry":
+			var move := since - MOVE_WAIT_S - REACH_S
+			var u := _smooth(clampf(move / CARRY_S, 0.0, 1.0))
+			egg_at = carry_point(u)
+			egg_roll = EGG_LIE * u
+			carrying = since >= MOVE_WAIT_S and move < CARRY_S
+			if move >= CARRY_S and _splash_at < _move_at:
+				_splash_at = _t
+			if move >= CARRY_S + DROP_S:
+				egg_spot = "bowl"
+				carrying = false
+			elif move >= CARRY_S:
+				# Settling into the water: it dips and comes back up.
+				egg_at = BOWL_EGG + Vector3.DOWN * 0.05 * sin(PI * (move - CARRY_S) / DROP_S)
+		"bowl":
+			egg_at = BOWL_EGG + Vector3(0.0, 0.008 * bowl_heat * sin(_t * 2.6), 0.0)
+			egg_roll = EGG_LIE
+	egg.position = egg_at
+	egg.rotation = Vector3(0.0, 0.0, egg_roll)
+
+
+## The bowl's ring on the water: the splash ring once the egg is in (wide, quick), then small rings from
+## the egg while it is warm (smaller and slower as it cools, none once cooled). A ring shows by riding
+## just over the water and sinks under it as it fades.
+func _advance_ripple() -> void:
+	var water_y := BOWL_CRATE.y + BOWL_WATER_Y
+	var inner := EGG_R.x * 1.05
+	var outer := BOWL_RT - 0.06
+	var splash := _t - _splash_at if _splash_at >= 0.0 else INF
+	var r := 0.0
+	var u := 0.0
+	if splash < SPLASH_S:
+		u = splash / SPLASH_S
+		r = lerpf(inner, outer, 1.0 - (1.0 - u) * (1.0 - u))
+	elif egg_spot == "bowl" and bowl_heat > 0.03:
+		var period := lerpf(RIPPLE_S * 1.8, RIPPLE_S, bowl_heat)
+		u = fposmod(_t, period) / period
+		r = lerpf(inner, lerpf(inner + 0.02, outer, bowl_heat), u)
+	ripple.visible = r > 0.0 and u < 0.85
+	if ripple.visible:
+		ripple.position = Vector3(0.0, water_y + 0.006 - 0.008 * u, 0.0)
+		ripple.scale = Vector3(r, 1.0, r)
 
 
 ## The pour: the pot tips (TIP_S), the chocolate runs from its lip into the star (POUR_S), the pot
@@ -574,21 +835,34 @@ func _advance_peel() -> void:
 		if not shard.visible:
 			continue
 		var k := _smooth(clampf(share * 1.4, 0.0, 1.0))
-		var rest: Vector3 = EGG_POT + (SHARDS[i] as Vector3)
-		var from := EGG_POT + Vector3(0.0, 0.1, 0.0)
+		var in_bowl := egg_spot == "bowl"
+		var rest: Vector3 = (SHARDS_BOWL[i] as Vector3) if in_bowl else EGG_POT + (SHARDS[i] as Vector3)
+		var from := egg_at + Vector3(0.0, 0.1, 0.0)
 		shard.position = from.lerp(rest, k) + Vector3.UP * 0.5 * sin(PI * k)
 		shard.rotation = Vector3(0.0, 0.7 * i, 0.5 * k * (i + 1))
 	if share >= 1.0:
 		peeled = true
 
 
-## The cat on its crates: gripping the pot's handle while the pour goes, otherwise standing.
+## The cat on its crates: gripping the pot's handle while the pour goes, holding the egg while it moves
+## it (the paws go from where they were to the egg during the reach), otherwise standing.
 func _place_cat() -> void:
 	var root := cat_point()
 	if gripping:
 		var grip := grip_point(tilt)
 		cat.grab(root, CatActor.facing(root, grip), paw_points(grip, root), CAT_PRESS, CAT_LEAN_MAX)
+	elif carrying:
+		var paws := egg_paws(egg_at, root)
+		var reach := clampf((_t - _move_at - MOVE_WAIT_S) / REACH_S, 0.0, 1.0)
+		if _reach_from.is_empty():
+			_reach_from = [cat.hand_point(0), cat.hand_point(1)] as Array[Vector3]
+		if reach < 1.0:
+			var k := _smooth(reach)
+			paws = [_reach_from[0].lerp(paws[0], k), _reach_from[1].lerp(paws[1], k)] as Array[Vector3]
+		cat.look_target = egg
+		cat.grab(root, CatActor.facing(root, egg_at), paws, 0.15)
 	elif cat.mode == "grab":
+		cat.look_target = pot
 		cat.let_go(Vector3.ZERO)
 	elif cat.mode == "free":
 		cat.stand(root)
@@ -716,33 +990,111 @@ static func _mold_mesh() -> Mesh:
 	return b.commit()
 
 
-## The chocolate in the star at `level` (0..1: how full), runny and shiny, or set (matte, lighter, edged).
-static func _star_mesh(molten: bool, level: float) -> Mesh:
+## The chocolate in the star at `level` (0..1: how full) and setting share `k` (0 runny .. 1 set): a
+## matte band (STAR_SET) from the outline in to a runny middle (STAR_RUNNY, thickening a little) that
+## shrinks to nothing as it sets, a light line where they meet, the gloss on the middle (shrinking and
+## dulling, gone by k 0.9), the top sinking STAR_SINK; set, a small dry facet on the top point.
+static func _star_mesh(k: float, level: float) -> Mesh:
 	var b := ArtKit.builder()
 	b.ao_min = 1.0
-	var color := CHOC_MELT if molten else CHOC_SET
-	var top := CHOC_MELT.lightened(0.04) if molten else CHOC_SET_TOP
+	var side := CHOC_MELT.lerp(STAR_SET_SIDE, k)
+	var set_top := STAR_SET
+	var runny := STAR_RUNNY.lerp(STAR_SET.darkened(0.25), 0.35 * k)
 	var scale := lerpf(0.55, 1.0, sqrt(level))
 	var outline := star_points(STAR_R * scale, STAR_r * scale)
-	var y := MOLD_TRAY.y + 0.006 + 0.05 * level
+	var y := MOLD_TRAY.y + 0.006 + 0.05 * level - STAR_SINK * k
+	var up := Vector3.UP * y
+	# The runny middle: the star shrunk to `mid` of itself (all of it while runny, none once set).
+	var mid := clampf(1.0 - k, 0.0, 1.0)
+	var front := clampf(mid + 0.06, 0.0, 1.0) if mid > 0.0 else 0.0
 	for i in outline.size():
 		var j := (i + 1) % outline.size()
-		b.add_triangle([outline[i] + Vector3.UP * y, outline[j] + Vector3.UP * y, Vector3.UP * y], [top, top, top], Vector3.UP)
+		var oi := outline[i] + up
+		var oj := outline[j] + up
+		if mid <= 0.0:
+			b.add_triangle([oi, oj, up], [set_top, set_top, set_top], Vector3.UP)
+		else:
+			var mi := outline[i] * mid + up
+			var mj := outline[j] * mid + up
+			var fi := outline[i] * front + up
+			var fj := outline[j] * front + up
+			b.add_triangle([mi, mj, up], [runny, runny, runny], Vector3.UP)
+			# The light line where it is setting, then the set band out to the edge.
+			b.add_triangle([fi, fj, mj], [STAR_FRONT, STAR_FRONT, STAR_FRONT], Vector3.UP)
+			b.add_triangle([fi, mj, mi], [STAR_FRONT, STAR_FRONT, STAR_FRONT], Vector3.UP)
+			if front < 1.0:
+				b.add_triangle([oi, oj, fj], [set_top, set_top, set_top], Vector3.UP)
+				b.add_triangle([oi, fj, fi], [set_top, set_top, set_top], Vector3.UP)
 		# The side of the chocolate (the star's thickness).
 		var lo := Vector3.UP * (MOLD_TRAY.y + 0.004)
-		var q: Array = [outline[i] + lo, outline[j] + lo, outline[j] + Vector3.UP * y, outline[i] + Vector3.UP * y]
+		var q: Array = [outline[i] + lo, outline[j] + lo, oj, oi]
 		var out := ((outline[i] + outline[j]) * 0.5).normalized()
-		b.add_triangle([q[0], q[1], q[2]], [color, color, color], out)
-		b.add_triangle([q[0], q[2], q[3]], [color, color, color], out)
-	if molten:
-		ArtKit.flat_disc(b, Vector3(-0.12, y + 0.002, -0.08) * scale, 0.14 * scale, CHOC_SHINE, 10)
-	else:
-		var edge := CHOC_SET_TOP.lightened(0.25)
-		var a := Vector3(-0.2, y + 0.003, -0.12) * scale
-		var c := Vector3(0.0, y + 0.003, -0.34) * scale
-		var d := Vector3(0.2, y + 0.003, -0.12) * scale
+		b.add_triangle([q[0], q[1], q[2]], [side, side, side], out)
+		b.add_triangle([q[0], q[2], q[3]], [side, side, side], out)
+	# The gloss: a big soft shine and a small bright one on the runny middle, smaller and duller as it sets.
+	var gloss := clampf(1.0 - k / 0.9, 0.0, 1.0)
+	if gloss > 0.0:
+		var soft := runny.lerp(CHOC_SHINE, 0.55 * gloss)
+		var bright := runny.lerp(CHOC_SHINE.lightened(0.25), gloss)
+		ArtKit.flat_disc(b, Vector3(-0.1 * scale, y + 0.002, -0.05 * scale), 0.24 * scale * sqrt(mid), soft, 12)
+		ArtKit.flat_disc(b, Vector3(-0.16 * scale, y + 0.003, -0.1 * scale), 0.1 * scale * sqrt(mid), bright, 10)
+	if k > 0.8:
+		var edge := set_top.lerp(set_top.lightened(0.22), (k - 0.8) / 0.2)
+		var a := Vector3(-0.2 * scale, y + 0.003, -0.12 * scale)
+		var c := Vector3(0.0, y + 0.003, -0.34 * scale)
+		var d := Vector3(0.2 * scale, y + 0.003, -0.12 * scale)
 		b.add_triangle([a, c, c + Vector3(0.0, 0.0, 0.05)], [edge, edge, edge], Vector3.UP)
 		b.add_triangle([c, d, c + Vector3(0.0, 0.0, 0.05)], [edge, edge, edge], Vector3.UP)
+	return b.commit()
+
+
+## The cold-water bowl on its crate (the foot of the crate at the origin): a wooden bread crate (the cat's
+## crates' planks), a steel bowl (the mold's steel) full of cold water with two ice cubes floating at its front.
+static func _bowl_mesh() -> Mesh:
+	var b := ArtKit.builder()
+	var c := BOWL_CRATE
+	b.ao_height = c.y
+	b.ao_min = 0.8
+	b.add_rounded_box(Transform3D(Basis(), Vector3(0.0, c.y * 0.5, 0.0)), Vector3(c.x - 0.04, c.y, c.z - 0.04), 0.0, 1, ArtPalette.TRUNK)
+	b.ao_min = 1.0
+	for k in 2:
+		b.add_rounded_box(Transform3D(Basis(), Vector3(0.0, c.y * (0.3 + 0.42 * k), 0.0)), Vector3(c.x - 0.01, c.y * 0.3, c.z - 0.01), 0.0, 1, ArtPalette.CRATE, ArtPalette.CRATE_TOP)
+	for cx in [-1.0, 1.0]:
+		for cz in [-1.0, 1.0]:
+			b.add_rounded_box(Transform3D(Basis(), Vector3(cx * (c.x * 0.5 - 0.035), c.y * 0.5, cz * (c.z * 0.5 - 0.035))), Vector3(0.07, c.y * 0.9, 0.07), 0.0, 1, ArtPalette.CRATE_TOP)
+	b.ao_height = BOWL_H
+	b.ao_min = 0.85
+	# Full to the brim: the bowl's top is its water (the egg sits in it), a steel rim round it.
+	b.add_cylinder(Transform3D(Basis(), Vector3(0.0, c.y, 0.0)), BOWL_RB, BOWL_RT, BOWL_H, 20, MOLD_METAL, true, BOWL_COLD)
+	b.ao_min = 1.0
+	var water_y := c.y + BOWL_WATER_Y
+	for i in 20:
+		var a0 := TAU * i / 20.0
+		var a1 := TAU * (i + 1) / 20.0
+		var d0 := Vector3(cos(a0), 0.0, sin(a0))
+		var d1 := Vector3(cos(a1), 0.0, sin(a1))
+		var y := Vector3.UP * (water_y + 0.004)
+		var lo := BOWL_RT - 0.035
+		var hi := BOWL_RT + 0.02
+		b.add_triangle([d0 * hi + y, d1 * lo + y, d1 * hi + y], [MOLD_EDGE, MOLD_EDGE, MOLD_EDGE], Vector3.UP)
+		b.add_triangle([d0 * hi + y, d0 * lo + y, d1 * lo + y], [MOLD_EDGE, MOLD_EDGE, MOLD_EDGE], Vector3.UP)
+	for ice: Vector3 in [Vector3(-0.2, 0.0, 0.29), Vector3(0.22, 0.0, 0.27)]:
+		b.add_rounded_box(Transform3D(Basis(Vector3.UP, 0.5 + ice.x), Vector3(ice.x, water_y + 0.015, ice.z)), Vector3(0.1, 0.07, 0.1), 0.02, 1, ICE.darkened(0.06), ICE)
+	return b.commit()
+
+
+## A thin ring on the water (radius 1, scaled to its size), facing up.
+static func _ring_flat_mesh() -> Mesh:
+	var b := ArtKit.builder()
+	b.ao_min = 1.0
+	var color := Color("dff1ff")
+	for i in 24:
+		var a0 := TAU * i / 24.0
+		var a1 := TAU * (i + 1) / 24.0
+		var d0 := Vector3(cos(a0), 0.0, sin(a0))
+		var d1 := Vector3(cos(a1), 0.0, sin(a1))
+		b.add_triangle([d0, d1 * 0.92, d1], [color, color, color], Vector3.UP)
+		b.add_triangle([d0, d0 * 0.92, d1 * 0.92], [color, color, color], Vector3.UP)
 	return b.commit()
 
 
@@ -836,14 +1188,14 @@ static func _basket_mesh() -> Mesh:
 
 
 ## The magnifier window: a round frame facing the front with a handle, a pale glass, three dots from the
-## stove up to it (this is the egg's inside).
-static func _lens_mesh() -> Mesh:
+## egg (at `egg`, world; the pot's by default, as the other labs reuse it) up to it (this is the egg's inside).
+static func _lens_mesh(egg := EGG_POT) -> Mesh:
 	var b := ArtKit.builder()
 	b.ao_min = 1.0
 	b.add_cylinder(Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(0.0, 0.0, 0.0)), LENS_R, LENS_R, 0.07, 24, LENS_FRAME, true, LENS_FRAME)
 	b.add_cylinder(Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(0.0, 0.0, 0.0)), LENS_R - 0.07, LENS_R - 0.07, 0.085, 24, Color("f4fbff"), true, Color("f4fbff"))
 	b.add_rounded_box(Transform3D(Basis(Vector3.BACK, deg_to_rad(40.0)), Vector3(LENS_R * 0.9, -LENS_R * 0.95, 0.0)), Vector3(0.12, 0.5, 0.1), 0.03, 1, LENS_FRAME)
-	var toward := (EGG_POT - LENS_AT).normalized()
+	var toward := (egg - LENS_AT).normalized()
 	for k in 3:
 		b.add_sphere(Transform3D(Basis(), toward * (LENS_R + 0.2 + k * 0.2)), 0.035, 3, 6, LENS_FRAME)
 	return b.commit()

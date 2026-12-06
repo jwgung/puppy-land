@@ -20,6 +20,10 @@
 ##   into it when the stage's reset comes: the paws on the pot's handle, the pot tipped, then still), stage 3
 ##   the shiny egg in the pot with the egg item and the magnifier window (the egg's inside only); a stage just
 ##   cleared keeps its table until the next reset;
+## - cooling (2026-12-06): the poured star sets bit by bit with its temperature and its steam thins away (a
+##   cap on each frame's change, nearly all the way from the pour's end to set), it melts back the same way;
+##   the egg hops from the basket into the pot, and cooked and let go the bread cat carries it into the
+##   cold-water bowl (in order, no jump, paws on it), the model's run the same as without the move;
 ## - the item button: 초콜릿 / 달걀 (picture buttons) set what is in the pot, start the run over; 다시 keeps it;
 ## - no number on the screen: the observations are words, no units;
 ## - what matters is in view: the handle, the pot, the star mold, the magnifier window, the bread cat's head
@@ -48,6 +52,8 @@ const LINE_MAX := 24
 const PAW_GAP := 0.03
 const STRETCH_MAX := 1.15
 const STEP := 1.0 / 60.0
+## A drawn frame (s) for the frame-by-frame checks.
+const FRAME := 1.0 / 30.0
 const WARNING := "(주의) "
 
 var tree: SceneTree
@@ -74,6 +80,8 @@ func run() -> void:
 	await check_judging()
 	await check_hold()
 	await check_pour()
+	await check_cooling()
+	await check_egg_move()
 	await check_tables()
 	await check_item_button()
 	await check_no_numbers()
@@ -612,6 +620,194 @@ func check_pour() -> void:
 	await tree.process_frame
 
 
+# --- cooling and the egg's move (2026-12-06 user: "식는 게 눈에 안 보인다", "후라이팬에 그대로 두면 이상하다") ---
+
+## One frame of play on `lab` without the tree: the model's step, the drawing, the props' animation.
+static func _frame(lab: MeltCookLab) -> void:
+	var m := lab.model as MeltCookModel
+	if m.animating():
+		m.step(FRAME)
+	lab._show()
+	lab.props.advance(FRAME)
+	lab.props.cat.advance(FRAME)
+
+
+## The poured star cools and sets step by step (the shown setting follows the core's temperature: never
+## more than STAR_EASE a second, nearly all of the way from the pour's end to set, its mesh rebuilt many
+## times on the way: no jump at the latch); its steam thins with it (never up while it cools, no big drop
+## in one frame) and is gone once it has set; a press melts it back the same way.
+func check_cooling() -> void:
+	var lab := _lab()
+	tree.root.add_child(lab)
+	await tree.process_frame
+	var props: MeltCookProps = lab.props
+	var m := lab.model as MeltCookModel
+	var problems := []
+	lab.set_game_stage(0, 0, false)
+	_press(lab, 8.0)
+	lab.set_game_stage(1, 1, true)
+	lab.reset_run()
+	var cap := MeltCookProps.STAR_EASE * FRAME + 1e-4
+	var worst := 0.0
+	var worst_steam_drop := 0.0
+	var steam_up := false
+	var at_pour_end := -1.0
+	var at_set := -1.0
+	var steam_at_pour_end := 0.0
+	var meshes := 0
+	var last_mesh: Mesh = null
+	var last := props.star_set
+	var last_steam := -1.0
+	var frames := 0
+	while frames < 30 * 14:
+		_frame(lab)
+		frames += 1
+		worst = maxf(worst, absf(props.star_set - last))
+		last = props.star_set
+		if props.pouring():
+			continue
+		if at_pour_end < 0.0:
+			at_pour_end = props.star_set
+			steam_at_pour_end = props.steam_mold_k
+		if props.mold_content.mesh != last_mesh:
+			last_mesh = props.mold_content.mesh
+			meshes += 1
+		if last_steam >= 0.0:
+			steam_up = steam_up or props.steam_mold_k > last_steam + 1e-6
+			worst_steam_drop = maxf(worst_steam_drop, last_steam - props.steam_mold_k)
+		last_steam = props.steam_mold_k
+		if at_set < 0.0 and lab.status() == "set" and props.star_set >= 1.0:
+			at_set = frames / 30.0
+	if worst > cap or at_pour_end > 0.4 or at_set < 0.0 or meshes < 20:
+		problems.append("setting: worst frame step %.3f (cap %.3f), %.2f at the pour's end, set at %.1f s, %d star meshes" % [worst, cap, at_pour_end, at_set, meshes])
+	if steam_at_pour_end < 0.4 or steam_up or worst_steam_drop > 0.05 or props.steam_mold_k > 0.0 or props.steam_mold.visible:
+		problems.append("steam: %.2f at the pour's end, rose %s, worst drop %.3f, %.2f once set" % [steam_at_pour_end, steam_up, worst_steam_drop, props.steam_mold_k])
+	# Fire on the star: it melts back the same way (down to runny, no jump), its steam comes back.
+	lab.hold_started(MeltCookLab.KNOB_ID)
+	worst = 0.0
+	last = props.star_set
+	for i in 30 * 6:
+		_frame(lab)
+		worst = maxf(worst, absf(props.star_set - last))
+		last = props.star_set
+	lab.hold_ended(MeltCookLab.KNOB_ID)
+	if worst > cap or props.star_set > 0.1 or not m.molten() or props.steam_mold_k <= 0.3:
+		problems.append("melting again: worst step %.3f, shown %.2f, molten %s, steam %.2f" % [worst, props.star_set, m.molten(), props.steam_mold_k])
+	expect.call(problems.is_empty(), "melt-cook cooling: the poured star sets bit by bit with its temperature (a set band from the edges, the gloss going: at most %.2f a frame, from runny at the pour's end to all set, 20+ steps), its steam thins with it and is gone once set; the fire melts it back the same way" % cap,
+		"; ".join(problems))
+	lab.queue_free()
+	await tree.process_frame
+
+
+## The egg never jumps: picked, it hops from the basket into the pot; cooked and let go, the bread cat
+## takes it out of the pot (both paws on it, the arms not stretched) and lays it in the cold-water bowl
+## (in order: the let-go, the paws on the egg, out of the pot, in the bowl, then cooled); it stays in the
+## pot while the fire is on. Only the drawing moves: the model's run is the same as a bare model's with
+## the same presses. In the bowl the steam thins and is gone when it has cooled, the window still shows
+## it cooked; 다시 puts it back in the pot.
+func check_egg_move() -> void:
+	var lab := _lab()
+	tree.root.add_child(lab)
+	await tree.process_frame
+	var props: MeltCookProps = lab.props
+	var m := lab.model as MeltCookModel
+	var cat := props.cat
+	var problems := []
+	lab.set_game_stage(2, 2, false)
+	lab.set_control("item", "egg")
+	var path := [props.egg_spot]
+	var worst_jump := 0.0
+	var last: Vector3 = props.egg.position
+	if last.distance_to(MeltCookProps.EGG_POT) < 0.5:
+		problems.append("picked, the egg is in the pot at once (%s)" % str(last))
+	for i in 45:
+		_frame(lab)
+		worst_jump = maxf(worst_jump, props.egg.position.distance_to(last))
+		last = props.egg.position
+		if path[-1] != props.egg_spot:
+			path.append(props.egg_spot)
+	if path != ["hop", "pot"] or props.egg.position.distance_to(MeltCookProps.EGG_POT) > 0.03 or props.shiny_egg.visible:
+		problems.append("into the pot: %s, at %s" % [str(path), str(props.egg.position)])
+	# A bare model pressed the same way: the move must not change the run.
+	var bare := MeltCookModel.new()
+	bare.set_site(MeltCookModel.SHINY)
+	bare.set_egg(true)
+	bare.reset()
+	lab.hold_started(MeltCookLab.KNOB_ID)
+	bare.press(true)
+	var moved_while_hot := false
+	var differs := false
+	for i in 30 * 9:
+		_frame(lab)
+		bare.step(FRAME)
+		moved_while_hot = moved_while_hot or props.egg_spot != "pot"
+	lab.hold_ended(MeltCookLab.KNOB_ID)
+	bare.press(false)
+	# The let-go: the cat's turn starts now (a beat before it reaches).
+	if props.egg_spot != "carry" or props.carrying:
+		problems.append("let go: %s, carrying %s" % [props.egg_spot, props.carrying])
+	if moved_while_hot or not m.cooked():
+		problems.append("with the fire on: moved %s, cooked %s" % [moved_while_hot, m.cooked()])
+	var t := 0.0
+	var times := {}
+	var worst_gap := 0.0
+	var worst_stretch := 0.0
+	var steam_up := false
+	var last_steam := -1.0
+	var done_seen := []
+	path = [props.egg_spot]
+	last = props.egg.position
+	while t < 20.0:
+		_frame(lab)
+		bare.step(FRAME)
+		t += FRAME
+		differs = differs or not is_equal_approx(m.core_c(), bare.core_c()) or m.input("doneness") != bare.input("doneness") or m.status() != bare.status()
+		worst_jump = maxf(worst_jump, props.egg.position.distance_to(last))
+		last = props.egg.position
+		if path[-1] != props.egg_spot:
+			path.append(props.egg_spot)
+		if props.carrying and cat.mode == "grab" and not times.has("grab"):
+			times["grab"] = t
+		if props.carrying and t - times.get("grab", t) > MeltCookProps.REACH_S + FRAME:
+			var paws := MeltCookProps.egg_paws(props.egg.position, cat.global_position)
+			worst_gap = maxf(worst_gap, maxf(cat.hand_point(0).distance_to(paws[0]), cat.hand_point(1).distance_to(paws[1])))
+			worst_stretch = maxf(worst_stretch, maxf(cat.stretch(0), cat.stretch(1)))
+		if not times.has("out") and props.egg.position.distance_to(MeltCookProps.EGG_POT) > 0.1:
+			times["out"] = t
+		if not times.has("bowl") and props.egg_spot == "bowl":
+			times["bowl"] = t
+		if not times.has("cooled") and m.status() == "cooled":
+			times["cooled"] = t
+		if props.egg_spot == "bowl" and (last_steam >= 0.0 or props.steam_mold_k > 0.0):
+			if last_steam >= 0.0:
+				steam_up = steam_up or props.steam_mold_k > last_steam + 1e-6
+			last_steam = props.steam_mold_k
+		if t > 1.0 and not done_seen.has(props._lens_key[0]):
+			done_seen.append(props._lens_key[0])
+	var order := ["grab", "out", "bowl", "cooled"]
+	var in_order := order.all(func(k: String) -> bool: return times.has(k))
+	for i in order.size() - 1:
+		in_order = in_order and times.get(order[i], INF) < times.get(order[i + 1], -INF)
+	if not in_order or path != ["carry", "bowl"] or props.egg.position.distance_to(MeltCookProps.BOWL_EGG) > 0.03:
+		problems.append("the move: %s, times %s, at %s" % [str(path), str(times), str(props.egg.position)])
+	if worst_jump > 0.25:
+		problems.append("the egg jumped %.2f m in a frame" % worst_jump)
+	if worst_gap > PAW_GAP or worst_stretch > STRETCH_MAX:
+		problems.append("carrying: paws %.3f m off the egg, arms %.2f" % [worst_gap, worst_stretch])
+	if differs:
+		problems.append("the model's run changed with the move")
+	if steam_up or props.steam_mold_k > 0.0 or done_seen != [1.0] or cat.mode == "grab":
+		problems.append("in the bowl: steam rose %s, %.2f once cooled, the window %s, cat %s" % [steam_up, props.steam_mold_k, str(done_seen), cat.mode])
+	lab.reset_run()
+	_frame(lab)
+	if props.egg_spot != "pot" or props.egg.position.distance_to(MeltCookProps.EGG_POT) > 0.03:
+		problems.append("다시: the egg %s at %s" % [props.egg_spot, str(props.egg.position)])
+	expect.call(problems.is_empty(), "melt-cook egg move: picked, the egg hops from the basket into the pot; cooked and let go, the bread cat takes it out with both paws and lays it in the cold-water bowl (let go, paws on, out of the pot, in the bowl, cooled, in that order; never more than 0.25 m a frame), never while the fire is on; the model runs as without the move; in the bowl the steam thins away, the window stays cooked; 다시 puts it back in the pot",
+		"; ".join(problems))
+	lab.queue_free()
+	await tree.process_frame
+
+
 # --- the tables -----------------------------------------------------------------------------------
 
 func check_tables() -> void:
@@ -759,17 +955,24 @@ func check_in_view() -> void:
 			inside.call(at.call(MeltCookProps.LENS_AT + corner * MeltCookProps.LENS_R), "the magnifier window")
 		inside.call(at.call(MeltCookProps.SHINY_AT + Vector3(0.0, MeltCookProps.EGG_R.y, 0.0)), "the shiny egg")
 		inside.call(at.call(MeltCookProps.BASKET_AT + Vector3(0.5, 0.0, 0.0)), "the basket")
-		for press: bool in [false, true]:
-			if press:
-				props.cat.grab(MeltCookProps.cat_point(), CatActor.facing(MeltCookProps.cat_point(), MeltCookProps.grip_point(MeltCookProps.TILT_MAX)), MeltCookProps.paw_points(MeltCookProps.grip_point(MeltCookProps.TILT_MAX), MeltCookProps.cat_point()), 0.4, MeltCookProps.CAT_LEAN_MAX)
+		inside.call(at.call(MeltCookProps.BOWL_EGG + Vector3(0.0, MeltCookProps.EGG_R.x, 0.0)), "the egg in the bowl")
+		inside.call(at.call(MeltCookProps.BOWL_AT + Vector3(0.0, MeltCookProps.BOWL_CRATE.y, MeltCookProps.BOWL_RT)), "the bowl's front")
+		inside.call(at.call(MeltCookProps.carry_point(0.5) + Vector3(0.0, MeltCookProps.EGG_R.y, 0.0)), "the carried egg")
+		var root := MeltCookProps.cat_point()
+		for pose: String in ["stand", "pour", "carry"]:
+			if pose == "pour":
+				props.cat.grab(root, CatActor.facing(root, MeltCookProps.grip_point(MeltCookProps.TILT_MAX)), MeltCookProps.paw_points(MeltCookProps.grip_point(MeltCookProps.TILT_MAX), root), 0.4, MeltCookProps.CAT_LEAN_MAX)
+			elif pose == "carry":
+				var egg := MeltCookProps.carry_point(0.5)
+				props.cat.grab(root, CatActor.facing(root, egg), MeltCookProps.egg_paws(egg, root), 0.15)
 			props.cat.advance(0.0)
 			var b := props.cat.bounds()
-			inside.call(at.call(b.position + Vector3(b.size.x * 0.5, b.size.y, b.size.z * 0.5)), "the cat's head%s" % [" pouring" if press else ""])
+			inside.call(at.call(b.position + Vector3(b.size.x * 0.5, b.size.y, b.size.z * 0.5)), "the cat's head (%s)" % pose)
 		var stove_share: float = (at.call(MeltCookProps.POT_AT) as Vector2).y - (at.call(MeltCookProps.POT_AT + Vector3(0.0, 1.0, 0.0)) as Vector2).y
 		seen.append("%s a metre is %.3f of the height" % [str(size), stove_share])
 		host.queue_free()
 		await tree.process_frame
-	expect.call(problems.is_empty(), "melt-cook in view: the handle, the pot (tipped too), the star mold, the magnifier window, the basket and the bread cat's head between the top band and the bottom %.0f%% (phone, desktop and tablet)" % ((1.0 - BOTTOM_FREE) * 100.0),
+	expect.call(problems.is_empty(), "melt-cook in view: the handle, the pot (tipped too), the star mold, the magnifier window, the basket, the cold-water bowl (the egg in it and on its way) and the bread cat's head (pouring, carrying too) between the top band and the bottom %.0f%% (phone, desktop and tablet)" % ((1.0 - BOTTOM_FREE) * 100.0),
 		"; ".join(problems.slice(0, 6) + seen))
 
 
@@ -871,6 +1074,10 @@ func check_piece() -> void:
 	lab.set_control("item", "egg")
 	for i in 5:
 		await tree.process_frame
+	if game.piece.global_position.distance_to(props.egg.position) > 0.05 or props.egg_spot != "hop" or props.shiny_egg.visible:
+		problems.append("the piece does not hop in with the shiny egg (%s, %s)" % [str(game.piece.global_position), props.egg_spot])
+	for i in 60:
+		await tree.process_frame
 	if game.piece.global_position.distance_to(MeltCookProps.EGG_POT) > 0.05 or props.shiny_egg.visible:
 		problems.append("the piece is not in the pot's shiny egg (%s)" % str(game.piece.global_position))
 	game.show_stage(-1, 3, true)
@@ -891,7 +1098,7 @@ func check_piece() -> void:
 	again.game.show_stage(-1, 3, false)
 	if (again.game as MeltCookGame).take_piece() != null:
 		problems.append("a finished spot still has a piece")
-	expect.call(problems.is_empty(), "melt-cook piece: shut in the basket's shiny egg (it hops a stamp) until the last stamp; at stage 3 the shiny egg is the one in the pot, the bread cat peels it (shell off, pieces on the stove) and the piece jumps down onto the table in front of the cat; a finished spot has no piece",
+	expect.call(problems.is_empty(), "melt-cook piece: shut in the basket's shiny egg (it hops a stamp) until the last stamp; at stage 3 the shiny egg hops into the pot with the piece in it, the bread cat peels it (shell off, pieces round it) and the piece jumps down onto the table in front of the cat; a finished spot has no piece",
 		"; ".join(problems))
 	lab.queue_free()
 	again.queue_free()
