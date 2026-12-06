@@ -251,10 +251,10 @@
 ##    (soil off with water, oil only with soap, the germs with soap in 20 s of rubbing), the one-finger rub judged
 ##    in the lab (a slow drag or a still finger is none; clean is judged while still rubbed), the Manipulator's
 ##    drag and hand guide, the places, no number, what matters in view, the spot, the opening and the piece.
-## 25g. 신 것과 미끈한 것 (tests/cabbage_checks.gd, #162 2026-12-01): Curie Island's seventh lab, its lines against
-##    docs/islands/curie-lines.md 7 (the detergent warning), the model against the textbook (the pH of vinegar, lemon, soapy
-##    water and baking soda water, the colours' bands, soda eating an acid up and stopping at its own pH), the judging (too
-##    much soda goes green, vinegar puts it right), the dropper's press and the bread cat, the thing buttons and the cups, the
+## 25g. 산과 염기 (tests/cabbage_checks.gd, #162 2026-12-01): Curie Island's seventh lab, its lines against
+##    docs/islands/curie-lines.md 7 (the detergent warning), the model against the textbook (the pH of vinegar and soapy
+##    water, the colours' bands, soapy water neutralising the red water's acid), the judging (too much soapy water goes
+##    green), the dropper's press and the bread cat, the one thing button a stage and the cups, the
 ##    water's colour, no number, what matters in view, the spot, the pictures, the opening and the piece.
 ## 25h. 이 지키기 (tests/tooth_checks.gd, #163 2026-12-01): Curie Island's eighth lab, its lines against
 ##    docs/islands/curie-lines.md 8 (stages 1-2's miss 밤이 지날 때까지), the model against the textbook (vinegar
@@ -631,7 +631,7 @@ func _run() -> void:
 	_expect(soap != null and soap.can_instantiate(), "soap checks compile", "")
 	if soap != null and soap.can_instantiate():
 		await soap.new(self, _expect).run()
-	print("== 신 것과 미끈한 것 (#162): Curie Island's seventh lab, its lines, model, judging, dropper, colours, view and piece ==")
+	print("== 산과 염기 (#162): Curie Island's seventh lab, its lines, model, judging, dropper, colours, view and piece ==")
 	var cabbage: GDScript = load("res://tests/cabbage_checks.gd")
 	_expect(cabbage != null and cabbage.can_instantiate(), "cabbage checks compile", "")
 	if cabbage != null and cabbage.can_instantiate():
