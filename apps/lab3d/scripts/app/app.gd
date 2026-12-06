@@ -27,7 +27,7 @@
 ##   --islands=open     every island of the list open for this run (an island in the making too, #75):
 ##                       its voyage, its tag on 섬 고르기's map, its map, no day limit (#77); not in the Play build
 ##   --store=owned|none|pending|fail  the stand-in store (#77, IslandStore.FakeStore); not in the Play build
-## A launch with any of the switches above, --sound= or --auto-* etc. (Quality.dev_run) shows a small "개발 실행"
+## A launch with any of the switches above, --sound= or --auto-* etc. (Quality.dev_run) shows a small "DEV"
 ## badge: it is a dev or measurement run and some of these switches turn the hand guide, the story and the
 ## sound off. The Play build never has them.
 ## The Play build reads only --quality=, --q-*, --fps= and --ui-size= (Quality.PLAY_ARGS, #77).

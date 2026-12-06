@@ -310,7 +310,7 @@ func check_direct_launch() -> void:
 	quality_script.set("_args_cache", saved_args)
 
 
-## The "개발 실행" badge (2026-12-06: a dev launch's --progress=bench --sound=0 turns the hand guide, the story and
+## The "DEV" badge (2026-12-06: a dev launch's --progress=bench --sound=0 turns the hand guide, the story and
 ## the sound off, and a tablet left like that looked broken): shown only when a dev switch is valid, never in the
 ## Play build (it drops those args), never without one; a picture only, on the top overlay layer.
 func check_dev_badge() -> void:
