@@ -70,6 +70,7 @@ func run() -> void:
 	await check_judging()
 	await check_drag()
 	await check_night()
+	await check_smooth()
 	await check_goals()
 	await check_no_numbers()
 	await check_screen_lock()
@@ -596,6 +597,94 @@ func check_night() -> void:
 		"darkest %.2f, now %.2f, %d stamps, volume %.2f, %s after %d frames" % [darkest, props.shown_night, props.sign.shown_nights, props.shown_volume, model.status(), frames])
 	lab.queue_free()
 	await tree.process_frame
+
+
+## The picture changes continuously (2026-12-06): the fridge door swings open and shut, the oven's fire grows and dies, the
+## dough's cap swells with the first rise, none of them in one frame. Stepped by hand at 60 fps: each value moves one way,
+## by at most its per-frame limit, starts near where it was (no jump) and ends at its stop.
+func check_smooth() -> void:
+	var lab := _lab()
+	tree.root.add_child(lab)
+	await tree.process_frame
+	var props: DoughProps = lab.props
+	var problems := []
+	lab.set_game_stage(2, 2, false)
+	var door_max := DoughProps.DOOR_OPEN_DEG * 1.6 / (DoughProps.DOOR_S * 60.0)
+	var fire_max := 1.6 / (DoughProps.FIRE_OFF_S * 60.0)
+	# To the fridge: the door opens.
+	lab.manipulation_started(DoughLab.BOWL_ID)
+	lab.manipulation_placed(DoughLab.BOWL_ID, Transform3D(Basis(), KitchenSet.table_point(DoughProps.COLD_X, DoughProps.BOWL_Z)))
+	var doors := [props.door_angle]
+	var puffs := [props.puff]
+	var volumes := [props.drawn_volume]
+	var radii := [props.cap.scale.x]
+	for k in 150:
+		lab._physics_process(STEP)
+		lab._process(STEP)
+		doors.append(props.door_angle)
+		puffs.append(props.puff)
+		volumes.append(props.drawn_volume)
+		radii.append(props.cap.scale.x)
+	problems.append_array(_ramp("door", doors, door_max, DoughProps.DOOR_OPEN_DEG * 0.9, true))
+	if absf(props.door_angle - DoughProps.DOOR_OPEN_DEG) > 0.01 or doors[1] > door_max:
+		problems.append("the door ends at %.1f deg, first frame %.2f" % [props.door_angle, doors[1]])
+	# The dough rises a little in the fridge: the cap swells, the picture follows the volume at a limited pace.
+	problems.append_array(_ramp("puff", puffs, 0.05, 0.25, true))
+	problems.append_array(_ramp("cap radius", radii, 0.005, 0.02, true))
+	problems.append_array(_ramp("drawn volume", volumes, DoughProps.VOLUME_RATE / 60.0 + 1e-6, 0.03, true))
+	if props.bubbles.multimesh.visible_instance_count < 1:
+		problems.append("no gas bubble after the rise in the fridge")
+	if absf(DoughProps.dough_top(props.drawn_volume) - (props.cap.position.y + props.cap.scale.y)) > 1e-4:
+		problems.append("the cap's top %.4f is not the dough's top %.4f" % [props.cap.position.y + props.cap.scale.y, DoughProps.dough_top(props.drawn_volume)])
+	# The door shuts and the fire grows as the bowl goes to the oven.
+	lab.manipulation_started(DoughLab.BOWL_ID)
+	lab.manipulation_placed(DoughLab.BOWL_ID, Transform3D(Basis(), DoughProps.bowl_point(DoughModel.WARM)))
+	doors = [props.door_angle]
+	var fires := [props.fire_size]
+	var flames := [props.fire.scale.x]
+	for k in 150:
+		lab._physics_process(STEP)
+		lab._process(STEP)
+		doors.append(props.door_angle)
+		fires.append(props.fire_size)
+		flames.append(props.fire.scale.x)
+	problems.append_array(_ramp("door shut", doors, door_max, DoughProps.DOOR_OPEN_DEG * 0.9, false))
+	problems.append_array(_ramp("fire", fires, 1.6 / (DoughProps.FIRE_ON_S * 60.0), 0.95, true))
+	problems.append_array(_ramp("flame size", flames, 0.06, 0.9, true))
+	if props.fire_size != 1.0 or props.door_angle != 0.0 or not props.shown_fire:
+		problems.append("by the oven: fire %.2f, door %.1f" % [props.fire_size, props.door_angle])
+	# Picked up: the fire dies down, not out at once.
+	lab.manipulation_started(DoughLab.BOWL_ID)
+	lab.manipulation_placed(DoughLab.BOWL_ID, Transform3D(Basis(), KitchenSet.table_point(DoughProps.COLD_X, DoughProps.BOWL_Z)))
+	fires = [props.fire_size]
+	for k in 90:
+		lab._physics_process(STEP)
+		lab._process(STEP)
+		fires.append(props.fire_size)
+	problems.append_array(_ramp("fire out", fires, fire_max, 0.95, false))
+	expect.call(problems.is_empty(), "dough smooth: the fridge door swings open and shut, the fire grows and dies down, the dough's cap swells and its picture follows the volume, each by a bounded step a frame, no jump",
+		"; ".join(problems))
+	lab.queue_free()
+	await tree.process_frame
+
+
+## `values` (one a frame) move one way (`up`), each step at most `step_max`, the first step well under it (no jump), the
+## whole change at least `total_min`.
+static func _ramp(label: String, values: Array, step_max: float, total_min: float, up: bool) -> Array:
+	var out := []
+	var worst := 0.0
+	for i in range(1, values.size()):
+		var d: float = (float(values[i]) - float(values[i - 1])) * (1.0 if up else -1.0)
+		if d < -1e-9:
+			out.append("%s goes back at frame %d" % [label, i])
+			break
+		worst = maxf(worst, d)
+	if worst > step_max:
+		out.append("%s steps %.4f in a frame (limit %.4f)" % [label, worst, step_max])
+	var total := absf(float(values[values.size() - 1]) - float(values[0]))
+	if total < total_min:
+		out.append("%s changes only %.3f (at least %.3f)" % [label, total, total_min])
+	return out
 
 
 # --- the goals ------------------------------------------------------------------------------------

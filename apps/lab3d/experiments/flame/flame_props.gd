@@ -113,6 +113,12 @@ const LANTERN_R := 0.17
 const LANTERN_SWAY := 0.06
 const LANTERN_SWAY_RATE := 1.4
 const LANTERN_PALE := 0.65
+## A lantern lights up (and goes out) over LANTERN_ON_S (2026-12-06; no one-frame change): its colour rises from the pale one,
+## it swells a little on the way (LANTERN_POP, a share of its radius) and a soft halo (LANTERN_HALO times its radius, one
+## flat mesh) rises with it.
+const LANTERN_ON_S := 0.8
+const LANTERN_POP := 0.22
+const LANTERN_HALO := 2.6
 
 var lab: Node3D
 var cat: CatActor
@@ -126,6 +132,7 @@ var grains: MultiMeshInstance3D
 var sparks: MultiMeshInstance3D
 var lanterns: Node3D
 var lantern_mesh: MeshInstance3D
+var lantern_halo: MeshInstance3D
 
 ## The powder on the spoon; what is shown now (tests): the palettes (old, new), how far the new one has climbed, the flare,
 ## the spoon's tilt, the tallest tongue's scale, the sparks drawn, the lanterns lit and their sway.
@@ -141,6 +148,11 @@ var shown_grains := 0
 var shown_ember := Vector3.ZERO
 var shown_lit := -1
 var shown_sway := 0.0
+## How lit each lantern is now (0 pale .. 1 lit; tests) and where they are going.
+var lamps := [0.0, 0.0, 0.0]
+var _lamp_to := [0.0, 0.0, 0.0]
+var _snap_lamps := true
+var _lamps_drawn := ""
 var rainbow := false
 var _t := 0.0
 var _burst_t := -INF
@@ -201,6 +213,17 @@ func build(parent: Node3D) -> void:
 	lantern_mesh.material_override = ArtKit.lit_material()
 	lantern_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	lanterns.add_child(lantern_mesh)
+	lantern_halo = MeshInstance3D.new()
+	lantern_halo.name = "LanternHalo"
+	var halo_material := StandardMaterial3D.new()
+	halo_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	halo_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	halo_material.vertex_color_use_as_albedo = true
+	halo_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	halo_material.no_depth_test = false
+	lantern_halo.material_override = halo_material
+	lantern_halo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	lanterns.add_child(lantern_halo)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 167
 	for i in SPARKS:
@@ -288,6 +311,7 @@ func finish_pose(m: FlameModel) -> void:
 	rainbow = true
 	_heap = false
 	_cheered = FlameModel.LIT
+	_snap_lamps = true
 	advance(0.0, -1.0, m, 1.0)
 
 
@@ -306,7 +330,7 @@ func advance(delta: float, pour_t: float, m: FlameModel, light: float) -> void:
 	_grains(pour_t)
 	_fire()
 	_sparks()
-	_lanterns(m)
+	_lanterns(m, delta)
 	_cat(delta, m)
 
 
@@ -432,33 +456,66 @@ func _sparks() -> void:
 		mm.set_instance_color(SPARKS + e, c)
 
 
-## Stage 3's lanterns: shown for the order task, lit as far as the order has come, swaying a little.
-func _lanterns(m: FlameModel) -> void:
+## Stage 3's lanterns: shown for the order task, lit as far as the order has come (each rises to lit, or goes out, over
+## LANTERN_ON_S), swaying a little.
+func _lanterns(m: FlameModel, delta: float) -> void:
 	var on := m.task() == FlameModel.ORDER
 	lanterns.visible = on
 	if not on:
+		_snap_lamps = true
+		_lamp_to = [0.0, 0.0, 0.0]
+		lamps = [0.0, 0.0, 0.0]
 		return
 	var lit := FlameModel.SEQUENCE.size() if rainbow else m.step_count()
-	_show_lanterns(lit, on)
+	shown_lit = lit
+	for i in lamps.size():
+		_lamp_to[i] = 1.0 if i < lit else 0.0
+		lamps[i] = _lamp_to[i] if _snap_lamps else move_toward(float(lamps[i]), float(_lamp_to[i]), delta / LANTERN_ON_S)
+	_snap_lamps = false
+	_draw_lanterns()
 	shown_sway = LANTERN_SWAY * sin(_t * LANTERN_SWAY_RATE)
 	lanterns.rotation = Vector3(0.0, 0.0, shown_sway)
 
 
-func _show_lanterns(lit: int, on: bool) -> void:
-	if lit == shown_lit and lantern_mesh.mesh != null:
+## The lanterns as `lamps` say, rebuilt only while one is changing.
+func _draw_lanterns() -> void:
+	var key := str(lamps)
+	if key == _lamps_drawn and lantern_mesh.mesh != null:
 		return
-	shown_lit = lit
+	_lamps_drawn = key
 	var b := ArtKit.builder()
 	b.ao_min = 1.0
+	var halo := ArtKit.builder()
+	halo.ao_min = 1.0
+	var any := false
 	for i in FlameModel.SEQUENCE.size():
-		var color: Color = PALETTES[FlameModel.hue_of(float(FlameModel.SEQUENCE[i]))][1]
-		if i >= lit:
-			color = color.lerp(Color.WHITE, LANTERN_PALE)
+		var full: Color = PALETTES[FlameModel.hue_of(float(FlameModel.SEQUENCE[i]))][1]
+		var amount := smoothstep(0.0, 1.0, float(lamps[i]))
+		var color := full.lerp(Color.WHITE, LANTERN_PALE).lerp(full, amount).lightened(0.18 * amount)
 		var at := Vector3(i * LANTERN_GAP, -LANTERN_STRING, 0.0)
+		var pop := 1.0 + LANTERN_POP * sin(PI * amount)
 		b.add_cylinder(Transform3D(Basis(), at), 0.008, 0.008, LANTERN_STRING, 4, LID)
-		b.add_sphere(Transform3D(Basis(), at), LANTERN_R, 4, 10, color)
+		b.add_sphere(Transform3D(Basis(), at), LANTERN_R * pop, 4, 10, color)
 		b.add_cylinder(Transform3D(Basis(), at + Vector3.UP * (LANTERN_R - 0.03)), 0.07, 0.07, 0.06, 8, BRASS)
+		if amount > 0.0:
+			any = true
+			var glow := full.lightened(0.35)
+			glow.a = 0.7 * amount
+			var rim := glow
+			rim.a = 0.0
+			var centre := at + Vector3(0.0, 0.0, -0.02)
+			var reach := LANTERN_R * LANTERN_HALO * (0.6 + 0.4 * amount)
+			for k in 16:
+				var a0 := TAU * k / 16.0
+				var a1 := TAU * (k + 1) / 16.0
+				halo.add_triangle([centre, centre + Vector3(cos(a0), sin(a0), 0.0) * reach, centre + Vector3(cos(a1), sin(a1), 0.0) * reach], [glow, rim, rim], Vector3.BACK)
 	lantern_mesh.mesh = b.commit()
+	lantern_halo.mesh = halo.commit() if any else null
+
+
+func _show_lanterns(lit: int, on: bool) -> void:
+	shown_lit = lit
+	_draw_lanterns()
 	lanterns.visible = on
 
 
