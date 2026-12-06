@@ -1,20 +1,22 @@
 ## The 되돌릴 수 있을까? piece game (#158; curie-lines.md 3: "달걀 바구니에 반짝이는 달걀이 하나 있어! 수상해."
 ## … "익은 채 그대로! 조각이다!"): the piece is shut in the shiny egg of the basket on the table's right. Each
 ## of the first two stamps gives the egg a little hop in its basket; at stage 3 (with the egg item) the
-## shiny egg is the one in the pot, and the last stamp (cooked, cooled and still cooked) lets the bread
-## cat peel it: the shell cracks into pieces on the stove, the piece pops up out of the egg and jumps
-## down onto the table in front of the cat; the screen then flies it to the cat. Visual only.
+## shiny egg is the one in the pot (then in the cold-water bowl, once the cat has moved it there), and the
+## last stamp (cooked, cooled and still cooked) lets the bread cat peel it: the shell cracks into pieces,
+## the piece pops up out of the egg and jumps down onto the table in front of the cat; the screen then
+## flies it to the cat. Visual only.
 class_name MeltCookGame
 extends LabGame
 
 ## A stamp's hop of the shiny egg in the basket (m, s), the piece's rise out of the peeled egg (m, s), its
-## jump to the table in front of the cat (s; where it lands from the cat's feet, on the table's top).
+## jump to the table in front of the cat (s; where it lands from the cat's feet, on the table's top: right
+## of the cold-water bowl's crate, which stands right in front of the cat).
 const HOP := 0.14
 const HOP_S := 0.45
 const RISE := 0.7
 const RISE_S := 0.5
 const FLIGHT_S := 1.2
-const LAND_FROM_CAT := Vector3(0.0, 0.0, 0.75)
+const LAND_FROM_CAT := Vector3(0.75, 0.0, 0.9)
 const HIGHLIGHT_R := 0.62
 ## The piece's size while it hides in the egg (a share of the round's), small enough to be inside the shell.
 const HIDDEN := 0.55
@@ -29,10 +31,13 @@ func build() -> void:
 	_jump(0)
 
 
-## Where the shiny egg is now (world): in the pot with the egg item at stage 3, else in the basket.
+## Where the shiny egg is now (world): with the egg item at stage 3 where the props have it (hopping into
+## the pot, in the pot, carried to the bowl, in the bowl), else in the basket.
 func egg_center() -> Vector3:
 	var l: Variant = lab
 	if l != null and "model" in l and l.model != null and l.model.is_egg() and l.model.site() >= MeltCookModel.SHINY:
+		if "props" in l and l.props != null and l.props.egg != null:
+			return l.props.egg.position
 		return MeltCookProps.EGG_POT
 	return MeltCookProps.SHINY_AT
 
