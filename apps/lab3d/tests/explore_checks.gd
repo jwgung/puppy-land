@@ -316,6 +316,8 @@ func check_direct_launch() -> void:
 func check_dev_badge() -> void:
 	var problems := []
 	var dev := PackedStringArray(["--progress=bench", "--sound=0"])
+	# The list is spelled out on purpose (an expected value, not a copy to follow): a switch added to
+	# DEV_KEYS or DEV_RUN_PREFIXES without a line here is not tested, and one dropped fails here.
 	for arg in ["--progress=bench", "--sound=0", "--experiment=orbit", "--island=curie", "--islands=open", "--store=none",
 			"--auto-drag=2", "--demo-title", "--ctl-angle=3", "--screen=settings", "--camera=top", "--sidebar=1", "--scroll-to=3", "--ask=show"]:
 		if not Quality.dev_run(PackedStringArray([arg]), false):
@@ -329,6 +331,8 @@ func check_dev_badge() -> void:
 	var badge := App.dev_badge(dev, false)
 	if badge == null or badge.text != Locale.t("app.dev_run") or badge.mouse_filter != Control.MOUSE_FILTER_IGNORE or badge.modulate.a >= 1.0:
 		problems.append("the badge is not a faint, touch-through label of app.dev_run")
+	if Locale.t("app.dev_run") == "app.dev_run":   # a missing key reads back as itself
+		problems.append("app.dev_run has no translation")
 	if badge != null:
 		badge.free()
 	var quality_script: GDScript = load("res://scripts/core/quality.gd")

@@ -339,7 +339,7 @@ Android 뒤로가기 한 번이 두 번 오는 문제(2026-10-29, SM-X115 Androi
 - **글**: 첫 이야기 8쪽과 끝 이야기 3쪽(2026-11-01 전 2쪽)과 별이 하늘에 닿은 뒤의 2줄(`finale_after`, #118)과 다음 섬이 열렸을 때의 퍼피 말(`finale_next`, #118)과 끝 이야기의 다시 당기기 말(`finale_retry`)은 섬마다 `content/story/<섬>.json`(`who`: `dugi`·`puppy`, `face`: 표정(아래 "대화 표정"))과 그 말 `content/locale/<언어>/story/<섬>.json`(`text`), 퍼피 단서는 실험 JSON마다 `story.clue`(`ExperimentRegistry`가 확인). 모두 사용자가 정한 문장 그대로(시험).
 - **저장** (`ProgressStore`, `user://progress.cfg`의 새 구역, 도장 구역과 따로): `[story]` `prologue`·`finale` = true(본 뒤. 끝 이야기는 끝나거나 건너뛰었을 때 저장하고, 도중에 뒤로가기·앱 종료로 나가면 다음에 지도를 열 때 처음부터 다시 나온다, #108), `[clues]` 장소 = true(단서를 말한 뒤), `[pieces]` 장소 = false(실험에서 찾음, 지도에서 전망대로 날아갈 차례) / true(날아감). 키가 없으면 날아간 것으로 본다: 이야기 전 저장(이미 도장 3개인 장소)은 찾은 조각으로 세고 날아가기는 다시 하지 않는다. 이상한 값은 "안 봄/날아감"으로 읽는다.
 - **켜고 끄기** (`Story.enabled`): 아이의 앱에서만 켠다. 측정·확인 실행(`--progress=bench`, `--auto-drag`, `--auto-release`, `--demo-celebrate`, `--demo-flag`, `--sound=0`)은 끔(첫 이야기·단서·조각·문장 모두 없음, 진행도 쓰지 않음). 화면 찍기는 `--demo-story`(아래)로만 켜고 그때는 `progress-bench.cfg`만 쓴다.
-- **개발 실행 표시** (2026-12-06): 개발 인자(`Quality.DEV_RUN_PREFIXES`: `--progress=`·`--sound=`·`--experiment=`·`--auto-*` 등)가 하나라도 있는 실행은 화면 위쪽 가장자리에 작고 옅은 "개발 실행"(`app.dev_run`) 표시가 뜬다(`App.dev_badge`, 최상위 오버레이, 터치를 받지 않음). 이 인자들이 손 안내·이야기·소리를 끄므로, 개발 중 인자가 남은 채 실기기에서 안내가 안 보이는 일을 알아보게 한다. Play 빌드는 이 인자를 버려서(`Quality.play_args`) 표시가 나오지 않는다.
+- **개발 실행 표시** (2026-12-06): 개발 인자(`Quality.DEV_KEYS`의 `--<key>=`와 `Quality.DEV_RUN_PREFIXES`: `--progress=`·`--sound=`·`--experiment=`·`--auto-*` 등)가 하나라도 있는 실행은 화면 위쪽 가장자리에 작고 옅은 "개발 실행"(`app.dev_run`) 표시가 뜬다(`App.dev_badge`, 최상위 오버레이, 터치를 받지 않음). 개발·측정 실행이라는 표시이고, 이 인자 중 일부(`--progress=bench`·`--sound=0`·`--auto-*` 등)가 손 안내·이야기·소리를 끄므로, 개발 중 인자가 남은 채 실기기에서 안내가 안 보이는 일을 알아보게 한다. Play 빌드는 이 인자를 버려서(`Quality.play_args`) 표시가 나오지 않는다.
 
 | 부분 | 언제 | 무엇 |
 |---|---|---|
@@ -924,7 +924,7 @@ adb shell am start -n jwgung.puppyland/com.godot.game.GodotAppLauncher \
 | `--fps=1` | fps 표시 |
 | `--progress=bench` | 진행(도장·깃발)을 `progress-bench.cfg`에만 읽고 쓴다. `tools/bench_device.sh`가 늘 넘긴다(지도 측정이 아이의 깃발 올리기를 써 버리지 않게) |
 | `--sound=<0\|1>` | 0 = 소리 없이(효과음·음악 없음, 소리 설정을 쓰지 않음). `--auto-drag`·`--auto-release`·`--demo-celebrate`는 기본 0, 1이면 켬 |
-| (위 개발 인자가 하나라도) | 화면 위쪽에 작고 옅은 "개발 실행" 표시(`Quality.dev_run`, `App.dev_badge`): 손 안내·이야기·소리가 꺼진 줄 모르고 보는 일을 막는다. Play 빌드에는 없음 |
+| (위 개발 인자가 하나라도) | 화면 위쪽에 작고 옅은 "개발 실행" 표시(`Quality.dev_run`, `App.dev_badge`): 개발·측정 실행이라는 표시로, 손 안내·이야기·소리가 꺼진 줄 모르고 보는 일을 막는다. Play 빌드에는 없음 |
 | `--camera=<front\|three_quarter\|top\|side\|follow\|orbit>` | 카메라 모드 |
 | `--ctl-<조건 id>=<값>` | 조건 값(예: `--ctl-angle=30`, `--ctl-material=rubber`) |
 | `--sidebar=open` | 사이드바를 연 채 시작 |

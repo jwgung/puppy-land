@@ -28,7 +28,8 @@
 ##                       its voyage, its tag on 섬 고르기's map, its map, no day limit (#77); not in the Play build
 ##   --store=owned|none|pending|fail  the stand-in store (#77, IslandStore.FakeStore); not in the Play build
 ## A launch with any of the switches above, --sound= or --auto-* etc. (Quality.dev_run) shows a small "개발 실행"
-## badge: they turn the hand guide, the story and the sound off, and the Play build never has them.
+## badge: it is a dev or measurement run and some of these switches turn the hand guide, the story and the
+## sound off. The Play build never has them.
 ## The Play build reads only --quality=, --q-*, --fps= and --ui-size= (Quality.PLAY_ARGS, #77).
 ## plus the experiment screen's --camera / --ctl-<id> / --sidebar / --scroll-to / --auto-release / --auto-drag.
 class_name App
@@ -415,20 +416,26 @@ func _demo_story(value: String) -> Dictionary:
 	return {}
 
 
-## The small "dev run" mark in a corner of a launch with dev switches (Quality.dev_run), else null: those
-## switches turn the hand guide, the story and the sound off. A picture only (it takes no touch).
+## The "dev run" badge: how far the corner buttons (the lab's 더보기, the map's settings) reach in from the
+## right edge, and how faint the badge is.
+const DEV_BADGE_GAP := 110.0
+const DEV_BADGE_ALPHA := 0.5
+
+
+## The small "dev run" mark in a corner of a launch with dev switches (Quality.dev_run), else null: some of
+## those switches turn the hand guide, the story and the sound off. A picture only (it takes no touch).
 static func dev_badge(args: PackedStringArray, play: bool) -> Label:
 	if not Quality.dev_run(args, play):
 		return null
 	var badge := Ui.label(Locale.t("app.dev_run"), "MutedLabel")
 	badge.name = "DevRunBadge"
-	badge.modulate.a = 0.5
+	badge.modulate.a = DEV_BADGE_ALPHA
 	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	# Top edge, left of the corner buttons (the lab's 더보기, the map's settings): clear of the dialogue box.
+	# Top edge, left of the corner buttons: clear of the dialogue box.
 	badge.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 2)
 	badge.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	badge.offset_left -= 110.0
-	badge.offset_right -= 110.0
+	badge.offset_left -= DEV_BADGE_GAP
+	badge.offset_right -= DEV_BADGE_GAP
 	return badge
 
 
