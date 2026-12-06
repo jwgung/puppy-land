@@ -47,11 +47,13 @@ const SAND_CATCH_UM := 5.0
 const CHARCOAL_PASS := 0.05
 ## The pour (kettles per play second at a full tilt), how long the column takes to let water through (a
 ## first-order lag, s), how much must come through for the jar to count (of a kettle), what is "nothing
-## left on its way".
+## left on its way" once the pour has stopped (the last of it counts as through then; while water still
+## comes in the column keeps it: a full-tilt pour stands about POUR_RATE * DRAIN_S = 0.27 deep on the
+## filter, and after the pour it runs through in about 2.3 s).
 const POUR_RATE := 0.3
 const DRAIN_S := 0.9
 const ENOUGH := 0.6
-const DRAINED := 0.01
+const DRAINED := 0.02
 ## The jar's water counts as muddy / coloured past these shares.
 const MUDDY := 0.5
 const COLOURED := 0.5
@@ -191,7 +193,9 @@ func _step_pour(dt: float) -> void:
 	set_input("kettle", input("kettle") - out)
 	var column := input("column") + out
 	var through := column * (1.0 - exp(-dt / DRAIN_S))
-	if column - through < DRAINED:
+	# (Only once nothing more comes in: a step's inflow, 0.005 at a full tilt, is far below DRAINED, so
+	# snapping while pouring would empty the column every step and nothing would ever stand on the filter.)
+	if out <= 0.0 and column - through < DRAINED:
 		through = column
 	set_input("column", column - through)
 	if through <= 0.0:
