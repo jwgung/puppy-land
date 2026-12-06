@@ -4,8 +4,10 @@
 ## 식초와 소다 / 식초만 / 소다와 물) and taps the spoon (a hold object with the tap hand guide, as the ink spot's and the
 ## cabbage's dropper): the cat tips it over the mouth, the soda falls in and, where the two meet, the bottle fizzes, the foam
 ## climbs and the balloon fills with a spring's wobble. The cat cheers when the balloon is full and tilts its head when nothing
-## comes. Stage 3 stands the closed bottle on the scale (the bottle moves onto its plate; the dial's needle stays on the mark
-## of its first place, the plate shivers a hair's breadth while the bottle fizzes).
+## comes. Stage 3 stands the closed bottle on the scale with the soda spoon on a stand on the same plate, so the first
+## weight has the soda in it (user, 2026-12-07: "소다 무게가 포함된 무게라고 해줘야지"): the soda only moves on the scale from
+## the spoon into the bottle, the dial's needle stays on the mark of its first place and the plate shakes a little while
+## the bottle fizzes.
 ##
 ## Model: BubbleModel (rules; states only). The lab only draws it (EarthLab): the stages are judged on its status
 ## ("inflated" stage 1, "nothing" stage 2, "weighed" stage 3), never on a number on the screen.
@@ -200,6 +202,17 @@ func _process(delta: float) -> void:
 
 
 # --- what the panels and the cast read ------------------------------------------------------------
+
+## What stands on the scale's plate now (g; empty off the scale): the closed bottle (its glass, what is in it, the gas in
+## its balloon) and the soda still on the spoon on the plate's stand. Pouring moves the soda from one to the other, so the
+## sum is always the first weight, the soda in it (the screen shows no number: the needle stays on its mark).
+func plate_load() -> Dictionary:
+	var m := model as BubbleModel
+	if not m.on_scale():
+		return {}
+	var on_spoon := 0.0 if m.poured() else BubbleModel.SODA_G
+	return {"bottle": m.mass() - on_spoon, "spoon": on_spoon}
+
 
 func _redraw() -> void:
 	pass
