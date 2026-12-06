@@ -23,9 +23,10 @@ var cat: CatActor
 var dugi: DugiActor
 var _back_nudge: Tween              # ← 돌아가기's nudge (nudge_back), null: none
 var puppy: PuppyActor
-## The island's keeper (the fox on the hutton island, Island.keeper; null on an island without one):
-## the guide walks FOX_LEAD x FOLLOW_LAG (1.2 m) ahead of the cat along the way and stands with the trio (#120).
-var fox: Node3D
+## The island's keeper (Island.keeper: the fox on the hutton island, 야옹이 on the curie island; null on an island
+## without one): the guide walks KEEPER_LEAD x FOLLOW_LAG (1.2 m) ahead of the cat along the way and stands with
+## the trio (#120; 야옹이 too since 2026-12-06: it was missing from its map).
+var keeper: Node3D
 var map: MapIsland
 var world: Node3D
 var env: WorldEnvironment
@@ -53,10 +54,11 @@ var _route := PackedVector2Array()   # the way (x, z) from the cat to the spot's
 var _route_at := PackedFloat32Array()   # its length up to each point
 var _walk_last: Dictionary = {}      # actor -> its last position on the ground (its steps)
 var _walk_heading: Dictionary = {}   # actor -> its recent velocity (x, z; its facing)
-var _fox_side := 1.0               # the side of the way the guide leads on this walk (+1 left, -1 right)
-var _fox_from := Vector2.ZERO      # the guide's (along, side) m from the way's start when the walk began
-var _fox_stop := 0.0               # m along the way beside the guide's place at the spot (it walks no further)
-var _fox_fix := Vector2.ZERO       # its start minus that point's place by the way (_fox_frame), eased out as it joins
+var _keeper_side := 1.0               # the side of the way the guide leads on this walk (+1 left, -1 right)
+var _keeper_from := Vector2.ZERO      # the guide's (along, side) m from the way's start when the walk began
+var _keeper_stop := 0.0               # m along the way beside the guide's place at the spot (it walks no further)
+var _keeper_fix := Vector2.ZERO       # its start minus that point's place by the way (_keeper_frame), eased out as it joins
+var _ways_to_stand: Dictionary = {}   # spot id -> the ways that come to its stand (_ways_to)
 ## The spot the three stand at (its index; -1: the square). Saved as the store's last spot on arrival.
 var rest_spot := -1
 var _down := [Vector2.INF, false]    # screen point of the press, cancelled (a drag)
@@ -122,9 +124,10 @@ const STROLL_SETTLE := 0.15
 var _stroll := {}                  # {route, at (lengths along it), t, total}
 ## Two places nearer than this go straight there (a short step on the square); farther, by the paths.
 const ROUTE_STRAIGHT_MAX := 1.2
-const FOLLOW_HOPS := {"Puppy": [0.33, 0.8], "Dugi": [0.66, 0.65], "Fox": [0.5, 0.7]}   # phase (share of a hop), height share
+const FOLLOW_HOPS := {"Puppy": [0.33, 0.8], "Dugi": [0.66, 0.65], "Fox": [0.5, 0.7], "Yaongi": [0.5, 0.7]}   # phase (share of a hop), height share
 const FOLLOW_SPEED := 4.0            # m/s a follower may go to keep its place
 const KEEP_APART := 0.68             # m: no two of the three nearer than this while walking
+const FOLLOW_PASSES := 3             # times the followers are pushed apart a frame (while one still holds another)
 const HEADING_RATE := 12.0           # 1/s: how fast an actor's heading follows its steps
 const SETTLE_SHARE := 0.2            # the last share of the walk they step into the group's places
 const TURN_RATE := 14.0              # 1/s the actors turn towards where they go
@@ -183,9 +186,9 @@ func _ready() -> void:
 	puppy = PuppyActor.new()
 	world.add_child(dugi)
 	world.add_child(puppy)
-	if island.keeper == "fox":
-		fox = IslandCast.fox_model()
-		world.add_child(fox)
+	if island.keeper != "":
+		keeper = IslandCast.keeper_model(island.keeper)
+		world.add_child(keeper)
 	for actor: Node3D in walkers():
 		actor.scale = Vector3.ONE * ACTOR_SCALE
 
@@ -674,7 +677,7 @@ func trio_spot(actor: Node3D) -> Vector3:
 	if rest_spot >= 0:
 		return group_at(_spots[rest_spot]).get(actor, _spots[rest_spot].stand)
 	var right := Vector2(cos(TRIO_YAW), -sin(TRIO_YAW))
-	var place := {puppy: -1.0, cat: 0.0, dugi: 1.0, fox: 2.0} if fox != null else {puppy: -1.0, cat: 0.0, dugi: 1.0}
+	var place := {puppy: -1.0, cat: 0.0, dugi: 1.0, keeper: 2.0} if keeper != null else {puppy: -1.0, cat: 0.0, dugi: 1.0}
 	var at: Vector2 = map.trio_row() + right * TRIO_GAP * float(place.get(actor, 0.0))
 	return Vector3(at.x, map.walk_height(at.x, at.y), at.y)
 
@@ -689,50 +692,81 @@ func group_at(spot: Dictionary) -> Dictionary:
 	var left := Vector2(-back.y, back.x)   # the left of one facing -back (a model faces +z, its left is +x)
 	var out := {"facing": atan2(-back.x, -back.y)}
 	var places: Array = []
+	var together := false
 	for shape: Vector2 in GROUP_SHAPES:
 		places = [stand + back * shape.x + left * shape.y, stand + back * shape.x - left * shape.y]
-		if places.all(func(p: Vector2) -> bool: return _clear_ground(p)):
+		together = places.all(func(p: Vector2) -> bool: return _clear_ground(p))
+		if together:
 			break
+	if not together:   # (no shape clear on both sides, the curie spring's pond behind the stand: each side on its own)
+		for i in 2:
+			var side := 1.0 if i == 0 else -1.0
+			for shape: Vector2 in GROUP_SHAPES + GROUP_SHAPES_MORE:
+				var p: Vector2 = stand + back * shape.x + left * shape.y * side
+				if _clear_ground(p) and p.distance_to(places[1 - i]) >= KEEP_APART:
+					places[i] = p
+					break
+			places[i] = _dry(places[i])
 	out[cat] = Vector3(stand.x, map.walk_height(stand.x, stand.y), stand.y)
 	for i in 2:
 		var p: Vector2 = places[i]
 		out[[puppy, dugi][i]] = Vector3(p.x, map.walk_height(p.x, p.y), p.y)
-	if fox != null:   # the guide: beside the group, out past Puppy or Dugi (the first clear)
-		var guide: Vector2 = stand + left * FOX_SIDE
-		for shape: Vector2 in FOX_SHAPES:
-			var p := stand + back * shape.x + left * shape.y
-			if _clear_ground(p) and places.all(func(q: Vector2) -> bool: return q.distance_to(p) >= KEEP_APART):
+	if keeper != null:   # the guide: beside the group, out past Puppy or Dugi (the first clear)
+		var guide: Vector2 = stand + left * KEEPER_SIDE
+		# (the first clear one also off the ways that come to the stand; none: the clear one farthest off them)
+		var ways := _ways_to(spot)
+		var farthest := -1.0
+		var shapes: Array = KEEPER_SHAPES + KEEPER_SHAPES_MORE
+		for k in shapes.size() + 24:
+			var p: Vector2 = stand + back * shapes[k].x + left * shapes[k].y if k < shapes.size() \
+				else stand + Vector2.from_angle(TAU * (k - shapes.size()) / 12.0) * (1.3 if k - shapes.size() < 12 else 1.8)
+			if not (_clear_ground(p) and places.all(func(q: Vector2) -> bool: return q.distance_to(p) >= KEEP_APART)):
+				continue
+			var off := INF
+			for way: PackedVector2Array in ways:
+				off = minf(off, _way_distance(way, p))
+			if off > farthest:
 				guide = p
+				farthest = off
+			if off >= KEEPER_WAY_CLEAR:
 				break
-		out[fox] = Vector3(guide.x, map.walk_height(guide.x, guide.y), guide.y)
+		out[keeper] = Vector3(guide.x, map.walk_height(guide.x, guide.y), guide.y)
 	return out
 
 
 ## (back, side) m of Puppy's and Dugi's places from the cat's (Dugi mirrored), in the order tried.
 const GROUP_SHAPES := [Vector2(GROUP_BACK, GROUP_SIDE), Vector2(0.35, 0.72), Vector2(0.0, 0.8), Vector2(-0.3, 0.8)]
+## Tried for each side on its own when no shape is clear on both (beside the landmark, farther out).
+const GROUP_SHAPES_MORE := [Vector2(-0.6, 0.8), Vector2(0.0, 1.2), Vector2(-0.6, 1.2), Vector2(0.8, 1.0)]
 const STAGE_CLEAR := 0.3             # m a group place keeps off a stage's edge
 ## The keeper's place at a spot (#120): (back, side) m from the cat's, the ones tried in order.
-const FOX_SIDE := 1.25
-## On the walk the guide walks the cat's own way FOX_LEAD x FOLLOW_LAG ahead of it (2026-11-16 user: it
+const KEEPER_SIDE := 1.25
+## On the walk the guide walks the cat's own way KEEPER_LEAD x FOLLOW_LAG ahead of it (2026-11-16 user: it
 ## lagged behind the cat and cut over the grass). Its place on the walk is a function of the walk's time
-## (fox_walk_point), never of the frames: the same at 20 and 60 fps. Over FOX_JOIN_S at the start it steps
-## from where it stood onto the way, passing Dugi, Puppy and the cat FOX_WIDE m to its own side; it then walks FOX_LINE m
+## (keeper_walk_point), never of the frames: the same at 20 and 60 fps. Over KEEPER_JOIN_S at the start it steps
+## from where it stood onto the way, passing Dugi, Puppy and the cat KEEPER_WIDE m to its own side; it then walks KEEPER_LINE m
 ## off the way's middle (on the path), never on past the point beside its place; over the walk's last
-## FOX_TAIL_SHARE (FOX_TAIL_S s at least and at most) it steps into its place by the group: it is in it
-## before the cat stops (fox_settle: from FOX_TAIL_M m before it) and waits there (no snap).
-const FOX_LEAD := 1.5
-const FOX_JOIN_S := 0.7
-const FOX_WIDE := 0.9
-const FOX_LINE := 0.15
-const FOX_JOIN_SHARE := 0.45
-const FOX_JOIN_REACH := 1.5        # m each way the way's direction is averaged over while the guide joins it
-const FOX_TAIL_SHARE := 0.3
-const FOX_TAIL_S := [0.5, 1.0]
-const FOX_TAIL_M := 2.0
-const FOX_CATCH := 4.0             # m/s the guide may gain on the cat while it comes up
-const FOX_STAGE_CLEAR := 0.1       # m the guide keeps off a stage's edge on the walk
-const FOX_SIDE_TRY_S := 0.05       # s between the walk's instants tried for the guide's side
-const FOX_SHAPES := [Vector2(0.2, FOX_SIDE), Vector2(0.2, -FOX_SIDE), Vector2(GROUP_BACK + 0.6, 0.0), Vector2(-0.4, 1.0), Vector2(-0.4, -1.0)]
+## KEEPER_TAIL_SHARE (KEEPER_TAIL_S s at least and at most) it steps into its place by the group: it is in it
+## before the cat stops (keeper_settle: from KEEPER_TAIL_M m before it) and waits there (no snap).
+const KEEPER_LEAD := 1.5
+const KEEPER_JOIN_S := 0.7
+const KEEPER_WIDE := 0.9
+const KEEPER_LINE := 0.15
+const KEEPER_JOIN_SHARE := 0.45
+const KEEPER_JOIN_REACH := 1.5        # m each way the way's direction is averaged over while the guide joins it
+const KEEPER_TAIL_SHARE := 0.3
+const KEEPER_TAIL_S := [0.5, 1.0]
+const KEEPER_TAIL_M := 2.0
+const KEEPER_CATCH := 4.0             # m/s the guide may gain on the cat while it comes up
+const KEEPER_STAGE_CLEAR := 0.1       # m the guide keeps off a stage's edge on the walk
+const KEEPER_SIDE_TRY_S := 0.05       # s between the walk's instants tried for the guide's side
+const KEEPER_BRUSH := 0.5             # m: the guide this near the cat brushes past it (the side that does is the worse)
+const KEEPER_SHAPES := [Vector2(0.2, KEEPER_SIDE), Vector2(0.2, -KEEPER_SIDE), Vector2(GROUP_BACK + 0.6, 0.0), Vector2(-0.4, 1.0), Vector2(-0.4, -1.0)]
+## Tried after KEEPER_SHAPES when those are on a way that comes to the stand (2026-12-06: round the curie
+## spring the cat walked through the guide waiting there): a place KEEPER_WAY_CLEAR m off them, the first clear
+## (then every 30 deg round the stand, 1.3 and 1.8 m out; none: the clear one farthest off them).
+const KEEPER_SHAPES_MORE := [Vector2(0.2, 1.7), Vector2(0.2, -1.7), Vector2(0.9, 1.1), Vector2(0.9, -1.1), Vector2(-0.4, 1.6), Vector2(-0.4, -1.6), Vector2(1.6, 0.6), Vector2(1.6, -0.6)]
+const KEEPER_WAY_CLEAR := 0.6
 
 
 ## Grass to stand on: not water, inside the beach, off every stage.
@@ -758,10 +792,10 @@ func trio() -> Array:
 	return [dugi, cat, puppy]
 
 
-## Everyone who walks the map: the trio and the island's keeper (fox) when it has one.
+## Everyone who walks the map: the trio and the island's keeper when it has one.
 func walkers() -> Array[Node3D]:
 	var out: Array[Node3D] = []
-	for actor: Node3D in [cat, puppy, dugi, fox]:
+	for actor: Node3D in [cat, puppy, dugi, keeper]:
 		if actor != null:
 			out.append(actor)
 	return out
@@ -826,6 +860,12 @@ func route(from: Vector2, to: Vector2) -> PackedVector2Array:
 			for j in range(i + 1, exits.size()):
 				var a0 := (nodes[exits[i]] - c).angle()
 				var turn := angle_difference(a0, (nodes[exits[j]] - c).angle())
+				# The shorter way round, or the longer one where the shorter dips into a pond (2026-12-06: the
+				# curie spring's stages stand round its pond; the way went over the water).
+				if not _ring_dry(c, r + ROUTE_RING, a0, turn):
+					var other := turn - signf(turn) * TAU
+					if _ring_dry(c, r + ROUTE_RING, a0, other):
+						turn = other
 				var steps := maxi(1, ceili(absf(turn) / ROUTE_RING_STEP))
 				var last := exits[i]
 				for k in range(1, steps):
@@ -843,7 +883,7 @@ func route(from: Vector2, to: Vector2) -> PackedVector2Array:
 				if k < i:
 					continue
 				var q := Geometry2D.get_closest_point_to_segment(p, nodes[i], nodes[k])
-				if p.distance_to(q) < best[0] and not _crosses_stage(p, q, ROUTE_CLEAR):
+				if p.distance_to(q) < best[0] and not _crosses_stage(p, q, ROUTE_CLEAR) and not _crosses_water(p, q):
 					best = [p.distance_to(q), q, i, k]
 		return best
 	var attach := func(p: Vector2) -> Array:
@@ -872,7 +912,7 @@ func route(from: Vector2, to: Vector2) -> PackedVector2Array:
 		if not ring.is_empty():
 			length += p.distance_to(ring[0])   # (the whole way from `p` to the path)
 		return [first, length]
-	var straight := not _crosses_stage(from, to, ROUTE_CLEAR)
+	var straight := not _crosses_stage(from, to, ROUTE_CLEAR) and not _crosses_water(from, to)
 	var start: Array = attach.call(from)
 	var end: Array = attach.call(to)
 	var points := PackedVector2Array([from])
@@ -940,15 +980,100 @@ func _round_stage(p: Vector2, clear: Callable) -> PackedVector2Array:
 	var r: float = float(stage[1]) + ROUTE_RING
 	var from := (p - c).angle()
 	var best := PackedVector2Array()
+	var wet := PackedVector2Array()   # (the shorter way that dips into a pond: only when the other never gets there)
 	for turn: float in [1.0, -1.0]:
 		var steps := PackedVector2Array()
+		var dry := true
 		for k in range(1, int(TAU / ROUTE_RING_STEP)):
 			var w := c + Vector2.from_angle(from + turn * ROUTE_RING_STEP * k) * r
+			dry = dry and not _near_water(w)
 			steps.append(w)
 			if clear.call(w):
-				if best.is_empty() or steps.size() < best.size():
-					best = steps
+				var pick := best if dry else wet
+				if pick.is_empty() or steps.size() < pick.size():
+					if dry:
+						best = steps
+					else:
+						wet = steps
 				break
+	return best if not best.is_empty() else wet
+
+
+## A step round a stage keeps WATER_CLEAR m off a pond's water (2026-12-06: the curie spring's stages stand
+## round its pond, the ways round them went over the water).
+const WATER_CLEAR := 0.25
+
+
+## `p` is in the water or within WATER_CLEAR m of it.
+func _near_water(p: Vector2) -> bool:
+	if map.water_at(p.x, p.y):
+		return true
+	for i in 8:
+		var q := p + Vector2.from_angle(TAU * i / 8.0) * WATER_CLEAR
+		if map.water_at(q.x, q.y):
+			return true
+	return false
+
+
+## The steps round a stage (middle `c`, `radius` out) from angle `a0` turning `turn` rad keep off the water.
+func _ring_dry(c: Vector2, radius: float, a0: float, turn: float) -> bool:
+	var steps := maxi(1, ceili(absf(turn) / ROUTE_RING_STEP))
+	for k in range(1, steps):
+		if _near_water(c + Vector2.from_angle(a0 + turn * k / steps) * radius):
+			return false
+	return true
+
+
+## The segment a-b runs over water (sampled every 0.1 m).
+func _crosses_water(a: Vector2, b: Vector2) -> bool:
+	var n := maxi(1, ceili(a.distance_to(b) / 0.1))
+	for k in n + 1:
+		var p := a.lerp(b, float(k) / n)
+		if map.water_at(p.x, p.y):
+			return true
+	return false
+
+
+## `p` itself where it is dry, else straight out of the pond to just past its edge (the walkers never stand in
+## its water, 2026-12-06).
+func _dry(p: Vector2) -> Vector2:
+	if not map.water_at(p.x, p.y):
+		return p
+	for zone in map.zones:
+		var spec: Dictionary = map.zones[zone]
+		if spec.ground != "pond":
+			continue
+		var c := Vector2(spec.at[0], spec.at[1])
+		var out := p - c
+		var theta := out.angle() if out.length() > 0.01 else 0.0
+		var edge := map._pond_radius(spec, theta) + DRY_EDGE
+		if out.length() < edge:
+			p = c + Vector2.from_angle(theta) * edge
+	return p
+
+
+const DRY_EDGE := 0.05             # m past a pond's edge a walker kept out of it stands
+
+
+## The ways that come to `spot`'s stand (the guide waits off them): every drawn path and the walk from the
+## square (its last steps are the stand's own, round its stage, whichever way a walk comes). Once per spot.
+func _ways_to(spot: Dictionary) -> Array:
+	if not _ways_to_stand.has(spot.id):
+		var ways: Array = []
+		for line in island.paths:
+			ways.append(MapIsland.path_samples(line, MapIsland.PATH_STEP))
+		ways.append(route(map.trio_row(), Vector2(spot.stand.x, spot.stand.z)))
+		_ways_to_stand[spot.id] = ways
+	return _ways_to_stand[spot.id]
+
+
+## How far `p` is from `way` (its nearest segment).
+static func _way_distance(way: PackedVector2Array, p: Vector2) -> float:
+	if way.size() == 1:
+		return p.distance_to(way[0])
+	var best := INF
+	for k in way.size() - 1:
+		best = minf(best, Geometry2D.get_closest_point_to_segment(p, way[k], way[k + 1]).distance_to(p))
 	return best
 
 
@@ -1069,40 +1194,57 @@ func _step_walk(delta: float) -> void:
 				away = (away + Vector2(cat_dir.y, -cat_dir.x) * side).normalized()
 			at = cat_at + away * KEEP_APART
 		spots[actor] = at
-	# The guide (#120): on the way ahead of the cat, a function of the walk's time (fox_walk_point).
-	if fox != null:
-		spots[fox] = fox_walk_point(_walk_t)
+	# The guide (#120): on the way ahead of the cat, a function of the walk's time (keeper_walk_point).
+	if keeper != null:
+		spots[keeper] = keeper_walk_point(_walk_t)
 	# The followers keep apart from each other and from the guide (2026-11-13 user "여우친구 이동할때 막
 	# 비벼지고"): a pair of followers pushed apart half each, one near the guide pushed the whole way (the
 	# guide keeps to its way), then still out of the cat's way.
+	# (again while the guide's push still holds one against the other: the curie island's guide passes them
+	# where they stood close, 2026-12-06)
 	var followers: Array = spots.keys()
-	for i in followers.size():
-		for j in range(i + 1, followers.size()):
-			var a: Node3D = followers[i]
-			var b: Node3D = followers[j]
-			var gap: Vector2 = spots[b] - spots[a]
-			if gap.length() < KEEP_APART:
-				var push := (gap.normalized() if gap.length() > 0.01 else Vector2(cat_dir.y, -cat_dir.x) * -1.0) * (KEEP_APART - gap.length())
-				if a == fox:
-					spots[b] += push
-				elif b == fox:
-					spots[a] -= push
-				else:
-					spots[a] -= push * 0.5
-					spots[b] += push * 0.5
+	for pass_i in FOLLOW_PASSES:
+		var pushed := false
+		for i in followers.size():
+			for j in range(i + 1, followers.size()):
+				var a: Node3D = followers[i]
+				var b: Node3D = followers[j]
+				var gap: Vector2 = spots[b] - spots[a]
+				if gap.length() < KEEP_APART - 0.001:
+					pushed = true
+					var push := (gap.normalized() if gap.length() > 0.01 else Vector2(cat_dir.y, -cat_dir.x) * -1.0) * (KEEP_APART - gap.length())
+					if a == keeper:
+						spots[b] += push
+					elif b == keeper:
+						spots[a] -= push
+					else:
+						spots[a] -= push * 0.5
+						spots[b] += push * 0.5
+		if not pushed:
+			break
 	for actor: Node3D in spots:   # still out of the cat's way
 		var off: Vector2 = spots[actor] - cat_at
-		if actor != fox and off.length() < KEEP_APART and off.length() > 0.01:
+		if actor != keeper and off.length() < KEEP_APART and off.length() > 0.01:
 			spots[actor] = cat_at + off.normalized() * KEEP_APART
-	if fox != null:   # one held between the cat and the guide steps round the cat, away from the guide
-		for actor: Node3D in [puppy, dugi]:
-			var from_fox: Vector2 = spots[actor] - spots[fox]
-			var from_cat: Vector2 = spots[actor] - cat_at
-			if from_fox.length() < KEEP_APART and from_cat.length() > 0.01:
-				var round := Vector2(-from_cat.y, from_cat.x).normalized()
-				round = round if round.dot(from_fox) >= 0.0 else -round
-				var at: Vector2 = spots[actor] + round * (KEEP_APART - from_fox.length())
-				spots[actor] = cat_at + (at - cat_at).normalized() * maxf((at - cat_at).length(), KEEP_APART)
+	if keeper != null:   # one held between the cat and the guide steps round the cat, away from the guide
+		for pass_i in FOLLOW_PASSES:   # (until it is clear of the guide and of the other, 2026-12-06)
+			for actor: Node3D in [puppy, dugi]:
+				var from_keeper: Vector2 = spots[actor] - spots[keeper]
+				var from_cat: Vector2 = spots[actor] - cat_at
+				if from_keeper.length() < KEEP_APART - 0.001 and from_cat.length() > 0.01:
+					var round := Vector2(-from_cat.y, from_cat.x).normalized()
+					round = round if round.dot(from_keeper) >= 0.0 else -round
+					var at: Vector2 = spots[actor] + round * (KEEP_APART - from_keeper.length())
+					spots[actor] = cat_at + (at - cat_at).normalized() * maxf((at - cat_at).length(), KEEP_APART)
+			var pair: Vector2 = spots[dugi] - spots[puppy]   # (a step round the cat put one against the other: apart, sideways to the cat)
+			if pair.length() < KEEP_APART - 0.001:
+				var aside := Vector2(-(spots[puppy] - cat_at).y, (spots[puppy] - cat_at).x).normalized()
+				aside = aside if aside.dot(pair) >= 0.0 else -aside
+				var short := KEEP_APART - pair.length()
+				spots[puppy] -= aside * short * 0.5
+				spots[dugi] += aside * short * 0.5
+	for actor: Node3D in spots:   # never in a pond (2026-12-06: round the curie spring they stepped into it)
+		spots[actor] = _dry(spots[actor])
 	for actor: Node3D in spots:
 		var hop: Array = FOLLOW_HOPS[str(actor.name)]
 		_set_walker(actor, spots[actor], HOP_HEIGHT * float(hop[1]) * absf(sin((_walk_t + float(hop[0]) / HOP_HZ) * PI * HOP_HZ)), delta)
@@ -1121,108 +1263,117 @@ func _step_walk(delta: float) -> void:
 		experiment_chosen.emit(spot.definition)
 
 
-## The guide's place (x, z) `t` s into the walk (#120, 2026-11-16): FOX_LEAD x FOLLOW_LAG m ahead of the cat
-## along the walk's way, FOX_LINE m to its own side. It starts where it stood (_fox_from, as (along, side)
-## from the way's start) and over fox_join_seconds eases onto that line, FOX_WIDE m out while it passes the
-## cat; over fox_tail_seconds at the end it eases into its place by the group (group_at), reached at the
+## The guide's place (x, z) `t` s into the walk (#120, 2026-11-16): KEEPER_LEAD x FOLLOW_LAG m ahead of the cat
+## along the walk's way, KEEPER_LINE m to its own side. It starts where it stood (_keeper_from, as (along, side)
+## from the way's start) and over keeper_join_seconds eases onto that line, KEEPER_WIDE m out while it passes the
+## cat; over keeper_tail_seconds at the end it eases into its place by the group (group_at), reached at the
 ## walk's last instant. Only the walk's time decides it: no frame step, no snap.
-func fox_walk_point(t: float) -> Vector2:
-	return _off_stages(_fox_point(t, _fox_side))
+func keeper_walk_point(t: float) -> Vector2:
+	return _dry(_off_stages(_keeper_point(t, _keeper_side)))
 
 
-## fox_walk_point before it is kept off the stages, leading on `lead_side` of the way (+1 left, -1 right).
-func _fox_point(t: float, lead_side: float) -> Vector2:
+## keeper_walk_point before it is kept off the stages and out of a pond, leading on `lead_side` of the way (+1 left, -1 right).
+func _keeper_point(t: float, lead_side: float) -> Vector2:
 	var length := _route_at[_route_at.size() - 1]
 	var s := length * walk_share(t, _walk_total)
-	var place: Vector3 = group_at(_spots[_walk_spot])[fox]
+	var place: Vector3 = group_at(_spots[_walk_spot])[keeper]
 	var end := Vector2(place.x, place.z)
 	if length < 0.3:   # a hop in place: straight to its place
-		var start := _fox_frame(minf(_fox_short_of_stop(_fox_from.x), length), _fox_from.y, FOX_JOIN_REACH) + _fox_fix
+		var start := _keeper_frame(minf(_keeper_short_of_stop(_keeper_from.x), length), _keeper_from.y, KEEPER_JOIN_REACH) + _keeper_fix
 		return start.lerp(end, smoothstep(0.0, 1.0, t / maxf(_walk_total, 0.01)))
-	var lead := FOX_LEAD * FOLLOW_LAG
-	var join := smoothstep(0.0, 1.0, t / fox_join_seconds())
+	var lead := KEEPER_LEAD * FOLLOW_LAG
+	var join := smoothstep(0.0, 1.0, t / keeper_join_seconds())
 	# (ahead of the cat by an amount that only eases, never back; short of the point beside its place)
-	var along := minf(_fox_short_of_stop(s + lerpf(_fox_from.x, lead, join)), length)
-	# Its side: from where it stood to FOX_LINE, and FOX_WIDE out whenever it is level with the cat or with
+	var along := minf(_keeper_short_of_stop(s + lerpf(_keeper_from.x, lead, join)), length)
+	# Its side: from where it stood to KEEPER_LINE, and KEEPER_WIDE out whenever it is level with the cat or with
 	# Puppy and Dugi behind it (coming up from behind, or waiting beside its place while they come up).
 	var gap := along - s
 	var level_m := KEEP_APART if gap >= 0.0 else 2.0 * FOLLOW_LAG + KEEP_APART
 	var level := 1.0 - smoothstep(level_m, level_m + 0.6, absf(gap))
-	var side := lerpf(_fox_from.y, FOX_LINE * lead_side, join)
-	side += lead_side * maxf(0.0, FOX_WIDE * level - side * lead_side) * minf(1.0, 4.0 * join)
-	var reach := lerpf(FOX_JOIN_REACH, 0.5, join)
-	var on_way := _fox_frame(along, side, reach)
+	var side := lerpf(_keeper_from.y, KEEPER_LINE * lead_side, join)
+	side += lead_side * maxf(0.0, KEEPER_WIDE * level - side * lead_side) * minf(1.0, 4.0 * join)
+	var reach := maxf(lerpf(KEEPER_JOIN_REACH, 0.5, join), absf(side) + 0.2)   # (wide out: over a longer stretch, no step back at a tight bend)
+	var on_way := _keeper_frame(along, side, reach)
 	if _off_stages(on_way) != on_way:   # (its side would be on a stage the way rounds: closer in to the way)
 		var keep := 0.0
 		var off := 1.0
 		for i in 10:
 			var mid := 0.5 * (keep + off)
-			var q := _fox_frame(along, side * mid, reach)
+			var q := _keeper_frame(along, side * mid, reach)
 			if _off_stages(q) == q:
 				keep = mid
 			else:
 				off = mid
-		on_way = _fox_frame(along, side * keep, reach)
-	on_way += _fox_fix * (1.0 - join)
-	return on_way.lerp(end, fox_settle(t))
+		on_way = _keeper_frame(along, side * keep, reach)
+	on_way += _keeper_fix * (1.0 - join)
+	return on_way.lerp(end, keeper_settle(t))
 
 
 ## The share (0..1) of the guide's step from its line into its place by the group `t` s into the walk: over
-## the walk's last fox_tail_seconds, or sooner over its last FOX_TAIL_M m up to the point beside its place
+## the walk's last keeper_tail_seconds, or sooner over its last KEEPER_TAIL_M m up to the point beside its place
 ## (it gets there before the cat, a lead ahead, and waits in its place).
-func fox_settle(t: float) -> float:
-	var join := smoothstep(0.0, 1.0, t / fox_join_seconds())
-	var ahead := _route_at[_route_at.size() - 1] * walk_share(t, _walk_total) + lerpf(_fox_from.x, FOX_LEAD * FOLLOW_LAG, join)
-	return maxf(smoothstep(_walk_total - fox_tail_seconds(), _walk_total, t), smoothstep(_fox_stop - FOX_TAIL_M, _fox_stop, ahead) * join)
+func keeper_settle(t: float) -> float:
+	var join := smoothstep(0.0, 1.0, t / keeper_join_seconds())
+	var ahead := _route_at[_route_at.size() - 1] * walk_share(t, _walk_total) + lerpf(_keeper_from.x, KEEPER_LEAD * FOLLOW_LAG, join)
+	return maxf(smoothstep(_walk_total - keeper_tail_seconds(), _walk_total, t), smoothstep(_keeper_stop - KEEPER_TAIL_M, _keeper_stop, ahead) * join)
 
 
-## `along` kept short of the point beside the guide's place (_fox_stop), eased in over its last FOX_TAIL_M:
+## `along` kept short of the point beside the guide's place (_keeper_stop), eased in over its last KEEPER_TAIL_M:
 ## it never walks past its place and back.
-func _fox_short_of_stop(along: float) -> float:
-	var from := _fox_stop - FOX_TAIL_M
-	return _fox_stop - FOX_TAIL_M * exp(-(along - from) / FOX_TAIL_M) if along > from else along
+func _keeper_short_of_stop(along: float) -> float:
+	var from := _keeper_stop - KEEPER_TAIL_M
+	return _keeper_stop - KEEPER_TAIL_M * exp(-(along - from) / KEEPER_TAIL_M) if along > from else along
 
 
-## How long the guide takes to step onto its line at the walk's start (s): FOX_JOIN_S, longer from far
-## behind (never more than FOX_CATCH m/s faster than the cat), at most FOX_JOIN_SHARE of the walk.
-func fox_join_seconds() -> float:
-	return minf(maxf(FOX_JOIN_S, (FOX_LEAD * FOLLOW_LAG - _fox_from.x) / FOX_CATCH), FOX_JOIN_SHARE * _walk_total)
+## How long the guide takes to step onto its line at the walk's start (s): KEEPER_JOIN_S, longer from far
+## behind (never more than KEEPER_CATCH m/s faster than the cat), at most KEEPER_JOIN_SHARE of the walk.
+func keeper_join_seconds() -> float:
+	return minf(maxf(KEEPER_JOIN_S, (KEEPER_LEAD * FOLLOW_LAG - _keeper_from.x) / KEEPER_CATCH), KEEPER_JOIN_SHARE * _walk_total)
 
 
 ## How long the guide takes at the walk's end to step from its line into its place by the group (s).
-func fox_tail_seconds() -> float:
-	return clampf(FOX_TAIL_SHARE * _walk_total, FOX_TAIL_S[0], FOX_TAIL_S[1])
+func keeper_tail_seconds() -> float:
+	return clampf(KEEPER_TAIL_SHARE * _walk_total, KEEPER_TAIL_S[0], KEEPER_TAIL_S[1])
 
 
 ## The side of the way the guide leads on: the one it stands on, unless the walk on the other side keeps
-## it off the stages and clear of the cat (and, while it comes up, of where Puppy and Dugi wait) more often
-## (tried every FOX_SIDE_TRY_S of the walk).
-func _fox_lead_side(standing: float) -> float:
+## it off the stages and the water, never stepping back, and clear of the cat (and, while it comes up, of
+## where Puppy and Dugi wait) more often
+## (tried every KEEPER_SIDE_TRY_S of the walk).
+func _keeper_lead_side(standing: float) -> float:
 	var waiting: Array[Vector2] = [Vector2(puppy.position.x, puppy.position.z), Vector2(dugi.position.x, dugi.position.z)]
 	var bad := func(side: float) -> int:
 		var n := 0
 		var t := 0.0
+		var last := Vector2.INF
+		var step := Vector2.ZERO
 		while t <= _walk_total:
-			var p := _fox_point(t, side)
+			var p := _keeper_point(t, side)
+			if last != Vector2.INF:   # (stepping back: a bend of the way too tight for that side, 2026-12-06)
+				if (p - last).length() > 0.005 and step.length() > 0.005 and (p - last).angle_to(step) > deg_to_rad(120.0):
+					n += 3
+				if (p - last).length() > 0.005:
+					step = p - last
+			last = p
 			var cat_at: Vector2 = _along(_route_at[_route_at.size() - 1] * walk_share(t, _walk_total))[0]
-			if _off_stages(p) != p:   # (kept off a stage it slides round its edge: the worst)
+			if _off_stages(p) != p or map.water_at(p.x, p.y):   # (kept off a stage or out of a pond it slides round its edge: the worst)
 				n += 3
 			if p.distance_to(cat_at) < KEEP_APART:
+				n += 1 if p.distance_to(cat_at) >= KEEPER_BRUSH else 4   # (brushing past the cat: as bad as a stage)
+			if t < keeper_join_seconds() and waiting.any(func(w: Vector2) -> bool: return p.distance_to(w) < KEEP_APART):
 				n += 1
-			if t < fox_join_seconds() and waiting.any(func(w: Vector2) -> bool: return p.distance_to(w) < KEEP_APART):
-				n += 1
-			t += FOX_SIDE_TRY_S
+			t += KEEPER_SIDE_TRY_S
 		return n
 	var here: int = bad.call(standing)
 	return -standing if here > 0 and bad.call(-standing) < here else standing
 
 
-## `p` moved straight out of any stage it is on to FOX_STAGE_CLEAR m past its edge (the guide's side of a
+## `p` moved straight out of any stage it is on to KEEPER_STAGE_CLEAR m past its edge (the guide's side of a
 ## way that rounds a landmark is never on its stage).
 func _off_stages(p: Vector2) -> Vector2:
 	for stage: Array in _stages():
 		var c: Vector2 = stage[0]
-		var r: float = float(stage[1]) + FOX_STAGE_CLEAR
+		var r: float = float(stage[1]) + KEEPER_STAGE_CLEAR
 		if p.distance_to(c) < r:
 			p = c + (p - c).normalized() * r if p.distance_to(c) > 0.01 else p
 	return p
@@ -1231,7 +1382,7 @@ func _off_stages(p: Vector2) -> Vector2:
 ## The point `along` m along the walk's way (before its start: straight back from it) and `side` m to its
 ## left (the way's direction averaged over `reach` m each way, so a corner of the way does not jerk a point
 ## beside it).
-func _fox_frame(along: float, side: float, reach := 0.5) -> Vector2:
+func _keeper_frame(along: float, side: float, reach := 0.5) -> Vector2:
 	var length := _route_at[_route_at.size() - 1]
 	var p: Vector2 = _along(along)[0]
 	var dir: Vector2 = (_along(along + reach)[0] - _along(along - reach)[0])
@@ -1246,15 +1397,15 @@ func _fox_frame(along: float, side: float, reach := 0.5) -> Vector2:
 	return p + Vector2(dir.y, -dir.x) * side
 
 
-## `p` (x, z) as (along, side) m of the walk's way (_fox_frame: before its start, straight back from it):
+## `p` (x, z) as (along, side) m of the walk's way (_keeper_frame: before its start, straight back from it):
 ## the along between `from` and `to` whose side line passes through `p`, the nearest to `near` of those that
 ## do (at a bend the nearest point of the way is not one of them).
 func _way_coords(p: Vector2, from: float, to: float, near: float, reach := 0.5) -> Vector2:
 	var best := Vector3(INF, 0.0, 0.0)   # (miss, along, side)
 	var a := from
 	while a <= minf(_route_at[_route_at.size() - 1], to) + 1e-4:
-		var on_way := _fox_frame(a, 0.0, reach)
-		var left := _fox_frame(a, 1.0, reach) - on_way
+		var on_way := _keeper_frame(a, 0.0, reach)
+		var left := _keeper_frame(a, 1.0, reach) - on_way
 		var side := (p - on_way).dot(left)
 		var miss := p.distance_to(on_way + left * side) + 0.02 * (absf(side) + absf(a - near))
 		if miss < best.x:
@@ -1290,7 +1441,7 @@ func _step_stroll(delta: float) -> void:
 	var way: PackedVector2Array = _stroll.route
 	var length := at[at.size() - 1] + 2.0 * STROLL_LAG
 	var settle := smoothstep(1.0 - STROLL_SETTLE, 1.0, k)
-	for entry in [[cat, 0.0], [puppy, 1.0], [dugi, 2.0], [fox, -1.0]]:   # (the fox leads, #120)
+	for entry in [[cat, 0.0], [puppy, 1.0], [dugi, 2.0], [keeper, -1.0]]:   # (the keeper leads, #120)
 		var actor: Node3D = entry[0]
 		if actor == null:
 			continue
@@ -1561,16 +1712,16 @@ func _walk_to_spot(index: int) -> void:
 	_walk_t = 0.0
 	_walk_last = {}
 	_walk_heading = {}
-	_fox_side = 1.0
-	if fox != null:   # where it stands as (along, side) of the way: it leads on that side, never crossing the group (2026-11-13)
-		var at := Vector2(fox.position.x, fox.position.z)
-		_fox_from = _way_coords(at, -3.0, 3.0, 0.0, FOX_JOIN_REACH)
-		var place: Vector3 = group_at(_spots[index])[fox]
+	_keeper_side = 1.0
+	if keeper != null:   # where it stands as (along, side) of the way: it leads on that side, never crossing the group (2026-11-13)
+		var at := Vector2(keeper.position.x, keeper.position.z)
+		_keeper_from = _way_coords(at, -3.0, 3.0, 0.0, KEEPER_JOIN_REACH)
+		var place: Vector3 = group_at(_spots[index])[keeper]
 		var length := _route_at[_route_at.size() - 1]
-		_fox_stop = _way_coords(Vector2(place.x, place.z), maxf(0.0, length - 3.0), length, length).x
+		_keeper_stop = _way_coords(Vector2(place.x, place.z), maxf(0.0, length - 3.0), length, length).x
 		# (what the frame misses where it stands, gone as it joins)
-		_fox_fix = at - _fox_frame(minf(_fox_short_of_stop(_fox_from.x), length), _fox_from.y, FOX_JOIN_REACH)
-		_fox_side = _fox_lead_side(-1.0 if _fox_from.y < 0.0 else 1.0)
+		_keeper_fix = at - _keeper_frame(minf(_keeper_short_of_stop(_keeper_from.x), length), _keeper_from.y, KEEPER_JOIN_REACH)
+		_keeper_side = _keeper_lead_side(-1.0 if _keeper_from.y < 0.0 else 1.0)
 	_walking = true
 	SoundBoard.play(&"spot")
 	var first: Array = _along(0.3)

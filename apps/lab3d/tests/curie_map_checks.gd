@@ -8,6 +8,10 @@
 ## The flask lies at a slant (2026-11-16 user "방향을 좀 바꿔줄래? 비스듬하게", pick A): turn_deg -25
 ## turns the whole island, its neck up and to the right (away from the default view), nothing moved
 ## against anything else.
+## On every island (2026-12-06, the curie map's lighthouse hill was a cliff at the beach and the paths sank into
+## it; the trio walked over the spring's pond): no hill is cut off by the coast (a cliff), no stage stands on a
+## tall skirt, no path ribbon dips under the ground, and the walks from the square to every spot and from spot to
+## spot keep their way and every walker out of the water.
 extends RefCounted
 
 const UI_THEME := "res://scripts/app/ui_theme.gd"
@@ -19,6 +23,12 @@ const ZONES := {"kitchen": "meadow", "spring": "pond", "lighthouse": "hill"}
 const LABS := ["diffusion", "dissolving", "melt-cook", "dough", "clean-water", "soap", "cabbage", "tooth", "bubble", "fire", "rust", "flame"]
 ## The island's turn (curie.json turn_deg, 2026-11-16 user pick A): the flask's neck this far round from +x.
 const TURN := -25.0
+## The islands whose ground, paths and walks are checked (the first island's hill by the shore loses 0.37 m to the
+## beach: HILL_CUT_MAX lets that through, the curie hill's 1.5 m cliff before 2026-12-06 not).
+const ISLANDS := ["mechanics", "hutton", "curie"]
+const HILL_CUT_MAX := 0.4      # m a hill may lose to the beach's slope (MapIsland.hill_height against its own)
+const STAGE_SKIRT_MAX := 0.75  # m between the lowest and highest ground under a stage's rim (the hutton seasons': 0.71)
+const PATH_PROBE := 8          # points along each side of a ribbon triangle the ground is measured at
 
 var tree: SceneTree
 var expect: Callable
@@ -35,6 +45,8 @@ func run() -> void:
 	check_flask()
 	check_turn()
 	await check_map()
+	await check_ground()
+	await check_walks_dry()
 	Island.use_for_run(ProgressStore.FIRST_ISLAND)
 
 
@@ -229,6 +241,107 @@ func check_map() -> void:
 		problems.append("the lighthouse is not by the flame spot")
 	await _free(screen)
 	expect.call(problems.is_empty(), "curie map: 12 stages on the grass, out of the pond, 2.5 m apart, all 12 spots (%s) are labs, none in the making; the paths on the grass; trees and rocks clear; the lighthouse on the shore by the flame spot" % ", ".join(LABS),
+		"; ".join(problems.slice(0, 8)))
+
+
+## Each island's hills whole to the beach (a hill's height, MapIsland._hill_height, less what the ground keeps of it,
+## hill_height, at most HILL_CUT_MAX), its stages on ground no more than STAGE_SKIRT_MAX uneven under their rims,
+## and every path ribbon (MapIsland.path_ribbon) over the ground mesh at every probed point.
+func check_ground() -> void:
+	var problems := []
+	var notes := []
+	for id in ISLANDS:
+		var island := Island.by_id(id)
+		var map := MapIsland.new(island)
+		var holder := Node3D.new()
+		tree.root.add_child(holder)
+		var built := map.build(holder, island.map_spots())
+		var cut := 0.0
+		for hill: Array in map._hills:
+			var c: Vector2 = hill[0]
+			for i in 72:
+				for k in 21:
+					var p := c + Vector2.from_angle(TAU * i / 72.0) * float(hill[1]) * k / 20.0
+					cut = maxf(cut, map._hill_height(p.x, p.y) - map.hill_height(p.x, p.y))
+		if cut > HILL_CUT_MAX:
+			problems.append("%s: a hill cut %.2f m by the coast" % [id, cut])
+		var skirt := 0.0
+		for spot in built:
+			var info: Dictionary = built[spot]
+			if float(info.radius) <= 0.0:
+				continue
+			var lo := INF
+			var hi := -INF
+			for k in 8:
+				var p := Vector2(info.at.x, info.at.z) + Vector2.from_angle(TAU * k / 8.0) * float(info.radius)
+				lo = minf(lo, map.height_at(p.x, p.y))
+				hi = maxf(hi, map.height_at(p.x, p.y))
+			skirt = maxf(skirt, hi - lo)
+			if hi - lo > STAGE_SKIRT_MAX:
+				problems.append("%s: %s's stage on ground %.2f m uneven" % [id, spot, hi - lo])
+		var gap := INF
+		for li in island.paths.size():
+			var ribbon: Array = map.path_ribbon(MapIsland.path_samples(island.paths[li], MapIsland.PATH_STEP))
+			var left: Array = ribbon[0]
+			var right: Array = ribbon[1]
+			for k in left.size() - 1:
+				for tri: Array in [[left[k], left[k + 1], right[k + 1]], [left[k], right[k + 1], right[k]]]:
+					for a in PATH_PROBE + 1:
+						for b in PATH_PROBE + 1 - a:
+							var p: Vector3 = (tri[0] * a + tri[1] * b + tri[2] * (PATH_PROBE - a - b)) / float(PATH_PROBE)
+							var under := p.y - map.height_at(p.x, p.z)
+							if under < gap:
+								gap = under
+							if under < 0.0:
+								problems.append("%s: path %d under the ground by %.3f m at (%.1f, %.1f)" % [id, li, -under, p.x, p.z])
+		notes.append("%s cut %.2f, skirt %.2f, path gap %.3f" % [id, cut, skirt, gap])
+		holder.queue_free()
+		await tree.process_frame
+	expect.call(problems.is_empty(), "islands' ground: no hill cut off by the coast (at most %.2f m, no cliff), every stage on even ground (rim within %.2f m), every path ribbon over the ground (%s)" % [HILL_CUT_MAX, STAGE_SKIRT_MAX, ", ".join(ISLANDS)],
+		"; ".join(problems.slice(0, 8)) if not problems.is_empty() else "; ".join(notes))
+
+
+## On each island the walk's way (IslandHomeScreen.route) and everyone who walks it (the trio and the keeper,
+## stepped walk by walk) stay out of the water: from the square to every spot, then from spot to spot in the
+## map's order (2026-12-06: round the curie spring's pond the way and the followers went over the water).
+func check_walks_dry() -> void:
+	var problems := []
+	for id in ISLANDS:
+		Island.use_for_run(id)
+		var screen := await _home(PHONE)
+		screen.set_process(false)
+		var walks := 0
+		for from in range(-1, screen._spots.size() - 1):
+			var targets: Array = range(screen._spots.size()) if from < 0 else [from + 1]
+			for i: int in targets:
+				screen.rest_spot = from
+				screen.reset_trio()
+				var start := Vector2(screen.cat.position.x, screen.cat.position.z)
+				var stand: Vector3 = screen._spots[i].stand
+				for p in screen.route(start, Vector2(stand.x, stand.z)):
+					if screen.map.water_at(p.x, p.y):
+						problems.append("%s: the way %s to %s in the water at %s" % [id, "from the square" if from < 0 else "from " + screen._spots[from].id, screen._spots[i].id, str(p)])
+						break
+				screen._walk_to_spot(i)
+				var frames := 0
+				var wet := {}
+				while screen._walking and frames < 2000:
+					screen._step_walk(1.0 / 60.0)
+					frames += 1
+					for actor: Node3D in screen.walkers():
+						if screen.map.water_at(actor.position.x, actor.position.z):
+							wet[str(actor.name)] = int(wet.get(str(actor.name), 0)) + 1
+				walks += 1
+				if screen._walking:
+					problems.append("%s: the walk to %s never ended" % [id, screen._spots[i].id])
+					screen._walking = false
+				if not wet.is_empty():
+					problems.append("%s: walking %s to %s in the water %s (frames)" % [id, "from the square" if from < 0 else "from " + screen._spots[from].id, screen._spots[i].id, str(wet)])
+		if walks < 2 * screen._spots.size() - 1:
+			problems.append("%s: %d walks" % [id, walks])
+		await _free(screen)
+	Island.use_for_run(ProgressStore.FIRST_ISLAND)
+	expect.call(problems.is_empty(), "islands' walks: from the square to every spot and spot to spot in order, the way and every walker (the keeper too) out of the water (%s)" % ", ".join(ISLANDS),
 		"; ".join(problems.slice(0, 8)))
 
 

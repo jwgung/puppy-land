@@ -25,10 +25,10 @@
       ]
     },
     "lighthouse": {
-      "at": [7.6, -5.6],
+      "at": [6.5, -6.0],
       "ground": "hill",
-      "radius": 5.2,
-      "height": 1.6,
+      "radius": 4.0,
+      "height": 0.7,
       "spots": [
         ["bubble", [3.6, -4.3], 150.0],
         ["fire", [6.3, -8.3], 170.0],
