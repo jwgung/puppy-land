@@ -33,8 +33,10 @@ const SOIL := 0.0
 const BUTTER := 1.0
 const GERMS := 2.0
 ## Seconds of rubbing (real washing) each comes off in: soil with water (or soap), the butter's oil with
-## soap, the germs with soap (the WHO and CDC's "at least 20 seconds").
-const SOIL_S := 5.0
+## soap, the germs with soap (the WHO and CDC's "at least 20 seconds"). Soil still comes off first, but
+## not at once: 8.8 s is 2.2 s of play, long enough to see the smears fade (2026-12-06: at 5 s, 1.25 s of
+## play, they were gone almost the moment the rub began).
+const SOIL_S := 8.8
 const OIL_S := 10.0
 const GERM_S := 20.0
 ## What share of the germs water alone leaves on the hand (rinsing takes off only the loose ones).

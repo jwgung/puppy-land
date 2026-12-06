@@ -13,12 +13,16 @@
 ## material is the storybook look on the atlas (ArtKit.toon_material: two-step cel shading under the
 ## island sun and a brown outline pass, Task 4g2), no engine lights.
 ##
-## Out of the bag (BreadCat.new(false, size); 2026-12-01 user: the soap lab's cat stands whole at the
-## washing place): Static is the Body alone (no bag, no baguette), every part dropped so the body's
-## bottom sits on two round cream feet (Feet: one mesh, on the atlas's cream paw) on the floor, and the
-## whole cat is `size` times as big, every part alike (its proportions kept: 2026-12-01 user "배율이
-## 이상한데" when only the arms were bigger). The look's points (shoulders, hand, reach, neck, footprint)
-## follow. The bag is then a prop on its own (bag_prop). The default look (in the bag) is unchanged.
+## The whole cat, its bag too, can be `size` times as big (BreadCat.new(true, size); 2026-12-06: the soap
+## lab's cat stands in its bag like every lab's, 1.4 times as big so its paws read close up), every part
+## alike (its proportions kept: 2026-12-01 user "배율이 이상한데" when only the arms were bigger). The
+## look's points (shoulders, hand, reach, neck, footprint, rim) follow. The default (in the bag, size 1)
+## is unchanged.
+##
+## Out of the bag (BreadCat.new(false, size)): Static is the Body alone (no bag, no baguette), every part
+## dropped so the body's bottom sits on two round cream feet (Feet: one mesh, on the atlas's cream paw) on
+## the floor. The bag is then a prop on its own (bag_prop). (2026-12-01 the soap lab's cat stood so; the
+## user turned it down on 2026-12-06: "빵고양이가 봉투를 벗고 나와있잖아".)
 class_name BreadCat
 extends CatLook
 
@@ -34,7 +38,7 @@ const FOOT_AT := Vector3(0.1, 0.045, 0.07)
 const FOOT_R := Vector3(0.085, 0.05, 0.11)
 const CREAM_UV := Vector2(0.875, 0.55)
 
-## In the bag (the default) or standing out of it; the whole cat's size (out of the bag).
+## In the bag (the default) or standing out of it; the whole cat's size (its bag too).
 var bagged := true
 var size := 1.0
 ## Out of the bag: how far every part is moved down (m, at size 1: the body's bottom from its height in
@@ -44,7 +48,7 @@ var drop := 0.0
 
 func _init(in_bag := true, scale := 1.0) -> void:
 	bagged = in_bag
-	size = 1.0 if in_bag else scale
+	size = scale
 	var model: Node3D = SCENE.instantiate()
 	var cat := model.get_node("BreadCat") as Node3D
 	var body := cat.get_node("Body") as MeshInstance3D
