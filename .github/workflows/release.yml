@@ -1,5 +1,5 @@
 # A v* tag builds the Play Store bundle (AAB, signed with the upload key), attaches it to a GitHub
-# Release and uploads it to the Play closed-testing track "alpha" (job "play"; docs/release/README.md).
+# Release and uploads it to the Play production track (job "play"; docs/release/README.md).
 # The version comes from apps/lab3d/tools/build.sh play: versionCode = commits up to the tag,
 # versionName = the tag (v0.1.1 -> 0.1.1). A manual run (workflow_dispatch) uploads an artifact only,
 # and only when started on a v* tag (on any other ref the environment's deployment rule stops the job).
@@ -132,7 +132,7 @@ jobs:
           STEM: ${{ needs.bundle.outputs.stem }}
         run: gh release create "$GITHUB_REF_NAME" out/* --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME ($STEM)" --generate-notes
 
-  # Uploads the bundle on the Release to the closed-testing track. Needs its own approval of the
+  # Uploads the bundle on the Release to the production track. Needs its own approval of the
   # "play-release" Environment, which holds the service-account key; the Release already exists, so
   # a failure here (e.g. a rejected release) is fixed in the Play Console or by a new tag.
   play:
@@ -167,6 +167,6 @@ jobs:
           serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
           packageName: jwgung.puppyland
           releaseFiles: out/*.aab
-          track: alpha
+          track: production
           status: completed
           whatsNewDirectory: docs/release/whatsnew
