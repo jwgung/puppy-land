@@ -17,7 +17,18 @@ const TABLET := Vector2(1152, 720)
 ## falling ball drops both (the heights stay).
 const GESTURES := {"projectile": "pull", "collision": "pull", "orbit": "pull", "friction": "hold",
 	"rotation": "hold", "pulley": "hold", "free-fall": "tap", "spring": "drag", "constraints": "drag",
-	"buoyancy": "drag", "incline-friction": "tap"}
+	"buoyancy": "drag", "incline-friction": "tap",
+	# The Curie island's twelve (2026-12-06: a tablet showed no guide at all because a dev launch's
+	# --progress= / --sound= turns it off in a measurement run; these keep each lab's gesture checked).
+	"diffusion": "tap", "dissolving": "stir", "melt-cook": "hold", "dough": "drag", "clean-water": "tilt",
+	"soap": "pump", "cabbage": "tap", "tooth": "drag", "bubble": "tap", "fire": "drag", "rust": "drag",
+	"flame": "tap"}
+## Labs whose knob follows the lab's own animation (flame: the bread cat's spoon eases into place by
+## itself), so its position is not compared before and after the guide; the rest still is.
+const SELF_MOVING := ["flame"]
+## The tilt the hand shows as a plain drag where the tablet has no sensor (experiment_screen's guide; a
+## headless run has none): the spec still says "tilt", the hand shows this.
+const SHOWN_WITHOUT_SENSOR := {"tilt": "drag"}
 ## The world direction a lab's drag guide carries its object (the rule's guide_to): the spring's ball
 ## out, away from the bell on the pressed side; the drum down into the water.
 const TOWARD := {"spring": Vector3.RIGHT, "buoyancy": Vector3.DOWN}
@@ -194,8 +205,11 @@ func check_lab(id: String) -> void:
 	var spec: Dictionary = screen.manipulator.guide()
 	if not guide.playing():
 		problems.append("no guide after the question")
-	elif guide.kind != GESTURES[id] or spec.get("kind") != GESTURES[id]:
-		problems.append("gesture %s, want %s" % [guide.kind, GESTURES[id]])
+	else:
+		var has_sensor: bool = lab.motion_input() != null and lab.motion_input().has_sensor()
+		var shown: String = GESTURES[id] if has_sensor else SHOWN_WITHOUT_SENSOR.get(GESTURES[id], GESTURES[id])
+		if guide.kind != shown or spec.get("kind") != GESTURES[id]:
+			problems.append("gesture %s (spec %s), want %s (spec %s)" % [guide.kind, spec.get("kind"), shown, GESTURES[id]])
 	if TOWARD.has(id) and not (spec.get("to") is Vector3 and (spec.to - spec.from).dot(TOWARD[id]) > 0.1):
 		problems.append("the drag goes %s, want along %s" % [str(spec.get("to", Vector3.ZERO) - spec.get("from", Vector3.ZERO)), str(TOWARD[id])])
 	var pick: Vector2 = screen.view_point(spec.get("from", Vector3.ZERO))
@@ -213,7 +227,7 @@ func check_lab(id: String) -> void:
 	if not ProgressStore.mark(ProgressStore.GUIDES, id):
 		problems.append("the first guide is not kept")
 	var now: Array = screen.definition.controls().map(func(c: Dictionary) -> Variant: return lab.control_value(c.id))
-	if _bodies(lab) != bodies or lab.status() != status or screen.manipulator.mode != "" or now != controls \
+	if (id not in SELF_MOVING and _bodies(lab) != bodies) or lab.status() != status or screen.manipulator.mode != "" or now != controls \
 			or screen.mission_round.stamps != stamps:
 		problems.append("the lab moved under the guide")
 	# A real press on the object (through the view, under the hand): the object is taken, the hand goes.
