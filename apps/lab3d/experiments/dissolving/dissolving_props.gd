@@ -15,7 +15,7 @@
 ##   (the thing the child moves now: dragged right over the tray it tips and, let go there, pours), the
 ##   tray on the right and behind it the time sign (TimeSign: the time runs once the seawater is on the
 ##   tray, the scene goes dark at night: SceneNight). On the tray the water goes down day by day and a
-##   white salt crust comes out when it is nearly gone.
+##   white salt crystals grow from half the water left until the tray is dry.
 ## Where things stand per table: cup_point(), dish_point(), cat_point(), bucket_home(), TRAY_AT, SIGN_AT.
 ## Visual only: no body, nothing the model or the mission reads.
 class_name DissolvingProps

@@ -256,8 +256,8 @@ func show(in_cup: bool, carried_x: float, soft: float, coat: bool, drink: bool, 
 	_pose_bubbles()
 
 
-## The shell at shown_soft: wider and lower as it softens, the hard cream before half way and the pale
-## jelly after, the coat when it wears the toothpaste (which holds its shape).
+## The shell at shown_soft: wider and lower as it softens, its tint moving continuously from the hard cream to the pale
+## jelly (the mesh swaps only at softness 1, same tint so nothing changes on screen), the coat when it wears the toothpaste (which holds its shape).
 func _pose_shell() -> void:
 	var k := shown_soft
 	shell.scale = Vector3(1.0 + SAG.x * k, 1.0 - SAG.y * k, 1.0 + SAG.x * k)

@@ -8,7 +8,7 @@
 ##   same missions and conditions; Puppy's lines are short with no science words, digits or symbols; every Korean line is 반말;
 ##   English has every line;
 ## - the model: deterministic; the textbook values (no rust in a dry bowl, rust through in two days in water, in one in salt water
-##   (faster), oil leaves a sixteenth of the rate and less, a day six play seconds, the nights);
+##   (faster), oil leaves six hundredths of the rate and less, a day six play seconds, the nights);
 ## - the lock: the conditions locked while the time flows and while the nail is held in the middle of it, free once the result is in
 ##   and after 다시; the screen dims every button of the row it shows;
 ## - the judging (MissionRound on the real lab): rusty in water / quick in salt water / clean with the oiled nail in salt water; the
