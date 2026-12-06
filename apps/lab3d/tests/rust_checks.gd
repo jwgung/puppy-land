@@ -85,6 +85,7 @@ func run() -> void:
 	await check_night()
 	await check_look()
 	await check_continuous()
+	await check_climb()
 	await check_nail_moves()
 	await check_water_moves()
 	await check_cat()
@@ -756,6 +757,75 @@ func check_continuous() -> void:
 		problems.append("the dry bowl changed the nail: %s" % str(dry))
 	expect.call(problems.is_empty(), "rust motion: the rust follows the time without a jump (a frame changes the rust by at most %.3f, the nail's colour %.3f, a spot %.2f of its size; nothing goes back), grows all the way in water and salt water, salt water is about twice as far at the same time, the oiled nail stays shining, the dry bowl changes nothing" % [RUST_STEP_MAX, TINT_STEP_MAX, SPOT_STEP_MAX],
 		"; ".join(problems))
+
+
+## The rust climbs the nail from the water: in water the blots under the surface (and near it) are the first and the biggest, the
+## ones above them follow and the head's come last; every blot darkens (young orange to old red brown) a little each frame, the
+## rust's colour going deeper with the time, never lighter.
+func check_climb() -> void:
+	var problems := []
+	var lab := await _lab_at(0, "water", "plain")
+	var props: RustProps = lab.props
+	var model := lab.model as RustModel
+	_put_in(lab)
+	_play(lab, 1.0)
+	var wet := RustProps.water_line()
+	var checked := {}
+	var last_age := 0.0
+	var worst_age := 0.0
+	var age_back := false
+	var seconds := 1.0
+	while model.clock.running and seconds < 30.0:
+		_play(lab, STEP)
+		seconds += STEP
+		var age := _mean_age(props)
+		worst_age = maxf(worst_age, absf(age - last_age))
+		age_back = age_back or age < last_age - 1e-9
+		last_age = age
+		for at: float in [0.2, 0.35, 0.55]:
+			if not checked.has(at) and props.shown_rust >= at:
+				var under := _mean_size(props, -1.0, wet)
+				var above := _mean_size(props, wet, RustProps.LENGTH - 0.35)
+				var top := _mean_size(props, RustProps.LENGTH - 0.35, RustProps.LENGTH + 0.1)
+				checked[at] = [under, above, top]
+	if checked.size() != 3:
+		problems.append("the rust did not reach every stage: %s" % str(checked.keys()))
+	else:
+		var early: Array = checked[0.2]
+		var mid: Array = checked[0.35]
+		var late: Array = checked[0.55]
+		if early[0] < 0.004 or early[0] < early[1] * 2.0 or early[2] > early[0] * 0.25:
+			problems.append("at 20%% rust the water's part is not first (under %.3f, above %.3f, head %.3f)" % [early[0], early[1], early[2]])
+		if not (mid[0] > mid[1] and mid[1] > mid[2]) or mid[2] > mid[0] * 0.6:
+			problems.append("at 35%% rust the rust does not climb (under %.3f, above %.3f, head %.3f)" % [mid[0], mid[1], mid[2]])
+		if not (late[0] >= late[1] and late[1] > late[2]) or late[2] <= mid[2]:
+			problems.append("at 55%% rust the head is not catching up last (under %.3f, above %.3f, head %.3f)" % [late[0], late[1], late[2]])
+	if worst_age > 0.004 or age_back or last_age < 0.5:
+		problems.append("the rust's colour: a frame changed it by %.4f, went back %s, only %.2f deep at the end" % [worst_age, age_back, last_age])
+	expect.call(problems.is_empty(), "rust climb: the rust starts in the water and climbs the nail to its head (the part under the surface first and biggest, the head last) and every blot goes from orange to dark red brown a little each frame (at most %.3f) and never lighter" % 0.004,
+		"; ".join(problems))
+	lab.queue_free()
+	await tree.process_frame
+
+
+## The mean size of the spots between `from` and `to` m up the nail.
+static func _mean_size(props: RustProps, from: float, to: float) -> float:
+	var sum := 0.0
+	var n := 0
+	for i in RustProps.BLOBS:
+		var along := RustProps.blob_along(i)
+		if along >= from and along < to:
+			sum += props.shown_spots[i]
+			n += 1
+	return sum / maxf(n, 1)
+
+
+## The mean age of all the spots (those not on yet are young, 0).
+static func _mean_age(props: RustProps) -> float:
+	var sum := 0.0
+	for i in RustProps.BLOBS:
+		sum += props.shown_ages[i]
+	return sum / RustProps.BLOBS
 
 
 ## The nail answers the hand: dragged it sways against its way (a pendulum) and hangs still again when held still; let go on the
