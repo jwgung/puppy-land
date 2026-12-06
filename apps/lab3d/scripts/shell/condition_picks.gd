@@ -22,6 +22,9 @@
 ## `missions.auto_conditions: true` (2026-10-29, the collision's ball weights): the lab sets the stage's
 ## conditions itself when a stage becomes current (ExperimentScreen, through its own _set_control), so
 ## no row is built (groups() is empty) and auto_values() names the values to set.
+## `missions.one_pick: true` (2026-12-06, Curie 7 cabbage water: "1개씩만 주던가", one thing a child knows per
+## stage): each stage shows only the buttons that satisfy it (one), and the lab is set to it as auto_conditions
+## does (sets_conditions()); the button stays as the stage's thing, not a choice.
 ## Read only: nothing here sets a control or moves a body.
 class_name ConditionPicks
 extends RefCounted
@@ -42,10 +45,20 @@ static func auto(definition: Dictionary) -> bool:
 	return MissionRound.missions(definition).get("auto_conditions", false) == true
 
 
+## Each stage shows only its own thing (`missions.one_pick`): the buttons that satisfy it.
+static func one_pick(definition: Dictionary) -> bool:
+	return MissionRound.missions(definition).get("one_pick", false) == true
+
+
+## The screen sets the stage's conditions itself (auto_conditions, or one_pick's one button).
+static func sets_conditions(definition: Dictionary) -> bool:
+	return auto(definition) or one_pick(definition)
+
+
 ## What an auto_conditions lab sets for stage `stage` ({} for none, past the last, or a lab with
 ## picture buttons): stage_values.
 static func auto_values(definition: Dictionary, stage: int) -> Dictionary:
-	return stage_values(definition, stage) if auto(definition) else {}
+	return stage_values(definition, stage) if sets_conditions(definition) else {}
 
 
 ## The settings that make stage `stage`'s conditions hold ({} for none or past the last): per condition
@@ -108,7 +121,10 @@ static func groups(definition: Dictionary, stage: int, have := {}) -> Array:
 			out = changed
 	var per := MAX_BUTTONS if out.size() <= 1 else floori(float(MAX_BUTTONS) / out.size())
 	for group in out:
-		group.presets = _shown(group.presets, group.want, per)
+		if one_pick(definition):
+			group.presets = group.presets.filter(func(p: Dictionary) -> bool: return MissionRound.condition_holds(group.want, p.value))
+		else:
+			group.presets = _shown(group.presets, group.want, per)
 	return out
 
 
@@ -189,6 +205,10 @@ static func validate(definition: Dictionary) -> PackedStringArray:
 			if not kid.picks.has(id):
 				problems.append("missions.stages[%d]: no kid.picks for %s" % [i, id])
 		for group in groups(definition, i):
+			if one_pick(definition):
+				if group.presets.size() != 1:
+					problems.append("missions.stages[%d]: one_pick needs exactly one %s button that fits" % [i, group.control])
+				continue
 			var holds: Array = group.presets.map(func(p: Dictionary) -> bool: return MissionRound.condition_holds(group.want, p.value))
 			if not (holds.has(true) and holds.has(false)):
 				problems.append("missions.stages[%d]: the %s buttons need one that fits and one that does not" % [i, group.control])

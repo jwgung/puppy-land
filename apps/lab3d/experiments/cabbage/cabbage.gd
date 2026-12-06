@@ -1,19 +1,19 @@
-## 신 것과 미끈한 것 (#162, 2026-12-01; Curie Island's seventh spot, docs/islands/curie-missions.md 7 and
-## curie-lines.md 7; the approved mockup "7. 신 것과 미끈한 것"): the spring village's cabbage field, a table with a glass of
-## purple red-cabbage water and the dropper over it (the ink spot's: DiffusionLab's hold object and tap hand guide, no new
-## input), and four nameless bottles. The child picks the thing (the condition buttons, 왼쪽 아래: 식초 / 레몬 / 비눗물 /
-## 베이킹소다) and presses the dropper's red bulb: the bread cat squeezes it and one drop of it goes into the water, which
-## goes the colour the model says (red for something sour, green for something slippery, purple again when the two are mixed right).
+## 산과 염기 (#162, 2026-12-01; Curie Island's seventh spot, docs/islands/curie-missions.md 7 and curie-lines.md 7): the
+## spring village's cabbage field, a table with a glass of purple red-cabbage water and the dropper over it (the ink
+## spot's: DiffusionLab's hold object and tap hand guide, no new input), and two nameless bottles. The condition button
+## (왼쪽 아래) shows the stage's one thing (2026-12-06 user: one thing a child knows per stage; `missions.one_pick`:
+## 식초 in stage 1, 비눗물 in stages 2 and 3, set by the screen) and the child presses the dropper's red bulb: the bread
+## cat squeezes it and one drop of it goes into the water, which goes the colour the model says (red for an acid, green
+## for a base, purple again when a base neutralises an acid just right).
 ##
 ## The cup changes with the stage (like the ink spot's table): stages 1 and 2 a fresh purple cup, stage 3 (the RED site) a
-## cup of water already gone red that baking soda is to bring back to purple, a few drops at a time. A stage just cleared
-## keeps its cup until the next stage's reset (the screen runs "reset").
+## cup of water already gone red that soapy water is to bring back to purple, a drop at a time; too much goes green and
+## 다시 (reset) brings the red cup back. A stage just cleared keeps its cup on show until the next press or reset, which
+## start the new stage's cup (the run of the new stage has not begun: status "ready").
 ##
-## Every press adds to what is in the cup: the water is never emptied by a press. Picking another thing on the fresh cups
-## (stages 1-2) starts over with a fresh cup; on the red cup (stage 3) it does not, so that too much baking soda can be
-## put right with vinegar ("식초로 다시 맞춤"), and the stage's condition lists both (soda, vinegar).
+## Every press adds to what is in the cup: the water is never emptied by a press. Picking another thing starts over.
 ##
-## Model: CabbageModel (the water's pH from its acids and bases; the colour from the pH). The lab only draws it (EarthLab):
+## Model: CabbageModel (the water's pH from its acid and base; the colour from the pH). The lab only draws it (EarthLab):
 ## the stages are judged on its status ("red", "green", "purple"; the misses on the other colours it settles to), never on
 ## a number on the screen.
 class_name CabbageLab
@@ -53,30 +53,37 @@ func _build_world() -> void:
 	game.build()
 
 
-## 식초 / 레몬 / 비눗물 / 베이킹소다: the model's picked thing (kept across 다시).
+## 식초 / 비눗물: the model's picked thing (kept across 다시).
 func _apply_control(id: String, value: Variant) -> void:
 	if id == SUBSTANCE_CONTROL:
 		(model as CabbageModel).set_substance(float(maxi(CabbageModel.IDS.find(str(value)), 0)))
 
 
-## A pick starts a fresh cup over, except where drops are in the red cup: there the next thing goes into the same water.
+## A pick starts a fresh cup over, except while a cleared stage's cup is on show (the screen sets the next stage's thing
+## then): it stays until the next press or reset starts the new cup.
 func _restart() -> void:
-	if _batch == 0 and model.input("site") == CabbageModel.RED and (model as CabbageModel).dropped():
+	if _batch == 0 and _site_due >= 0.0:
 		_show()
 		_update_status(true)
 		return
 	super()
 
 
+## "ready" while a cleared stage's cup is only on show (the new stage's run has not begun), else the model's.
+func status() -> String:
+	return "ready" if _site_due >= 0.0 else super()
+
+
 # --- the cup (the stage) --------------------------------------------------------------------------
 
-## The stage changed: its cup. A stage just cleared keeps its result until the next reset; opened or jumped to, the cup
-## is set at once.
+## The stage changed: its cup. A stage just cleared keeps its result until the next press or reset (which start a new
+## cup, also of the same kind); opened or jumped to, the cup is set at once.
 func set_game_stage(stage: int, stamps: int, just_cleared: bool) -> void:
 	super(stage, stamps, just_cleared)
 	var site := site_of(stage)
-	if just_cleared and model.input("site") != site:
+	if just_cleared and (model as CabbageModel).dropped():
 		_site_due = site
+		_update_status(true)
 	else:
 		_set_site(site)
 
@@ -86,10 +93,11 @@ static func site_of(stage: int) -> float:
 	return CabbageModel.RED if stage == RED_STAGE else CabbageModel.FRESH
 
 
-## Cup `site` from now on; a new cup starts the run over (nothing dropped in it yet).
-func _set_site(site: float) -> void:
+## Cup `site` from now on; a new cup starts the run over (nothing dropped in it yet). `fresh`: also when it is the same
+## kind of cup (a cleared stage's cup is replaced).
+func _set_site(site: float, fresh := false) -> void:
 	_site_due = -1.0
-	if site == model.input("site"):
+	if site == model.input("site") and not fresh:
 		return
 	(model as CabbageModel).set_site(site)
 	model.reset()
@@ -102,7 +110,7 @@ func _set_site(site: float) -> void:
 
 func reset_run() -> void:
 	if _site_due >= 0.0:
-		_set_site(_site_due)
+		_set_site(_site_due, true)
 	pressing = false
 	props.press(false)
 	_clock = 0.0
@@ -122,7 +130,7 @@ func hold_started(id: String) -> void:
 	if id != KNOB_ID:
 		return
 	if _site_due >= 0.0:
-		_set_site(_site_due)
+		_set_site(_site_due, true)
 	pressing = true
 	(model as CabbageModel).drop()
 	if game != null:
@@ -163,14 +171,14 @@ func _redraw() -> void:
 func observations() -> Dictionary:
 	var m := model as CabbageModel
 	var added := Locale.t("cabbage.added.none")
-	var sour := m.input("sour") > 0.0
-	var slippery := m.input("slippery") > 0.0
-	if sour and slippery:
+	var acid := m.input("acid") > 0.0
+	var base := m.input("base") > 0.0
+	if acid and base:
 		added = Locale.t("cabbage.added.both")
-	elif sour:
-		added = Locale.t("cabbage.added.sour")
-	elif slippery:
-		added = Locale.t("cabbage.added.slippery")
+	elif acid:
+		added = Locale.t("cabbage.added.acid")
+	elif base:
+		added = Locale.t("cabbage.added.base")
 	return {
 		"water": water_word(CabbageModel.band_of(m.ph_shown())),
 		"added": added,
@@ -193,13 +201,8 @@ static func water_word(band: String) -> String:
 
 
 static func pick_word(thing: String) -> String:
-	match thing:
-		"lemon":
-			return Locale.t("cabbage.pick.lemon")
-		"soap":
-			return Locale.t("cabbage.pick.soap")
-		"soda":
-			return Locale.t("cabbage.pick.soda")
+	if thing == "soap":
+		return Locale.t("cabbage.pick.soap")
 	return Locale.t("cabbage.pick.vinegar")
 
 
