@@ -70,6 +70,13 @@ const TRAY := Color("2f3540")
 const TRAY_RIM := Color("141820")
 const SEA := Color(0.29, 0.64, 0.92, 0.85)
 const FLAKES := 34
+## The crust grows over the whole drying, not in its last moments (what the model's crust is: a tenth of the water,
+## the last half second): the picture's crystals (shown_crystal) start to show when the water is down to
+## CRYSTALS_FROM of the tray and reach the full crust as it dries (never less than the model's crust); flake by
+## flake (the ones at the tray's rim first).
+const CRYSTALS_FROM := 0.5
+## One flake grows over this much of the crystals (their onsets spread over the rest).
+const FLAKE_SPAN := 0.45
 ## The seawater bucket: its size (bottom radius, top radius, height), wood and bands, where it stands per
 ## table, how far right it may be dragged (over the tray: it pours there), its tip over the tray (deg).
 const BUCKET := Vector3(0.28, 0.36, 0.72)
@@ -114,6 +121,8 @@ var shown_needle := 0.0
 var shown_ghost := 0.0
 var shown_water := 0.0
 var shown_crust := 0.0
+var shown_crystal := 0.0
+var shown_flakes := PackedFloat32Array()   # (each flake's size now)
 var shown_tip := 0.0
 var shown_night := 0.0
 var _pour_at := -10.0
@@ -281,6 +290,7 @@ func show(site: float, spoon_angle: float, bottom: float, dissolved: float, gram
 	ghost.rotation.z = -deg_to_rad(shown_ghost)
 	shown_water = water if poured else 0.0
 	shown_crust = crust_share if poured else 0.0
+	shown_crystal = crystals(shown_water, shown_crust) if poured else 0.0
 	tray_water.visible = shown_water > 0.0
 	tray_water.scale = Vector3(1.0, maxf(shown_water, 0.05), 1.0)
 	_place_flakes()
@@ -331,14 +341,26 @@ func _tip_bucket() -> void:
 		pour_stream.position = TRAY_AT + Vector3(-TRAY_SIZE.x * 0.25, 0.0, 0.0)
 
 
-## The crust's flakes on the tray (their size the crust's share).
+## How much of the crust the picture shows (0..1) with `water` (0..1) left on the tray and the model's `crust` (0..1):
+## it starts to show as the water goes down and is the whole crust when the tray is dry, so the crust grows all
+## through the drying, never in one go (and never less than the model's own crust); 1 on the dry tray.
+static func crystals(water: float, crust: float) -> float:
+	var drying := smoothstep(1.0 - CRYSTALS_FROM, 1.0, 1.0 - water)
+	return maxf(drying, clampf(crust, 0.0, 1.0))
+
+
+## The crust's flakes on the tray (their size the crystals shown), the ones at the tray's rim growing first.
 func _place_flakes() -> void:
-	flakes.visible = shown_crust > 0.0
+	flakes.visible = shown_crystal > 0.0
+	shown_flakes.resize(FLAKES)
 	for i in FLAKES:
 		var u := fposmod(i * 0.618034, 1.0)
 		var v := fposmod(i * 0.414214 + 0.3, 1.0)
 		var at := Vector3((u - 0.5) * (TRAY_SIZE.x - 0.25), TRAY_SIZE.y * 0.55, (v - 0.5) * (TRAY_SIZE.z - 0.2))
-		var r := (0.07 + 0.05 * fposmod(i * 0.37, 1.0)) * maxf(shown_crust, 0.001)
+		var rim := clampf(maxf(absf(u - 0.5) * 2.0, absf(v - 0.5) * 2.0), 0.0, 1.0)
+		var onset := (1.0 - FLAKE_SPAN) * (1.0 - rim)
+		var r := (0.07 + 0.05 * fposmod(i * 0.37, 1.0)) * maxf(smoothstep(onset, onset + FLAKE_SPAN, shown_crystal), 0.001)
+		shown_flakes[i] = r
 		flakes.multimesh.set_instance_transform(i, Transform3D(Basis(Vector3.UP, i * 1.7).scaled(Vector3(r, r * 0.6, r * 0.8)), at))
 
 

@@ -65,6 +65,7 @@ func run() -> void:
 	await check_judging()
 	await check_stir()
 	await check_pour()
+	await check_crystals()
 	await check_tables()
 	await check_no_numbers()
 	await check_in_view()
@@ -608,6 +609,76 @@ func check_pour() -> void:
 
 
 # --- the tables -----------------------------------------------------------------------------------
+
+## The salt crust grows through the whole drying (not in its last half second): from the pour to the dry tray the
+## crystals (the picture's crust) and every flake only grow, a little a frame; they are on well before the water is down to a
+## tenth (while the model's crust is still none), flakes at the tray's rim first, and the dry tray is the full crust.
+func check_crystals() -> void:
+	var problems := []
+	var lab := _lab()
+	tree.root.add_child(lab)
+	await tree.process_frame
+	var props: DissolvingProps = lab.props
+	var model := lab.model as DissolvingModel
+	lab.set_game_stage(2, 2, false)
+	lab.reset_run()
+	model.pour()
+	lab._redraw()
+	var last_crystal := 0.0
+	var last_mean := 0.0
+	var worst := Vector2.ZERO
+	var back := false
+	var seconds := 0.0
+	var first := -1.0
+	var before_model := 0.0   # the crystals when the model's crust is still none, the most
+	var rim_first := false
+	while model.clock.running and seconds < 40.0:
+		lab._physics_process(STEP)
+		lab._process(STEP)
+		seconds += STEP
+		var mean := 0.0
+		for size: float in props.shown_flakes:
+			mean += size
+		mean /= props.shown_flakes.size() * 0.12
+		worst.x = maxf(worst.x, absf(props.shown_crystal - last_crystal))
+		worst.y = maxf(worst.y, absf(mean - last_mean))
+		back = back or props.shown_crystal < last_crystal - 1e-9
+		if first < 0.0 and props.shown_crystal > 0.02:
+			first = seconds
+		if props.shown_crust <= 0.0:
+			before_model = maxf(before_model, props.shown_crystal)
+			if props.shown_crystal > 0.1 and not rim_first:
+				rim_first = props.shown_flakes[_flake_at(true)] > props.shown_flakes[_flake_at(false)]
+		last_crystal = props.shown_crystal
+		last_mean = mean
+	var drying := seconds - first
+	if worst.x > 0.025 or worst.y > 0.025 or back:
+		problems.append("a frame changed the crystals by %.4f, the flakes by %.4f, went back %s" % [worst.x, worst.y, back])
+	if first < 0.0 or drying < 3.0 or before_model < 0.3:
+		problems.append("the crust shows %.2f s before the end (at least 3), %.2f of it while the model's crust is none (at least 0.3)" % [drying, before_model])
+	if not rim_first:
+		problems.append("the flakes at the rim do not grow first")
+	if absf(props.shown_crystal - 1.0) > 1e-6 or props.shown_water > 0.0:
+		problems.append("the dry tray's crust %.3f" % props.shown_crystal)
+	expect.call(problems.is_empty(), "dissolving crust: the salt crust grows all through the drying (on %.1f s before the end, not the model's last half second), a little a frame and never back, the flakes at the tray's rim first, the dry tray fully crusted" % drying,
+		"; ".join(problems))
+	lab.queue_free()
+	await tree.process_frame
+
+
+## The index of the flake nearest the tray's rim (`rim`) or its middle.
+static func _flake_at(rim: bool) -> int:
+	var pick := 0
+	var best := -1.0 if rim else 2.0
+	for i in DissolvingProps.FLAKES:
+		var u := fposmod(i * 0.618034, 1.0)
+		var v := fposmod(i * 0.414214 + 0.3, 1.0)
+		var edge := maxf(absf(u - 0.5), absf(v - 0.5)) * 2.0
+		if (rim and edge > best) or (not rim and edge < best):
+			best = edge
+			pick = i
+	return pick
+
 
 func check_tables() -> void:
 	var lab := _lab()
