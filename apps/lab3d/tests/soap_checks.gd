@@ -40,6 +40,10 @@ const STEP := 1.0 / 60.0
 ## A rub in the tests: how fast the hand goes (m/s) and how far either way (m).
 const RUB_SPEED := 0.5
 const RUB_AMP := 0.15
+## The soil's smears take at least this long (s of rubbing) to go.
+const SOIL_FADE_MIN := 2.0
+## The magnifier window: at least this share of the view's height across.
+const LENS_MIN_H := 0.22
 
 var tree: SceneTree
 var expect: Callable
@@ -64,6 +68,7 @@ func run() -> void:
 	await check_judging()
 	await check_rub_by_finger()
 	await check_places()
+	await check_soil_fades()
 	await check_cat_paws()
 	await check_no_numbers()
 	await check_in_view()
@@ -384,7 +389,7 @@ func check_judging() -> void:
 	var problems := []
 	# [stage, wash, rub seconds, hit, missed]
 	var cases := [
-		[0, "water", 2.0, true, false], [0, "water", 0.5, false, true], [0, "soap", 2.0, false, true],
+		[0, "water", 3.0, true, false], [0, "water", 0.5, false, true], [0, "soap", 3.0, false, true],
 		[1, "soap", 3.5, true, false], [1, "soap", 1.0, false, true], [1, "water", 5.0, false, true],
 		[2, "soap", 6.0, true, false], [2, "soap", 2.0, false, true], [2, "water", 8.0, false, true],
 	]
@@ -415,7 +420,7 @@ func check_judging() -> void:
 	_rub(lab, 0.6, RUB_SPEED, false)
 	if lab.settled() or lab.status() != "rubbing":
 		problems.append("judged while still rubbing a dirty hand (%s)" % lab.status())
-	_rub(lab, 2.0, RUB_SPEED, false)
+	_rub(lab, 3.0, RUB_SPEED, false)
 	if not lab.settled() or lab.status() != "clean" or MissionRound.judge(definition, 0, lab.status(), lab, lab.observations()) != 1:
 		problems.append("clean while held: %s settled %s" % [lab.status(), lab.settled()])
 	lab.manipulation_placed(SoapLab.HANDS_ID, lab.knobs[SoapLab.HANDS_ID].global_transform)
@@ -513,7 +518,7 @@ func check_places() -> void:
 	var half := props.shown_left
 	if half <= 0.0 or half >= 1.0 or props.arrow.visible or props.shown_foam > 0.0:
 		problems.append("half rubbed with water: left %.2f, arrow %s, foam %.2f" % [half, props.arrow.visible, props.shown_foam])
-	_rub(lab, 2.0)
+	_rub(lab, 3.0)
 	lab.set_game_stage(1, 1, true)
 	if lab.model.input("hand") != SoapModel.SOIL or lab.status() != "clean" or props.shown_left != 0.0:
 		problems.append("the cleared stage's hands changed at once (%s)" % lab.status())
@@ -553,6 +558,48 @@ static func _paws_off(props: SoapProps, x: float) -> float:
 	return maxf(props.cat.hand_point(CatActor.ARM_R).distance_to(want[0]), props.cat.hand_point(CatActor.ARM_L).distance_to(want[1]))
 
 
+## The soil comes off in sight (2026-12-06: it was gone 1.25 s into the rub, almost at once): rubbed with
+## water the smears shown on the paws fade over at least SOIL_FADE_MIN s of rubbing, a little every
+## frame (no frame takes off more than a 60 fps frame's share of that), through many drawn steps.
+func check_soil_fades() -> void:
+	var lab := _lab()
+	tree.root.add_child(lab)
+	await tree.process_frame
+	var props: SoapProps = lab.props
+	lab.set_game_stage(0, 0, false)
+	lab.set_control("wash", "water")
+	var surface := lab.manipulation_surface(SoapLab.SURFACE_ID)
+	lab.manipulation_started(SoapLab.HANDS_ID)
+	var t := 0.0
+	var first := -1.0
+	var gone := -1.0
+	var worst := 0.0
+	var last := props.shown_left
+	var drawn := {}
+	while t < 6.0 and gone < 0.0:
+		t += STEP
+		lab.knobs[SoapLab.HANDS_ID].global_transform = surface.pose(Vector2(_rub_x(t, RUB_SPEED), 0.0), SoapLab.HANDS_BOX * 0.5)
+		lab._process(0.0)
+		lab._physics_process(STEP)
+		var now := props.shown_left
+		worst = maxf(worst, last - now)
+		if now < 1.0 and first < 0.0:
+			first = t
+		if now <= 0.0 and gone < 0.0:
+			gone = t
+		drawn[snappedf(now, SoapProps.SMEAR_STEP)] = true
+		last = now
+	lab.manipulation_placed(SoapLab.HANDS_ID, lab.knobs[SoapLab.HANDS_ID].global_transform)
+	var lasted := gone - first
+	# Clean, nothing is left drawn on the paws (no faint smear from the last step).
+	var left_drawn := maxf(props.smears[0].mesh.get_aabb().size.length(), props.smears[1].mesh.get_aabb().size.length())
+	expect.call(first > 0.0 and gone > 0.0 and lasted >= SOIL_FADE_MIN and worst <= STEP / SOIL_FADE_MIN + 1e-6 and drawn.size() >= 12 and left_drawn < 0.01,
+		"soap soil fades in sight: rubbed with water the smears go over %.2f s (at least %.1f), at most %.4f a frame, through %d drawn steps; nothing left drawn once clean" % [lasted, SOIL_FADE_MIN, worst, drawn.size()],
+		"first %.2f s, gone %.2f s, left drawn %.3f m" % [first, gone, left_drawn])
+	lab.queue_free()
+	await tree.process_frame
+
+
 ## The paws are the bread cat's (the lab's one cat; no drawn hands): it stands behind the basin, its paws
 ## over the water in front of its chest, its arms stretched little (0.93 .. 1.07); the right arm goes to
 ## the right paw's point and the left arm to the left one's (the arms never cross: 2026-12-01, crossed
@@ -568,9 +615,15 @@ func check_cat_paws() -> void:
 	var drawn := lab.find_child("UpperHand", true, false) != null or lab.find_child("LowerHand", true, false) != null
 	if cats.size() != 1 or cats[0] != props.cat or drawn:
 		problems.append("%d cats, drawn hands %s" % [cats.size(), drawn])
+	# In its bag like every lab's cat (2026-12-06 user: out of the bag it looked wrong), the whole cat
+	# CAT_SIZE times as big; no feet, no bag prop on the ground.
+	var look := props.cat.look as BreadCat
+	if look == null or not look.bagged or absf(look.size - SoapProps.CAT_SIZE) > 1e-6 or lab.find_child("Feet", true, false) != null \
+			or lab.find_child("Bag", true, false) != null:
+		problems.append("the cat not in its bag (%s), or feet / a bag prop" % str(look))
 	var foot := props.cat.global_position
 	var half := SoapProps.BASIN * 0.5
-	if foot.z + props.cat.look.footprint.y * 0.5 > SoapProps.BASIN_AT.z - half.z or absf(foot.x - SoapProps.BASIN_AT.x) > half.x or not props.cat_stand.visible:
+	if foot.z + props.cat.look.footprint.y * 0.5 > SoapProps.BASIN_AT.z - half.z or absf(foot.x - SoapProps.BASIN_AT.x) > half.x:
 		problems.append("the cat not behind the basin (%s)" % str(foot))
 	for x: float in [-SoapProps.RUB_HALF, 0.0, SoapProps.RUB_HALF]:
 		lab.hand_x = x
@@ -582,6 +635,10 @@ func check_cat_paws() -> void:
 		for i in 2:
 			var p := props.cat.hand_point(i)
 			var rel := p - SoapProps.BASIN_AT
+			# Out over the bag's rim, in front of it (the paws not in the bag).
+			var local := props.cat.rig_transform().affine_inverse() * props.cat.hands[i].global_position
+			if local.y < look.rim or local.z < look.footprint.y * 0.5:
+				problems.append("knob %.1f paw %d: in the bag (%s, rim %.2f)" % [x, i, str(local), look.rim])
 			if p.y < SoapProps.BASIN.y + 0.05 or absf(rel.z) > half.z or absf(rel.x) > half.x:
 				problems.append("knob %.1f paw %d not over the basin (%s)" % [x, i, str(p)])
 			if props.cat.stretch(i) > 1.07 or props.cat.stretch(i) < 0.93:
@@ -715,13 +772,47 @@ func check_in_view() -> void:
 		inside.call(at.call(SoapProps.DISH_AT + Vector3(0.0, 0.25, 0.0)), "the soap")
 		inside.call(at.call(SoapGame.BOX_AT + Vector3(SoapGame.BOX_SIZE.x * 0.5, SoapGame.BOX_SIZE.y * 0.5, 0.0)), "the soap box")
 		for corner: Vector3 in [Vector3(-1.0, 0.0, 0.0), Vector3(1.0, 0.0, 0.0), Vector3(0.0, 1.0, 0.0), Vector3(0.0, -1.0, 0.0)]:
-			inside.call(at.call(SoapProps.LENS_AT + corner * SoapProps.LENS_R), "the magnifier window")
+			inside.call(at.call(SoapProps.LENS_AT + corner * SoapProps.LENS_R * SoapProps.LENS_SCALE), "the magnifier window")
 		var b := lab.props.cat.bounds()
 		inside.call(at.call(b.position + Vector3(b.size.x * 0.5, b.size.y, b.size.z * 0.5)), "the cat's head")
+		# The magnifier window (and the germs in it) big and hidden by nothing (2026-12-06 user: the box
+		# and its crate hid the germs): on screen it overlaps none of the soap box (shut, at the top of its
+		# hop; only once the germs are gone does its lid open and the piece rise in front), its crate, the
+		# cat (at both ends of the rub), the spout or the basin.
+		var r := SoapProps.LENS_R * SoapProps.LENS_SCALE
+		var lens := _screen_rect(at, AABB(SoapProps.LENS_AT - Vector3(r, r, 0.1), Vector3(2.0 * r, 2.0 * r, 0.2)))
+		if lens.size.y < LENS_MIN_H:
+			problems.append("%s: the magnifier window %.2f of the view high" % [str(size), lens.size.y])
+		var others := {"the soap box": AABB(SoapGame.BOX_AT - SoapGame.BOX_SIZE * 0.5, SoapGame.BOX_SIZE + Vector3(0.0, SoapGame.HOP, 0.0)),
+			"the crate": AABB(SoapProps.CRATE_AT - Vector3(SoapProps.CRATE.x, 0.0, SoapProps.CRATE.z) * 0.5, SoapProps.CRATE),
+			"the spout": AABB(Vector3(SoapProps.SPOUT_TIP.x, 0.0, SoapProps.SPOUT_TIP.z - 0.45), Vector3(SoapProps.SPOUT_FROM.x - SoapProps.SPOUT_TIP.x, SoapProps.SPOUT_TIP.y + 0.07, 0.55)),
+			"the basin": AABB(SoapProps.BASIN_AT - Vector3(SoapProps.BASIN.x, 0.0, SoapProps.BASIN.z) * 0.5, SoapProps.BASIN)}
+		for x: float in [-SoapProps.RUB_HALF, 0.0, SoapProps.RUB_HALF]:
+			lab.hand_x = x
+			lab._redraw()
+			others["the cat at %.2f" % x] = lab.props.cat.bounds()
+		lab.hand_x = 0.0
+		lab._redraw()
+		# (In pixels: the window is a disc; another thing's screen rectangle may not reach into it.)
+		var centre := lens.get_center() * size
+		var radius := lens.size.y * size.y * 0.5
+		for what: String in others:
+			var rect := _screen_rect(at, others[what])
+			var near := centre.clamp(rect.position * size, rect.end * size)
+			if near.distance_to(centre) < radius:
+				problems.append("%s: %s over the magnifier window (%.0f px into it)" % [str(size), what, radius - near.distance_to(centre)])
 		host.queue_free()
 		await tree.process_frame
-	expect.call(problems.is_empty(), "soap in view: the basin, the hands knob and the cat's paws at both ends of the rub, the spout, the soap, the soap box, the magnifier window and the bread cat between the top band and the bottom (phone, desktop and tablet)",
+	expect.call(problems.is_empty(), "soap in view: the basin, the hands knob and the cat's paws at both ends of the rub, the spout, the soap, the soap box, the magnifier window and the bread cat between the top band and the bottom; the magnifier window big and overlapping nothing on screen (the soap box, its crate, the cat, the spout, the basin) (phone, desktop and tablet)",
 		"; ".join(problems.slice(0, 8)))
+
+
+## The screen rectangle (share of the view) round box `b`'s eight corners seen through `at`.
+static func _screen_rect(at: Callable, b: AABB) -> Rect2:
+	var r := Rect2(at.call(b.position), Vector2.ZERO)
+	for k in 8:
+		r = r.expand(at.call(b.get_endpoint(k)))
+	return r
 
 
 func check_pictures() -> void:
