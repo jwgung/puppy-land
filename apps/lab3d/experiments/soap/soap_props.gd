@@ -3,22 +3,21 @@
 ## washing place, seen from the front, close (ArtKit.add_world). The washing place stands right of the
 ## view's middle (AT_X): the bread cat's head is then clear of the top-left chips, so the camera can come
 ## close to its paws (2026-12-01):
-## - a low stone wash basin with water in it, a wooden spout on its right pouring a thin stream into it;
-## - the bread cat (the app's actor in every lab: 2026-12-01 user "할거면 빵고양이지"), out of its bag and
-##   whole (BreadCat.new(false, CAT_SIZE): its body on two feet, the whole cat CAT_SIZE times as big,
-##   every part alike; 2026-12-01 user: the cat in the bag was too small, then arms alone made bigger
-##   broke its proportions, "배율이 이상한데"), stands on a stack of bread crates behind the
-##   basin (CatCrates, as the kitchen labs' cat), its whole body above the basin's rim, facing the front,
-##   and rubs its two front paws together in front of its chest over the water (CatActor.grab: the
-##   right arm to the right paw's point, the left arm to the left one's, never crossed; 2026-12-01 user:
+## - a waist-high stone wash basin with water in it (as high as the bagged cat's chest: its front hides the
+##   bag's lower half), a wooden spout on its right pouring a thin stream into it;
+## - the bread cat (the app's actor in every lab: 2026-12-01 user "할거면 빵고양이지"), in its bag like
+##   every lab's cat (BreadCat.new(true, CAT_SIZE): the whole cat and its bag CAT_SIZE times as big, every
+##   part alike; 2026-12-01 user: the cat at size 1 was too small, then arms alone made bigger broke its
+##   proportions, "배율이 이상한데"; 2026-12-06 user: out of its bag, its belly and feet showing, it looked
+##   wrong, "빵고양이가 봉투를 벗고 나와있잖아"), stands on the ground right behind the basin, facing the
+##   front, and rubs its two front paws together out over its bag's front rim, over the water
+##   (CatActor.grab: the right arm to the right paw's point, the left arm to the left one's, never crossed; 2026-12-01 user:
 ##   crossed arms read as one cream lump). The paws stand side by side, pad to pad, a small gap between
 ##   them so each reads on its own. The hands knob is the point between them: the finger drags it left
 ##   and right and both paws go exactly where the finger is (the knob's line is as long as the paws
 ##   reach); as they go, the left paw rises and the right one sinks (and back), so they rub up and down
 ##   against each other, and the cat turns a little with them. A blue double arrow under them shows the
 ##   way until the first rub;
-## - its bag (and baguette), small, stands on the ground in front at the left, a prop
-##   (BreadCat.bag_prop);
 ## - on the cat's own paws (their cream, under CatLook's hand nodes) what the stage put there: a big
 ##   soft flat blotch or two and a tiny speck or two on each, SMEAR_LIFT over the fur (no lumps, no dots
 ##   all over: 2026-12-01, those read as chocolate beans and cookies), their rims fading into the cream:
@@ -26,8 +25,9 @@
 ##   are too small); they get fewer, smaller and paler as the dirt comes off;
 ## - the soap on a wooden dish at the basin's left end (bubbles on it when 비누 is picked), white lather
 ##   round the paws while washing with soap, small bubbles rising while rubbing;
-## - stage 3: the magnifier window high behind the basin's right end (the germs: small faceless green rods and lilac balls,
-##   CleanWaterProps', paler as they go);
+## - stage 3: the magnifier window up in the sky over the soap box, right of the cat's head, big and
+##   clear of everything (2026-12-06 user: low behind the box, the box and its crate hid the germs): the
+##   germs (faceless green rods and lilac balls, CleanWaterProps', paler as they go) drawn bigger in it;
 ## - a crate behind the basin's right end for the soap box (SoapGame).
 ## Visual only: no body, nothing the model or the mission reads.
 class_name SoapProps
@@ -36,36 +36,36 @@ extends RefCounted
 const WORLD_CENTER := Vector3(0.4, 0.0, -0.6)
 ## How far right of the view's middle the washing place (the basin, the cat, its paws) stands (m).
 const AT_X := 1.0
-## The basin (its foot's middle), its outer size and its walls' thickness, its water's height: low and
-## shallow (2026-12-01: the basin took the lower half of the view; low, it leaves room to bring the
-## camera close to the cat).
-const BASIN_AT := Vector3(AT_X, 0.0, -0.08)
-const BASIN := Vector3(2.2, 0.32, 0.5)
+## The basin (its foot's middle), its outer size and its walls' thickness, its water's height: as high as
+## the bagged cat's chest, a little under its paws, so they wash over the water (2026-12-06; low, 0.32 m,
+## it suited the cat out of its bag).
+const BASIN_AT := Vector3(AT_X, 0.0, -0.14)
+const BASIN := Vector3(2.2, 0.85, 0.6)
 const BASIN_WALL := 0.1
-const BASIN_WATER_Y := 0.25
+const BASIN_WATER_Y := 0.78
 const STONE := Color("9aa3b0")
 const STONE_TOP := Color("b5bdc8")
 const WATER := Color("8fd0f2")
 const WOOD := Color("8a5a34")
 const WOOD_LIGHT := Color("b07a48")
-## The hands knob's line: its middle (between the paws' fronts at rest: a little below the cat's
-## shoulders, about the middle of its chest, half an arm out in front of its body, over the basin's
-## water: 2026-12-01 user, arms hanging down read as standing at attention) and how far either way the
-## finger takes it (m: the paws go as far, under the finger).
-const UPPER_AT := Vector3(AT_X, 0.5, -0.195)
+## The hands knob's line: its middle (between the paws' fronts at rest: an arm out in front of the cat's
+## shoulders and a little above them, just over its bag's front rim, over the basin's water; 2026-12-01
+## user: arms hanging down read as standing at attention) and how far either way the finger takes it (m:
+## the paws go as far, under the finger).
+const UPPER_AT := Vector3(AT_X, 1.12, -0.39)
 const RUB_HALF := 0.25
-## The bread cat: its size out of the bag (all of it alike), where it stands (its feet on its crates,
-## 0.1 m up, right behind the basin's back wall: its bag clear of it, its arms reach forward over it to
-## the water), how far each paw's front is to its side of the knob (m: the paws side by side, a small gap
+## The bread cat: its size (its bag too, all of it alike), where it stands (its bag's bottom on the
+## ground, right behind the basin's back wall: its bag clear of it, its arms reach forward over it to the
+## water), how far each paw's front is to its side of the knob (m: the paws side by side, a small gap
 ## between them, never crossing to an X), how far the left paw rises and the right one sinks at the
 ## knob's ends (m), how much the cat turns with them (rad per m: little, so its bag stays clear of the
 ## basin's back wall), how far it steps along with them (share of the knob's way: its arms then stretch
 ## little, 0.96 .. 1.04, at the rub's ends) and leans at most (deg).
 const CAT_SIZE := 1.4
-const CAT_AT := Vector3(AT_X, 0.1, -0.66)
+const CAT_AT := Vector3(AT_X, 0.0, -0.84)
 const PAW_GAP := 0.085
 const PAW_SLIDE := 0.047
-const CAT_TURN := 0.6
+const CAT_TURN := 0.2
 const CAT_SWAY := 0.4
 const CAT_LEAN_MAX := 25.0
 ## The paw's round end's middle in the right arm mesh's model space (bread_cat.glb's ArmR: +z along the
@@ -82,24 +82,23 @@ const CREAM := Color("fff3dc")
 ## How far out its inner, full-coloured part reaches (share of the blotch).
 const SMEAR_EDGE := 0.45
 ## The right paw's blotches ([where: the direction (x, 1, y) from the paw's middle, model space; the long
-## radius at full dirt (model space: times CAT_SIZE in the world, 0.036 .. 0.048 m on a paw 0.21 m wide);
-## short radius / long; turn (rad)]): over its top towards its tip, on its outer side by the wrist; the
-## specks ([where, radius]); the left paw's are mirrored.
-const BLOTCHES := [[Vector2(0.15, 0.35), 0.034, 0.55, 0.5], [Vector2(-0.45, -0.05), 0.026, 0.5, 1.9]]
-const SPECKS := [[Vector2(0.55, 0.6), 0.005], [Vector2(-0.2, 0.9), 0.004]]
+## radius at full dirt (model space: times CAT_SIZE in the world, 0.045 .. 0.059 m on a paw 0.21 m wide);
+## short radius / long; turn (rad)]): over its top and down its front towards its tip (2026-12-06: the
+## paws reach out over the bag's rim, so their fronts face the camera; on their tops the smears were seen
+## edge on), on its outer side; the specks ([where, radius]); the left paw's are mirrored.
+const BLOTCHES := [[Vector2(0.15, 0.8), 0.042, 0.6, 0.5], [Vector2(-0.4, 0.4), 0.032, 0.55, 1.9]]
+const SPECKS := [[Vector2(0.5, 1.1), 0.006], [Vector2(-0.3, 1.25), 0.005]]
 ## How far the smears lie over the fur (m, world).
 const SMEAR_LIFT := 0.003
+## The smears are redrawn each time the dirt left changes by this much (0..1: 20 steps from dirty to clean).
+const SMEAR_STEP := 0.05
 ## The spout (its pipe's tip, world: right of the cat's head, so the cat is not hidden; the pipe runs
 ## off to the right), the stream from it.
-const SPOUT_TIP := Vector3(AT_X + 0.62, 0.95, -0.12)
-const SPOUT_FROM := Vector3(AT_X + 1.35, 0.95, -0.12)
+const SPOUT_TIP := Vector3(AT_X + 0.62, 1.02, -0.14)
+const SPOUT_FROM := Vector3(AT_X + 1.35, 1.02, -0.14)
 const STREAM_R := 0.035
-## The bag prop (its bottom's middle, world; its size): small, on the ground in front at the left, below
-## Dugi and Puppy far behind (2026-12-01 user: a big bag in front drew the eye and hid Dugi).
-const BAG_AT := Vector3(AT_X - 1.75, 0.0, 0.55)
-const BAG_SCALE := 0.4
 ## The soap: its dish at the basin's left end (world), the bar on it.
-const DISH_AT := Vector3(AT_X - 0.8, 0.32, 0.08)
+const DISH_AT := Vector3(AT_X - 0.8, BASIN.y, BASIN_AT.z + 0.16)
 const SOAP_BAR := Color("ffb3d6")
 const SOAP_EDGE := Color("e07aac")
 ## The lather: white balls round the paws, how many at most.
@@ -109,19 +108,27 @@ const FOAM_COLOR := Color("fbfdff")
 const BUBBLES := 5
 const BUBBLE_RISE := 0.7
 ## The rub arrow (under the paws, in front), its half length.
-const ARROW_AT := Vector3(AT_X, 0.33, 0.05)
+const ARROW_AT := Vector3(AT_X, BASIN.y + 0.03, BASIN_AT.z + 0.24)
 const ARROW_HALF := 0.33
 const ARROW := Color("2a3bb0")
-## Stage 3: the magnifier window (world; its size is MeltCookProps' lens).
-const LENS_AT := Vector3(2.05, 1.45, -1.9)
+## Stage 3: the magnifier window (world: up in the sky behind the soap box, right of the cat's head and
+## over 야옹이's, its bottom above the box's top on the screen, so nothing is in front of it while the germs
+## are there; 2026-12-06, low behind the box, the box, its crate and the cat's head hid a third of it),
+## its size (radius LENS_R, the node LENS_SCALE times as big: 0.25 of the view high), its handle (the way
+## it points from the middle, right and a little down: clear of 야옹이 and the top edge; how long past the
+## rim) and how much bigger the germs are drawn in it (CleanWaterProps' germs: still inside the glass).
+const LENS_AT := Vector3(2.92, 2.09, -1.9)
 const LENS_R := 0.62
+const LENS_SCALE := 0.88
+const LENS_HANDLE := Vector2(0.906, -0.423)
+const LENS_HANDLE_LONG := 0.3
+const LENS_FRAME := Color("6b4423")
+const GERM_SCALE := 1.18
 ## The soap box's crate (its foot's middle, behind the basin's right end, and size).
 const CRATE_AT := Vector3(AT_X + 1.0, 0.0, -1.25)
 const CRATE := Vector3(0.95, 0.7, 0.85)
 
 var cat: CatActor
-var cat_stand: CatCrates
-var bag: Node3D
 ## The lather and the bubbles' middle: between the paws.
 var lather: Node3D
 var foam: Array[MeshInstance3D] = []
@@ -152,12 +159,10 @@ func build(lab: Node3D) -> void:
 	var still := ArtKit.instance(_still_mesh())
 	still.name = "WashPlace"
 	lab.add_child(still)
-	cat = CatActor.new(BreadCat.new(false, CAT_SIZE))
+	cat = CatActor.new(BreadCat.new(true, CAT_SIZE))
 	cat.name = "Cat"
 	lab.add_child(cat)
 	cat.upright_paws = true   # its paws' tops up about their arms, not tipped in (CatActor.upright_paws)
-	cat_stand = CatCrates.new(cat.look.footprint)
-	lab.add_child(cat_stand)
 	for i in 2:
 		# Under the hand node, moved back to the arm's origin: the smears are in the arm mesh's space.
 		var hand := cat.hands[i]
@@ -166,10 +171,6 @@ func build(lab: Node3D) -> void:
 		mi.position = -hand.position
 		hand.add_child(mi)
 		smears.append(mi)
-	bag = BreadCat.bag_prop()
-	bag.position = BAG_AT
-	bag.scale = Vector3.ONE * BAG_SCALE
-	lab.add_child(bag)
 	lather = Node3D.new()
 	lather.name = "Lather"
 	lab.add_child(lather)
@@ -203,12 +204,14 @@ func build(lab: Node3D) -> void:
 	lens = Node3D.new()
 	lens.name = "Lens"
 	lens.position = LENS_AT
+	lens.scale = Vector3.ONE * LENS_SCALE
 	lens.visible = false
 	lab.add_child(lens)
-	lens.add_child(ArtKit.instance(MeltCookProps._lens_mesh()))
+	lens.add_child(ArtKit.instance(_lens_mesh()))
 	lens_inside = ArtKit.instance(ArrayMesh.new())
 	lens_inside.name = "LensInside"
 	lens_inside.position = Vector3(0.0, 0.0, 0.09)
+	lens_inside.scale = Vector3(GERM_SCALE, GERM_SCALE, 1.0)
 	lens.add_child(lens_inside)
 	_pose_cat()
 
@@ -262,21 +265,22 @@ func show(m: SoapModel, x: float, show_arrow: bool) -> void:
 	_draw_lens(m.input("germs"))
 
 
-## The cat on its crates behind the basin, its paws' fronts on paw_points(hand_x); the lather on them.
+## The cat behind the basin, its paws' fronts on paw_points(hand_x); the lather on them.
 func _pose_cat() -> void:
 	cat.grab(cat_point(hand_x), cat_yaw(hand_x), paw_points(hand_x), 0.0, CAT_LEAN_MAX)
 	cat.advance(0.0)
-	cat_stand.fit(cat, 0.0)
 	lather.position = upper_point(hand_x)
 
 
 func _draw_smears(kind: float, share: float) -> void:
-	var key := [kind, snappedf(share, 0.05)]
+	var key := [kind, snappedf(share, SMEAR_STEP)]
 	if key == _smears_key:
 		return
 	_smears_key = key
+	# Drawn at the snapped share it is keyed on (2026-12-06: drawn at the share of the frame it changed
+	# on, a faint smear from 0.02 left stayed on the clean paws, the key 0 never changing again).
 	for i in 2:
-		smears[i].mesh = smears_mesh(i, kind, share)
+		smears[i].mesh = smears_mesh(i, kind, key[1])
 
 
 func _draw_lens(germs: float) -> void:
@@ -433,6 +437,16 @@ static func _still_mesh() -> Mesh:
 		b.add_rounded_box(Transform3D(Basis(), mid + Vector3(0.0, 0.0, side * (BASIN.z - BASIN_WALL) * 0.5)), Vector3(BASIN.x, BASIN.y, BASIN_WALL), 0.03, 1, STONE, STONE_TOP)
 	b.ao_min = 1.0
 	b.add_rounded_box(Transform3D(Basis(), BASIN_AT + Vector3(0.0, BASIN_WATER_Y, 0.0)), Vector3(BASIN.x - BASIN_WALL * 2.0 + 0.02, 0.02, BASIN.z - BASIN_WALL * 2.0 + 0.02), 0.0, 1, WATER, WATER.lightened(0.15))
+	# The joints between its stone blocks on its front: two rows, the upper row's joints between the
+	# lower one's (so the tall front reads as built stone, not one grey slab).
+	var front := BASIN_AT.z + BASIN.z * 0.5 + 0.004
+	var joint := STONE.darkened(0.25)
+	var row := BASIN.y * 0.5
+	b.add_rounded_box(Transform3D(Basis(), Vector3(BASIN_AT.x, row, front)), Vector3(BASIN.x - 0.06, 0.025, 0.01), 0.0, 1, joint)
+	for x: float in [-0.37, 0.37]:
+		b.add_rounded_box(Transform3D(Basis(), Vector3(BASIN_AT.x + x, (row + BASIN.y - 0.04) * 0.5, front)), Vector3(0.025, BASIN.y - row - 0.04, 0.01), 0.0, 1, joint)
+	for x: float in [-0.73, 0.0, 0.73]:
+		b.add_rounded_box(Transform3D(Basis(), Vector3(BASIN_AT.x + x, (row + 0.04) * 0.5, front)), Vector3(0.025, row - 0.04, 0.01), 0.0, 1, joint)
 	# The spout: a wooden pipe on two posts behind it, the stream down into the basin.
 	var along := SPOUT_TIP - SPOUT_FROM
 	var way := signf(along.x)   # the tip's side of the pipe (-1: the pipe runs off to the right)
@@ -450,6 +464,20 @@ static func _still_mesh() -> Mesh:
 	b.add_rounded_box(Transform3D(Basis(), CRATE_AT + Vector3(0.0, CRATE.y * 0.5, 0.0)), CRATE, 0.03, 1, WOOD, WOOD_LIGHT)
 	for y: float in [0.22, 0.48]:
 		b.add_rounded_box(Transform3D(Basis(), CRATE_AT + Vector3(0.0, y, CRATE.z * 0.5 + 0.01)), Vector3(CRATE.x - 0.06, 0.06, 0.02), 0.01, 1, WOOD.darkened(0.15))
+	return b.commit()
+
+
+## The magnifier window (in its node's space): a wooden ring round pale glass and a handle out of its
+## rim (LENS_HANDLE); nothing else round it.
+static func _lens_mesh() -> Mesh:
+	var b := ArtKit.builder()
+	b.ao_min = 1.0
+	var flat := Basis(Vector3.RIGHT, PI * 0.5)
+	b.add_cylinder(Transform3D(flat, Vector3.ZERO), LENS_R, LENS_R, 0.07, 24, LENS_FRAME, true, LENS_FRAME)
+	b.add_cylinder(Transform3D(flat, Vector3.ZERO), LENS_R - 0.07, LENS_R - 0.07, 0.085, 24, CleanWaterProps.LENS_GLASS, true, CleanWaterProps.LENS_GLASS)
+	var way := Vector3(LENS_HANDLE.x, LENS_HANDLE.y, 0.0).normalized()
+	var turn := Basis(Vector3.BACK, Vector3.UP.signed_angle_to(way, Vector3.BACK))
+	b.add_rounded_box(Transform3D(turn, way * (LENS_R + LENS_HANDLE_LONG * 0.5 - 0.02)), Vector3(0.12, LENS_HANDLE_LONG + 0.04, 0.1), 0.03, 1, LENS_FRAME)
 	return b.commit()
 
 
