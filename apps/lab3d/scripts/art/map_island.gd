@@ -641,15 +641,9 @@ func _add_paths(b: ArtMeshBuilder) -> void:
 		var samples := path_samples(line, PATH_STEP)
 		for p in samples:
 			path_points.append(p)
-		var left: Array = []
-		var right: Array = []
-		for k in samples.size():
-			var t: Vector2 = (samples[mini(k + 1, samples.size() - 1)] - samples[maxi(k - 1, 0)]).normalized()
-			var n := Vector2(-t.y, t.x) * PATH_WIDTH * 0.5
-			var l: Vector2 = samples[k] + n
-			var r: Vector2 = samples[k] - n
-			left.append(Vector3(l.x, height_at(l.x, l.y) + PATH_LIFT, l.y))
-			right.append(Vector3(r.x, height_at(r.x, r.y) + PATH_LIFT, r.y))
+		var ribbon := path_ribbon(samples)
+		var left: Array = ribbon[0]
+		var right: Array = ribbon[1]
 		for k in samples.size() - 1:
 			b.add_triangle([left[k], left[k + 1], right[k + 1]], colors)
 			b.add_triangle([left[k], right[k + 1], right[k]], colors)
@@ -658,6 +652,54 @@ func _add_paths(b: ArtMeshBuilder) -> void:
 			for s in 10:
 				disc.append(end + Vector2(cos(TAU * s / 10.0), sin(TAU * s / 10.0)) * PATH_WIDTH * 0.5)
 			_add_flat(b, end, disc, PATH_LIFT, ArtPalette.PATH)
+
+
+## A path's ribbon over the ground, [left edge, right edge] (Vector3 each, one per sample of `samples`): PATH_LIFT
+## m over the ground at its edges, raised where the ground bulges up between them (_lift_over_ground).
+func path_ribbon(samples: PackedVector2Array) -> Array:
+	var left: Array = []
+	var right: Array = []
+	for k in samples.size():
+		var t: Vector2 = (samples[mini(k + 1, samples.size() - 1)] - samples[maxi(k - 1, 0)]).normalized()
+		var n := Vector2(-t.y, t.x) * PATH_WIDTH * 0.5
+		var l: Vector2 = samples[k] + n
+		var r: Vector2 = samples[k] - n
+		left.append(Vector3(l.x, height_at(l.x, l.y) + PATH_LIFT, l.y))
+		right.append(Vector3(r.x, height_at(r.x, r.y) + PATH_LIFT, r.y))
+	_lift_over_ground(left, right)
+	return [left, right]
+
+
+## A path ribbon's piece between two samples raised where the ground under it bulges through (2026-12-06: on a
+## hill's curve the ground poked through the ribbon's two-sided pieces): every piece's corners lifted until the
+## ribbon is PATH_CLEAR m over the ground at PATH_PROBE points across each of its triangles (flat ground: no change).
+const PATH_CLEAR := 0.03
+const PATH_PROBE := 6
+const PATH_BEND_MIN := 0.002   # m the ground rises at a piece's middles (flat: 0) before it is probed all over
+
+
+func _lift_over_ground(left: Array, right: Array) -> void:
+	var raise := PackedFloat32Array()
+	raise.resize(left.size())
+	for k in left.size() - 1:
+		var need := 0.0
+		var middle: Vector3 = (left[k] + left[k + 1] + right[k] + right[k + 1]) * 0.25
+		var bend := -INF   # (the ground's rise at the piece's middles: on flat or hollow ground none, so no probing)
+		for p: Vector3 in [middle, (left[k] + left[k + 1]) * 0.5, (right[k] + right[k + 1]) * 0.5, (left[k] + right[k]) * 0.5,
+				(left[k] + left[k + 1] + right[k + 1]) / 3.0, (left[k] + right[k + 1] + right[k]) / 3.0]:
+			bend = maxf(bend, height_at(p.x, p.z) + PATH_LIFT - p.y)
+		if bend < PATH_BEND_MIN:
+			continue
+		for tri: Array in [[left[k], left[k + 1], right[k + 1]], [left[k], right[k + 1], right[k]]]:
+			for i in PATH_PROBE + 1:
+				for j in PATH_PROBE + 1 - i:
+					var p: Vector3 = (tri[0] * i + tri[1] * j + tri[2] * (PATH_PROBE - i - j)) / float(PATH_PROBE)
+					need = maxf(need, height_at(p.x, p.z) + PATH_CLEAR - p.y)
+		raise[k] = maxf(raise[k], need)
+		raise[k + 1] = maxf(raise[k + 1], need)
+	for k in left.size():
+		left[k].y += raise[k]
+		right[k].y += raise[k]
 
 
 ## A path as it is drawn: smoothed and sampled every `step` m (the walk's way follows it).
