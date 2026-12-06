@@ -48,7 +48,7 @@ const KINDS := ["long_arc", "same_arc", "fall_together", "fall_heavy_first", "li
 	"drink_ok", "drink_boil",
 	# #161 (비누로 손 씻기): does water alone wash butter off a hand, or is soap needed?
 	"oil_water", "oil_soap",
-	# #162 (신 것과 미끈한 것): does vinegar turn purple cabbage water red or green?
+	# #162 (산과 염기): does vinegar turn purple cabbage water red or green?
 	"cabbage_red", "cabbage_green",
 	# #163 (이 지키기): does an eggshell soaked in vinegar go soft or stay as it is?
 	"tooth_soft", "tooth_hard",
