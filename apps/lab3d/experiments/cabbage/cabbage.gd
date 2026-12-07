@@ -1,8 +1,8 @@
 ## 산과 염기 (#162, 2026-12-01; Curie Island's seventh spot, docs/islands/curie-missions.md 7 and curie-lines.md 7): the
 ## spring village's cabbage field, a table with a glass of purple red-cabbage water and the dropper over it (the ink
 ## spot's: DiffusionLab's hold object and tap hand guide, no new input), and two nameless bottles. The condition button
-## (왼쪽 아래) shows the stage's one thing (2026-12-06 user: one thing a child knows per stage; `missions.one_pick`:
-## 식초 in stage 1, 비눗물 in stages 2 and 3, set by the screen) and the child presses the dropper's red bulb: the bread
+## (왼쪽 아래) shows both things, 식초 and 비눗물, in every stage (2026-12-07 user: keep the two choices; the child picks, stage 1
+## asks 식초, stages 2 and 3 비눗물, a wrong pick clears nothing) and the child presses the dropper's red bulb: the bread
 ## cat squeezes it and one drop of it goes into the water, which goes the colour the model says (red for an acid, green
 ## for a base, purple again when a base neutralises an acid just right).
 ##

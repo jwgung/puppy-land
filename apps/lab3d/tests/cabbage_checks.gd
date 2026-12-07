@@ -1,6 +1,6 @@
 ## 산과 염기 (#162, 2026-12-01; Curie Island's seventh spot; 2026-12-06 산 / 염기 and one thing a child knows per stage):
 ## - the data: a valid definition of the curie island; the dropper is the ink spot's (a hold object shown as a tap), the
-##   condition button is one nameless bottle a stage (vinegar, then soapy water: `missions.one_pick`), code-drawn question
+##   condition buttons are two nameless bottles in every stage (vinegar and soapy water, the child picks), code-drawn question
 ##   and button pictures; no lemon or baking soda anywhere in the spot and no '신 것' / '미끈한 것'; its Korean lines are
 ##   docs/islands/curie-lines.md 7 word for word (야옹이's two, Puppy's clue, Dugi's introduction with its bold pair 산 and
 ##   염기 and his "(주의) " warning, the question, the riddle, every stage's lines) with the doc's faces; the conditions are
@@ -12,7 +12,7 @@
 ## - the bread cat squeezes the bulb, the picked bottle stands raised and its colour is the dropper's, the water's colour and
 ##   the drop's own colour in the cloud (every drop shows, the first one into the red water too);
 ## - the cups: a fresh one for stages 1 and 2 and the red one for stage 3, a cleared stage's cup on show until the next press;
-##   the real screen: one button a stage, set by the screen, the hand guide on the dropper; no number on the screen; what
+##   the real screen: both buttons every stage, picked by the child, the hand guide on the dropper; no number on the screen; what
 ##   matters in view (phone, desktop, tablet);
 ## - the spot (curie's seventh, its own map landmark), the opening and the piece.
 extends RefCounted
@@ -238,7 +238,7 @@ func check_missions_doc() -> void:
 
 
 ## One thing a child knows per stage (2026-12-06): the control, the buttons and the model hold vinegar and soapy water
-## only; every stage asks one of them and shows that one button (one_pick, the screen sets it); no lemon, baking soda,
+## only; every stage shows both buttons and asks one of them (the child picks); no lemon, baking soda,
 ## '신 것' or '미끈한 것' in the spot's Korean (its locale file, its ui words, the lines and missions docs' section 7) and
 ## no lemon, baking soda or "slippery" in its English.
 func check_one_thing() -> void:
@@ -247,19 +247,31 @@ func check_one_thing() -> void:
 	var options: Array = definition.controls[0].options.map(func(o: Dictionary) -> String: return str(o.id))
 	if options != ["vinegar", "soap"] or CabbageModel.IDS != ["vinegar", "soap"] or CabbageModel.DOSES.size() != 2:
 		problems.append("the things %s / %s" % [str(options), str(CabbageModel.IDS)])
-	if not ConditionPicks.one_pick(definition) or not ConditionPicks.sets_conditions(definition) or ConditionPicks.auto(definition):
-		problems.append("not one_pick")
+	if ConditionPicks.one_pick(definition) or ConditionPicks.sets_conditions(definition) or ConditionPicks.auto(definition):
+		problems.append("the screen sets the thing for the child (one_pick / auto_conditions)")
+	# Two buttons (식초, 비눗물) in every stage, one that fits and one that does not: only the fitting one clears the stage.
 	var wants := ["vinegar", "soap", "soap"]
 	for i in 3:
 		var groups := ConditionPicks.groups(definition, i)
 		var shown: Array = groups[0].presets.map(func(p: Dictionary) -> String: return str(p.value)) if groups.size() == 1 else []
-		if shown != [wants[i]] or ConditionPicks.auto_values(definition, i) != {"substance": wants[i]}:
-			problems.append("stage %d shows %s, sets %s" % [i + 1, str(shown), str(ConditionPicks.auto_values(definition, i))])
-	# one_pick insists on one fitting button a stage.
+		if shown != ["vinegar", "soap"] or not ConditionPicks.auto_values(definition, i).is_empty():
+			problems.append("stage %d shows %s, auto sets %s" % [i + 1, str(shown), str(ConditionPicks.auto_values(definition, i))])
+		var fits: Array = ["vinegar", "soap"].filter(func(v: String) -> bool: return MissionRound.condition_holds(definition.missions.stages[i].conditions.substance, v))
+		if fits != [wants[i]]:
+			problems.append("stage %d: the fitting buttons are %s" % [i + 1, str(fits)])
+	if not ConditionPicks.validate(definition).is_empty():
+		problems.append("validate: %s" % str(ConditionPicks.validate(definition)))
+	# A stage where both buttons fit leaves the child nothing to choose: validate says so.
 	var two: Dictionary = definition.duplicate(true)
 	two.missions.stages[0].conditions.substance = ["vinegar", "soap"]
-	if not Array(ConditionPicks.validate(two)).any(func(p: String) -> bool: return p.contains("one_pick")):
+	if not Array(ConditionPicks.validate(two)).any(func(p: String) -> bool: return p.contains("one that fits and one that does not")):
 		problems.append("a stage with two fitting buttons passes")
+	# `missions.one_pick` stays a feature of ConditionPicks (unused here now): turned on, a stage shows its one fitting button.
+	var single: Dictionary = definition.duplicate(true)
+	single.missions["one_pick"] = true
+	var only: Array = ConditionPicks.groups(single, 1)[0].presets.map(func(p: Dictionary) -> String: return str(p.value))
+	if only != ["soap"] or ConditionPicks.auto_values(single, 0) != {"substance": "vinegar"}:
+		problems.append("one_pick turned on shows %s" % str(only))
 	var ko := FileAccess.get_file_as_string("res://content/locale/ko/experiments/%s.json" % ID)
 	for key in ["added.none", "added.acid", "added.base", "added.both", "pick.vinegar", "pick.soap"]:
 		ko += Locale.t("cabbage." + key)
@@ -278,7 +290,7 @@ func check_one_thing() -> void:
 			problems.append("English has '%s'" % word)
 	if "sub_lemon" in PickPictures.KINDS or "sub_soda" in PickPictures.KINDS:
 		problems.append("the lemon / soda button pictures are still listed")
-	expect.call(problems.is_empty(), "cabbage one thing a stage: vinegar and soapy water only (control, buttons, model); stage 1 shows and sets 식초, stages 2 and 3 비눗물 (one_pick, exactly one fitting button); no lemon, baking soda, '신 것' or '미끈한 것' in the Korean, no lemon, baking soda or slippery in the English",
+	expect.call(problems.is_empty(), "cabbage one thing a stage: vinegar and soapy water only (control, buttons, model); every stage shows both buttons, stage 1 asks 식초, stages 2 and 3 비눗물 (the child picks, exactly one fitting button); no lemon, baking soda, '신 것' or '미끈한 것' in the Korean, no lemon, baking soda or slippery in the English",
 		"; ".join(problems))
 
 
@@ -673,7 +685,7 @@ func check_cups() -> void:
 
 # --- the screen -----------------------------------------------------------------------------------
 
-## On the real screen: one button a stage (식초, then 비눗물), pressed (the screen set the lab to it), the hand guide taps
+## On the real screen: both buttons every stage (식초, 비눗물), the child's pick pressed, the hand guide taps
 ## the dropper; a cleared stage 1 (red) keeps its red water on show while the screen sets 비눗물 for stage 2, and the next
 ## press turns a fresh cup green.
 func check_screen() -> void:
@@ -695,36 +707,55 @@ func check_screen() -> void:
 	var lab: CabbageLab = screen.experiment
 	var shown := func() -> Array:
 		return screen.pick_buttons().map(func(p: Dictionary) -> String: return "%s%s" % [p.preset.value, "*" if (p.button as Button).button_pressed else ""])
+	var tap := func(thing: String) -> void:
+		for pick: Dictionary in screen.pick_buttons():
+			if str(pick.preset.value) == thing:
+				(pick.button as Button).pressed.emit()
 	screen._show_stamps(0)
 	await tree.process_frame
-	if shown.call() != ["vinegar*"] or lab.control_value("substance") != "vinegar":
+	if shown.call() != ["vinegar*", "soap"] or lab.control_value("substance") != "vinegar":
 		problems.append("stage 1: %s" % str(shown.call()))
 	var guide: Dictionary = screen.manipulator.guide() if screen.manipulator != null else {}
 	if guide.get("kind", "") != "tap" or guide.get("id", "") != CabbageLab.KNOB_ID:
 		problems.append("hand guide %s" % str(guide))
-	# Stage 1 won through the screen's own judging (the stamp: the strip, then the lab), then the screen's poll sets the
-	# next stage's thing: the red water stays on show with soapy water in the dropper.
+	# The wrong button (soapy water in stage 1) clears nothing: the screen does not change it back and the stage is not stamped.
 	var model := lab.model as CabbageModel
+	tap.call("soap")
 	_press(lab, 1)
 	screen._judge()
 	screen._apply_auto_conditions()
 	await tree.process_frame
-	if screen.mission_round.stamps != 1 or shown.call() != ["soap*"] or model.substance() != CabbageModel.SOAP or model.band_of_now() != "red":
+	if screen.mission_round.stamps != 0 or shown.call() != ["vinegar", "soap*"] or model.substance() != CabbageModel.SOAP:
+		problems.append("stage 1 with soapy water: stamps %d, %s, substance %d" % [screen.mission_round.stamps, str(shown.call()), model.substance()])
+	# The right button wins it through the screen's own judging (the stamp: the strip, then the lab).
+	tap.call("vinegar")
+	_press(lab, 1)
+	screen._judge()
+	screen._apply_auto_conditions()
+	await tree.process_frame
+	if screen.mission_round.stamps != 1 or shown.call() != ["vinegar*", "soap"] or model.band_of_now() != "red":
 		problems.append("stage 2 after the win: stamps %d, %s, %s water" % [screen.mission_round.stamps, str(shown.call()), model.band_of_now()])
 	screen.mission_round.go_on()
+	# Stage 2: both buttons, the screen leaves vinegar in the dropper; vinegar again is no win, the child picks 비눗물.
 	_press(lab, 1)
-	if lab.status() != "green":
-		problems.append("stage 2's first drop: %s" % lab.status())
+	screen._judge()
+	await tree.process_frame
+	if screen.mission_round.stamps != 1 or shown.call() != ["vinegar*", "soap"]:
+		problems.append("stage 2 with vinegar: stamps %d, %s" % [screen.mission_round.stamps, str(shown.call())])
+	tap.call("soap")
+	_press(lab, 1)
+	if lab.status() != "green" or shown.call() != ["vinegar", "soap*"]:
+		problems.append("stage 2's first drop: %s, %s" % [lab.status(), str(shown.call())])
 	screen._judge()
 	screen._apply_auto_conditions()
 	await tree.process_frame
 	screen.mission_round.go_on()
-	if screen.mission_round.stamps != 2 or shown.call() != ["soap*"]:
+	if screen.mission_round.stamps != 2 or shown.call() != ["vinegar", "soap*"]:
 		problems.append("stage 3: stamps %d, %s" % [screen.mission_round.stamps, str(shown.call())])
 	_press(lab, 1)
 	if model.input("site") != CabbageModel.RED or lab.status() != "red":
 		problems.append("stage 3's first drop is not into the red water (%s)" % lab.status())
-	expect.call(problems.is_empty(), "cabbage screen: one button a stage (식초, 비눗물, 비눗물), pressed by the screen; the hand guide taps the dropper; a cleared stage's red water stays on show while 비눗물 is set, and the next drop turns a fresh cup green",
+	expect.call(problems.is_empty(), "cabbage screen: both buttons every stage (식초, 비눗물), the child picks; the wrong one clears no stage and is not put right by the screen; the hand guide taps the dropper; a cleared stage's red water stays on show, and the next drop of 비눗물 turns a fresh cup green",
 		"; ".join(problems))
 	host.queue_free()
 	await tree.process_frame
