@@ -726,9 +726,10 @@ func group_at(spot: Dictionary) -> Dictionary:
 		var ways := _ways_to(spot)
 		var farthest := -1.0
 		var shapes: Array = KEEPER_SHAPES + KEEPER_SHAPES_MORE
-		if come != 0.0:   # (on the side away from the walk from the square: Puppy and Dugi come and stand that way)
-			var first := shapes.filter(func(sh: Vector2) -> bool: return sh.y * come <= 0.0)
-			shapes = first + shapes.filter(func(sh: Vector2) -> bool: return sh.y * come > 0.0)
+		var away := come if come != 0.0 else (-_exits_side(spot, left) if island.stand_on_path else 0.0)
+		if away != 0.0:   # (on the side away from the walk from the square, else towards the stage's other paths)
+			var first := shapes.filter(func(sh: Vector2) -> bool: return sh.y * away <= 0.0)
+			shapes = first + shapes.filter(func(sh: Vector2) -> bool: return sh.y * away > 0.0)
 		for k in shapes.size() + 24:
 			var p: Vector2 = stand + back * shapes[k].x + left * shapes[k].y if k < shapes.size() \
 				else stand + Vector2.from_angle(TAU * (k - shapes.size()) / 12.0) * (1.3 if k - shapes.size() < 12 else 1.8)
@@ -753,7 +754,18 @@ const ARRIVAL_SIDE_MIN := 0.8   # m to the side there: it comes round the stage 
 
 
 func _arrival_side(spot: Dictionary, left: Vector2) -> float:
-	var way: PackedVector2Array = _ways_to(spot)[-1]
+	if _arrived_by.has(spot.id):
+		return _arrived_by[spot.id]
+	return _way_side(_ways_to(spot)[-1], spot, left)
+
+
+## The side (as _arrival_side) the last walk to a spot came up on, by spot id (_walk_to_spot): the group stands as
+## that walk brings it (Puppy and Dugi where they come, the guide away from them), and rests so until the next walk.
+var _arrived_by: Dictionary = {}
+
+
+## The side of `spot`'s stand (+1 on `left`, -1, 0) `way` comes up on: its point ARRIVAL_LOOK m before its end.
+func _way_side(way: PackedVector2Array, spot: Dictionary, left: Vector2) -> float:
 	var stand := Vector2(spot.stand.x, spot.stand.z)
 	var gone := 0.0
 	for k in range(way.size() - 1, 0, -1):
@@ -762,6 +774,31 @@ func _arrival_side(spot: Dictionary, left: Vector2) -> float:
 			var side := (way[k - 1] - stand).dot(left)
 			return signf(side) if absf(side) > ARRIVAL_SIDE_MIN else 0.0
 	return 0.0
+
+
+## Which side of the stand (+1 on `left`, -1 the other, 0 none) the stage's other paths leave it on (Island.stand_on_path:
+## the stand is on one of the paths that end under the stage). A walk from the stand that goes on by one of them rounds
+## the stage towards that side, the stage on the bend's inner side: the guide waiting on that side is ahead of the
+## cat on the bend's outer side as they leave, not behind it on the inner side, where its side point swept over the
+## stage (2026-12-07: leaving the curie fire spot for the rust spot, 0.37 m in a frame).
+func _exits_side(spot: Dictionary, left: Vector2) -> float:
+	var c := Vector2(spot.at.x, spot.at.z)
+	var stand := Vector2(spot.stand.x, spot.stand.z)
+	var sum := 0.0
+	for line in island.paths:
+		var samples := MapIsland.path_samples(line, MapIsland.PATH_STEP)
+		for from_end in [false, true]:
+			var k := samples.size() - 1 if from_end else 0
+			var dk := -1 if from_end else 1
+			if samples[k].distance_to(c) >= float(spot.radius):
+				continue
+			while k + dk >= 0 and k + dk < samples.size() and samples[k].distance_to(c) < float(spot.radius) + 0.3:
+				k += dk
+			var out: Vector2 = samples[k]
+			if (out - c).normalized().dot((stand - c).normalized()) > 0.9:
+				continue   # (the stand's own path)
+			sum += signf((out - c).dot(left))
+	return signf(sum)
 
 
 ## (back, side) m of Puppy's and Dugi's places from the cat's (Dugi mirrored), in the order tried.
@@ -878,6 +915,7 @@ func route(from: Vector2, to: Vector2) -> PackedVector2Array:
 	# Paths that meet under a stage (the hutton island's paths run from spot to spot, #114): each one's
 	# last point clear of that stage joined to the others' by steps round its edge, so the way goes round
 	# the landmark instead of stopping at it (and then cutting over the grass).
+	var ring_nodes: Array = []   # [node, stage middle, stage radius] of every step round a stage
 	for stage: Array in _stages():
 		var c: Vector2 = stage[0]
 		var r: float = stage[1]
@@ -905,6 +943,7 @@ func route(from: Vector2, to: Vector2) -> PackedVector2Array:
 				var last := exits[i]
 				for k in range(1, steps):
 					var m: int = add_node.call(c + Vector2.from_angle(a0 + turn * k / steps) * (r + ROUTE_RING))
+					ring_nodes.append([m, c, r])
 					links[last].append(m)
 					links[m].append(last)
 					last = m
@@ -950,6 +989,14 @@ func route(from: Vector2, to: Vector2) -> PackedVector2Array:
 	var straight := not _crosses_stage(from, to, ROUTE_CLEAR) and not _crosses_water(from, to)
 	var start: Array = attach.call(from)
 	var end: Array = attach.call(to)
+	if island.stand_on_path:   # (a stand by a stage: straight on to the steps round it it sees, _round_from_stand)
+		for e: int in [start[0]]:
+			if e >= 0:
+				for rn: Array in ring_nodes:
+					if nodes[e].distance_to(rn[1]) < float(rn[2]) + ROUTE_RING + ROUND_FROM_STAND \
+							and not _crosses_stage(nodes[e], nodes[rn[0]], ROUTE_RING * ROUND_FROM_STAND_CLEAR):
+						links[e].append(rn[0])
+						links[rn[0]].append(e)
 	var points := PackedVector2Array([from])
 	if start[0] >= 0 and end[0] >= 0 and not (straight and from.distance_to(to) <= minf(ROUTE_STRAIGHT_MAX, float(start[1]) + float(end[1]))):
 		# Dijkstra over the samples (a few hundred: cheap, once per tap).
@@ -994,6 +1041,15 @@ func route(from: Vector2, to: Vector2) -> PackedVector2Array:
 		points = out
 	return points
 
+
+
+## On an island whose stands are on the paths (Island.stand_on_path) a walk's end within ROUND_FROM_STAND m of the steps
+## round a stage goes straight to the steps it sees (its line kept ROUND_FROM_STAND_CLEAR x the steps' distance off the
+## stage), along the tangent, instead of in along the path to the stage's edge and sharply round (2026-12-07: leaving
+## the curie fire spot for the rust spot the way went 1.1 m in towards the stage and turned 100 deg within 0.2 m; the
+## guide's side point, 0.9 m off the way, swept round that corner over the stage, 0.37 m in a frame).
+const ROUND_FROM_STAND := 1.5
+const ROUND_FROM_STAND_CLEAR := 0.8
 
 
 ## The steps round a stage: ROUTE_RING m out from its edge, ROUTE_RING_STEP apart.
@@ -1098,6 +1154,11 @@ func _ways_to(spot: Dictionary) -> Array:
 		for line in island.paths:
 			ways.append(MapIsland.path_samples(line, MapIsland.PATH_STEP))
 		ways.append(route(map.trio_row(), Vector2(spot.stand.x, spot.stand.z)))
+		if island.stand_on_path and float(spot.radius) > 0.0:   # (and the steps round its stage: walks by its other paths come that way)
+			var round_way := PackedVector2Array()
+			for k in 37:
+				round_way.append(Vector2(spot.at.x, spot.at.z) + Vector2.from_angle(TAU * k / 36.0) * (float(spot.radius) + ROUTE_RING))
+			ways.insert(ways.size() - 1, round_way)
 		_ways_to_stand[spot.id] = ways
 	return _ways_to_stand[spot.id]
 
@@ -1501,8 +1562,7 @@ func _keeper_point(t: float, lead_side: float) -> Vector2:
 
 ## The guide `w` (0..1) of its step from its line (`from`) into its place (`to`): straight, or on an island whose stands are
 ## on the paths (Island.stand_on_path) round the spot's stage (its distance from the stage's middle and its angle round
-## it interpolated, the way the walk goes round it, _keeper_round, else the shorter way): the walk's way ends round that
-## stage and a straight step crossed it (2026-12-07,
+## it interpolated, the shorter way): the walk's way ends round that stage and a straight step crossed it (2026-12-07,
 ## the curie map: the guide flicked from one side of the dough stage to the other).
 func _keeper_into_place(from: Vector2, to: Vector2, w: float) -> Vector2:
 	if not island.stand_on_path or w <= 0.0:
@@ -1512,29 +1572,7 @@ func _keeper_into_place(from: Vector2, to: Vector2, w: float) -> Vector2:
 	var b := to - c
 	if a.length() < 0.01 or b.length() < 0.01:
 		return from.lerp(to, w)
-	var turn := wrapf(b.angle() - a.angle(), -PI, PI)
-	if _keeper_round > 0.0:   # (the way the walk goes round the stage: no flip as the guide passes opposite its place)
-		turn = wrapf(turn, 0.0, TAU)
-	elif _keeper_round < 0.0:
-		turn = wrapf(turn, -TAU, 0.0)
-	return c + Vector2.from_angle(a.angle() + turn * w) * lerpf(a.length(), b.length(), w)
-
-
-## Which way the walk's way turns round the stage at `c` over its steps within ROUTE_RING + 0.3 m of the stage's edge
-## (+1 the angle grows, -1 it falls, 0 it does not go round: under a quarter turn).
-var _keeper_round := 0.0
-
-
-func _way_turn_round(c: Vector2) -> float:
-	var r := 0.0
-	for spot: Dictionary in _spots:
-		if Vector2(spot.at.x, spot.at.z).distance_to(c) < 0.01:
-			r = float(spot.radius)
-	var sweep := 0.0
-	for k in _route.size() - 1:
-		if _route[k].distance_to(c) < r + ROUTE_RING + 0.3 and _route[k + 1].distance_to(c) < r + ROUTE_RING + 0.3:
-			sweep += wrapf((_route[k + 1] - c).angle() - (_route[k] - c).angle(), -PI, PI)
-	return signf(sweep) if absf(sweep) > PI * 0.5 else 0.0
+	return c + Vector2.from_angle(a.angle() + wrapf(b.angle() - a.angle(), -PI, PI) * w) * lerpf(a.length(), b.length(), w)
 
 
 ## The share (0..1) of the guide's step from its line into its place by the group `t` s into the walk: over
@@ -1968,6 +2006,11 @@ func _walk_to_spot(index: int) -> void:
 			DailyLimit.use(Island.current_id(), _spots[index].id)   # the day's new spot goes to it
 	_walk_spot = index
 	_route = route(Vector2(cat.position.x, cat.position.z), Vector2(_spots[index].stand.x, _spots[index].stand.z))
+	if island.stand_on_path:   # (the group stands as this walk comes up: _arrival_side)
+		var to_spot: Dictionary = _spots[index]
+		var back := Vector2(to_spot.stand.x, to_spot.stand.z) - Vector2(to_spot.at.x, to_spot.at.z)
+		back = back.normalized() if back.length() > 0.01 else Vector2(0.0, 1.0)
+		_arrived_by[to_spot.id] = _way_side(_route, to_spot, Vector2(-back.y, back.x))
 	_route_at = PackedFloat32Array([0.0])
 	for i in range(1, _route.size()):
 		_route_at.append(_route_at[i - 1] + _route[i - 1].distance_to(_route[i]))
@@ -1981,7 +2024,6 @@ func _walk_to_spot(index: int) -> void:
 	_walk_sim = {}
 	_walk_arc = {}
 	_keeper_side = 1.0
-	_keeper_round = _way_turn_round(Vector2(_spots[index].at.x, _spots[index].at.z))
 	if keeper != null:   # where it stands as (along, side) of the way: it leads on that side, never crossing the group (2026-11-13)
 		var at := Vector2(keeper.position.x, keeper.position.z)
 		_keeper_from = _way_coords(at, -3.0, 3.0, 0.0, KEEPER_JOIN_REACH)
