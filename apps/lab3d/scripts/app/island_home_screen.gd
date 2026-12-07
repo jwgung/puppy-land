@@ -767,15 +767,16 @@ const LINE_ASIDE_S := 0.4
 const LINE_AHEAD := 0.3          # m along the cat's way past its start from which it passes one within LINE_ASIDE m
 const LINE_ASIDE_TRIES := [LINE_ASIDE, 0.85, 1.0, 1.2, 1.5, 1.8]   # m out tried, the first LINE_ASIDE off the whole way and clear
 const LINE_MERGE := 0.6
-const LINE_MERGE_S := 0.3        # s of the walk's pace at least (a long walk is fast: no sidestep in a frame or two)
-const LINE_MERGE_FAR := 1.2      # m of its slot's way per m from farther out than the farthest step aside (the square's row)
+const LINE_MERGE_S := 0.3        # s of the walk's pace at least (a long walk is fast: no sidestep in a frame or two); from
+                                 # farther out than LINE_ASIDE (the square's row, a wide step aside) longer by as much
 const LINE_WAIT_APART := 1.0     # m between where two wait aside: the one stepping in from one passes the other clear
+const LINE_PASS_SAMPLES := 60    # instants of the walk one waiting aside is checked clear of those before it at
 const LINE_CATCH_S := 1.0
 const LINE_STAGE_CLEAR := 0.55   # the cat's body (0.33 m round) and a margin: they stand GROUP_STAGE_CLEAR (0.5) off
 const LINE_REACH := 0.8          # m each way the way's direction is averaged over (a corner does not jerk a point beside it)
 const LINE_BACK := 4.0           # m the line's way reaches straight back before those behind the cat
 const LINE_CHAIN := 1.3          # those behind the cat walk the line they stand in when it is at most this x straight
-var _line: Dictionary = {}       # walker -> {rank, a, b (where it waits), fix, from (its start less that), catch, merge}
+var _line: Dictionary = {}       # walker -> {rank, gap, a (m along the line's way it waits by), wait, from (its start less that), catch, merge}
 var _line_way := PackedVector2Array()
 var _line_at := PackedFloat32Array()
 var _line_zero := 0.0            # m along _line_way where the walk's way starts
@@ -911,6 +912,7 @@ func _line_start() -> void:
 	# that it stands KEEP_APART m from those before it)
 	var ends: Array = [_line_zero + _line_length]
 	var taken: Array = [_line_frame(ends[0], 0.0)]   # (where the walk leaves them and where those set already wait)
+	var passing: Array = []   # (where those before it walk, LINE_PASS_SAMPLES instants: none waits by their steps)
 	for rank in range(1, ranked.size() + 1):
 		var e: float = ends[rank - 1] - LINE_GAP
 		while e > 0.0 and taken.any(func(o: Vector2) -> bool: return _line_rest(e).distance_to(o) < KEEP_APART):
@@ -925,27 +927,58 @@ func _line_start() -> void:
 			for out: float in LINE_ASIDE_TRIES:
 				for k in 16:
 					var q: Vector2 = start[actor] + Vector2.from_angle(TAU * k / 16.0) * out
-					var score := minf(_line_off_way(q), LINE_ASIDE) - 0.01 * out
-					if not (_clear_ground(q) and followers.all(func(o: Node3D) -> bool: return o == actor or q.distance_to(start[o]) >= KEEP_APART)
-							and taken.all(func(o: Vector2) -> bool: return q.distance_to(o) >= LINE_WAIT_APART)):
-						score -= 10.0
+					# (the least of its margins: off the way, from the others where they stand, wait and walk by)
+					var margin := _line_off_way(q) - LINE_ASIDE
+					for o: Node3D in followers:
+						if o != actor:
+							margin = minf(margin, q.distance_to(start[o]) - KEEP_APART)
+					for o: Vector2 in taken:
+						margin = minf(margin, q.distance_to(o) - LINE_WAIT_APART)
+					for o: Vector2 in passing:
+						margin = minf(margin, q.distance_to(o) - KEEP_APART)
+					if not (_clear_ground(q) and _line_steps_in_clear(q)):
+						margin -= 10.0
+					var score := minf(margin, 0.0) - 0.01 * out
 					if score > best:
 						best = score
 						wait = q
-				if best >= LINE_ASIDE - 0.02 * out:
+				if best >= -0.02 * out:
 					break
 		taken.append(wait)
 		var ab := _line_coords(wait)
 		var gap: float = ends[0] - ends[rank]
 		var slot0 := _line_zero - gap
-		_line[actor] = {"rank": rank, "gap": gap, "a": ab.x, "b": ab.y, "fix": wait - _line_frame(ab.x, ab.y), "from": start[actor] - wait,
-			"catch": maxf(0.0, slot0 - ab.x), "merge": maxf(maxf(LINE_MERGE, LINE_MERGE_S * _line_length / maxf(_walk_total, 0.01)),
-				LINE_MERGE_FAR * (absf(ab.y) - LINE_ASIDE_TRIES[-1]))}
-	_line[cat] = {"rank": 0, "gap": 0.0, "a": _line_zero, "b": 0.0, "fix": _route[0] - _line_frame(_line_zero, 0.0), "from": Vector2.ZERO,
+		_line[actor] = {"rank": rank, "gap": gap, "a": ab.x, "wait": wait, "from": start[actor] - wait,
+			"catch": maxf(0.0, slot0 - ab.x),
+			"merge": _line_merge(wait, ab.x)}
+		for k in LINE_PASS_SAMPLES + 1:
+			passing.append(_line_point(actor, _walk_total * k / LINE_PASS_SAMPLES))
+	_line[cat] = {"rank": 0, "gap": 0.0, "a": _line_zero, "wait": _route[0], "from": Vector2.ZERO,
 		"catch": 0.0, "merge": LINE_MERGE}
 	var places := _line_all(_walk_total)
 	places.erase(cat)
 	_rest_places[_spots[_walk_spot].id] = places
+
+
+## m of its slot's way one waiting at `wait` (`a` m along the line's way) steps in over: LINE_MERGE, LINE_MERGE_S of the
+## walk's pace at least, longer by as much from farther off its slot than LINE_ASIDE.
+func _line_merge(wait: Vector2, a: float) -> float:
+	var pace := _line_length / maxf(_walk_total, 0.01)
+	return maxf(LINE_MERGE, LINE_MERGE_S * pace) * maxf(1.0, wait.distance_to(_line_frame(a, 0.0)) / LINE_ASIDE)
+
+
+## One waiting at `wait` steps in onto the line (as _line_point: its slot, how far off it waits carried along and
+## gone) off every spot's stage (sampled; a step across a stage was kept off it by a jump round it).
+func _line_steps_in_clear(wait: Vector2) -> bool:
+	var a := _line_coords(wait).x
+	var merge := _line_merge(wait, a)
+	var off := wait - _line_frame(a, 0.0)
+	for k in range(1, 11):
+		var p := _line_frame(a + merge * k / 10.0, 0.0) + off * (1.0 - smoothstep(0.0, 1.0, k / 10.0))
+		for spot in _spots:
+			if float(spot.radius) > 0.0 and p.distance_to(Vector2(spot.at.x, spot.at.z)) < float(spot.radius) + KEEPER_STAGE_CLEAR:
+				return false
+	return true
 
 
 ## Where a follower stands `v` m along the line's way, in the line (kept off the stages and out of the ponds).
@@ -1012,7 +1045,8 @@ func _line_point(actor: Node3D, t: float) -> Vector2:
 	t = clampf(t, 0.0, _walk_total)
 	var v := _line_along(f, t)
 	var m := smoothstep(0.0, f.merge, v - f.a)
-	var p := _line_frame(v, f.b * (1.0 - m)) + (f.fix as Vector2) * (1.0 - m)
+	# (its slot, and how far off it waits beside it carried along and gone as it steps in)
+	var p: Vector2 = _line_frame(v, 0.0) + ((f.wait as Vector2) - _line_frame(f.a, 0.0)) * (1.0 - m)
 	p += (f["from"] as Vector2) * (1.0 - smoothstep(0.0, minf(LINE_ASIDE_S, 0.5 * _walk_total), t))   # (the step aside)
 	return p if f.rank == 0 else _dry(_off_spot_stages(p))   # (the cat on its own way: to its stand)
 
