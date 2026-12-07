@@ -104,6 +104,7 @@
   ],
   "piece": "lens",
   "keeper": "yaongi",
+  "stand_on_path": true,
   "lookout": "flame",
   "order": ["diffusion", "dissolving", "melt-cook", "dough", "clean-water", "soap", "cabbage", "tooth", "bubble", "fire", "rust", "flame"]
 }

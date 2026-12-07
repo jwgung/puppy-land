@@ -39,6 +39,20 @@ const FRAME_STEP_MAX := 0.3
 const MIN_GAP := 0.5
 const LAND_MAX := 0.02
 const PATH_PROBE := 8          # points along each side of a ribbon triangle the ground is measured at
+## Where the trio stands and how it walks on the curie map (2026-12-07 user, SM-P200 night map: they stood on the grass
+## by the blue house, the dough spot's stand 1.08 m off the paths, and walked to the ink spot by the west loop over the
+## undo spot's stage; at the spot they stood on its stage and flag): at rest on the square or at any spot the cat is
+## on a path's ribbon (START_PATH_MAX m from its middle) and Puppy and Dugi within FOLLOWER_PATH_MAX m; every way from
+## the square or a spot to every spot is at most WAY_RATIO x the shortest way along the paths (the drawn paths' samples,
+## through the stages) + WAY_SLACK m and keeps out of every stage, as do the trio on the walks; at a spot the trio's
+## places are GROUP_STAGE_CLEAR m off its stage's edge and FLAG_CLEAR m from its flag, and in the default view no one
+## of them covers the stage's top or the flag.
+const START_PATH_MAX := 0.4    # MapIsland.PATH_WIDTH / 2
+const FOLLOWER_PATH_MAX := 0.8
+const WAY_RATIO := 1.3
+const WAY_SLACK := 2.0         # m: round a stage the way passes (ROUTE_RING out) instead of through its middle
+const GROUP_STAGE_CLEAR := 0.5   # the cat's body 0.33 m round and a margin (before 2026-12-07: 0.40)
+const FLAG_CLEAR := 1.5
 
 var tree: SceneTree
 var expect: Callable
@@ -58,6 +72,7 @@ func run() -> void:
 	await check_ground()
 	await check_walks_dry()
 	await check_walks_continuous()
+	await check_stands_and_ways()
 	Island.use_for_run(ProgressStore.FIRST_ISLAND)
 
 
@@ -405,6 +420,202 @@ func check_walks_continuous() -> void:
 	Island.use_for_run(ProgressStore.FIRST_ISLAND)
 	expect.call(problems.is_empty(), "islands' walks: every walker's step within %.2f m a frame at 60 fps (worst %.3f), the four at least %.1f m apart at 60 and 20 fps (closest %.3f), landing on the last frame (%s)" % [FRAME_STEP_MAX, worst, MIN_GAP, closest, ", ".join(ISLANDS)],
 		"; ".join(problems.slice(0, 8)))
+
+
+func check_stands_and_ways() -> void:
+	var problems := []
+	var notes := []
+	Island.use_for_run("curie")
+	var screen := await _home(PHONE)
+	screen.set_process(false)
+	var spots: Array = screen._spots
+	var island: Island = screen.island
+	var samples: Array = []
+	for line in island.paths:
+		samples.append(MapIsland.path_samples(line, MapIsland.PATH_STEP))
+	var off_path := func(p: Vector2) -> float:
+		if p.distance_to(island.home) <= MapIsland.PLAZA_RADIUS:
+			return 0.0
+		var best := INF
+		for row: PackedVector2Array in samples:
+			for k in row.size() - 1:
+				best = minf(best, Geometry2D.get_closest_point_to_segment(p, row[k], row[k + 1]).distance_to(p))
+		return best
+	# At rest: on the square (-1) and at every spot.
+	var worst_cat := 0.0
+	var worst_follower := 0.0
+	for rest in range(-1, spots.size()):
+		screen.rest_spot = rest
+		screen.reset_trio()
+		var where: String = "the square" if rest < 0 else str(spots[rest].id)
+		for actor: Node3D in [screen.cat, screen.puppy, screen.dugi]:
+			var d: float = off_path.call(Vector2(actor.position.x, actor.position.z))
+			var limit := START_PATH_MAX if actor == screen.cat else FOLLOWER_PATH_MAX
+			if actor == screen.cat:
+				worst_cat = maxf(worst_cat, d)
+			else:
+				worst_follower = maxf(worst_follower, d)
+			if d > limit:
+				problems.append("at rest at %s %s is %.2f m off the paths" % [where, actor.name, d])
+	notes.append("at rest off the paths: cat %.2f, Puppy/Dugi %.2f m" % [worst_cat, worst_follower])
+	# The shortest ways along the drawn paths (their samples, through the stages; ends ROUTE_JOIN near joined).
+	var nodes := PackedVector2Array()
+	var links: Array = []
+	var rows: Array = []
+	for row: PackedVector2Array in samples:
+		var ids: Array[int] = []
+		for p in row:
+			nodes.append(p)
+			links.append([])
+			ids.append(nodes.size() - 1)
+		for k in ids.size() - 1:
+			links[ids[k]].append(ids[k + 1])
+			links[ids[k + 1]].append(ids[k])
+		rows.append(ids)
+	for ids: Array in rows:
+		for end: int in [ids[0], ids[-1]]:
+			for k in nodes.size():
+				if k != end and k not in ids and nodes[k].distance_to(nodes[end]) < screen.ROUTE_JOIN:
+					links[end].append(k)
+					links[k].append(end)
+	var nearest_node := func(p: Vector2) -> int:
+		var best := 0
+		for k in nodes.size():
+			if nodes[k].distance_to(p) < nodes[best].distance_to(p):
+				best = k
+		return best
+	var stands: Array = []
+	for spot: Dictionary in spots:
+		stands.append(Vector2(spot.stand.x, spot.stand.z))
+	var worst_ratio := 0.0
+	var worst_way := ""
+	for from in range(-1, spots.size()):
+		var start: Vector2 = screen.map.trio_row() if from < 0 else stands[from]
+		var a: int = nearest_node.call(start)
+		var dist := PackedFloat32Array()
+		dist.resize(nodes.size())
+		dist.fill(INF)
+		dist[a] = 0.0
+		var done := {}
+		for step in nodes.size():
+			var u := -1
+			for k in nodes.size():
+				if not done.has(k) and dist[k] < INF and (u < 0 or dist[k] < dist[u]):
+					u = k
+			if u < 0:
+				break
+			done[u] = true
+			for v: int in links[u]:
+				dist[v] = minf(dist[v], dist[u] + nodes[u].distance_to(nodes[v]))
+		for to in spots.size():
+			if to == from:
+				continue
+			var goal: Vector2 = stands[to]
+			var b: int = nearest_node.call(goal)
+			var shortest := start.distance_to(nodes[a]) + dist[b] + nodes[b].distance_to(goal)
+			var way: PackedVector2Array = screen.route(start, goal)
+			var length := 0.0
+			for k in way.size() - 1:
+				length += way[k].distance_to(way[k + 1])
+			var walk: String = "%s to %s" % ["the square" if from < 0 else spots[from].id, spots[to].id]
+			if length / shortest > worst_ratio:
+				worst_ratio = length / shortest
+				worst_way = "%s %.1f/%.1f m" % [walk, length, shortest]
+			if length > WAY_RATIO * shortest + WAY_SLACK:
+				problems.append("%s: the way %.1f m, the paths' shortest %.1f m" % [walk, length, shortest])
+			for k in way.size() - 1:
+				var hit := ""
+				for spot: Dictionary in spots:
+					var c := Vector2(spot.at.x, spot.at.z)
+					if Geometry2D.get_closest_point_to_segment(c, way[k], way[k + 1]).distance_to(c) < float(spot.radius):
+						hit = spot.id
+				if hit != "":
+					problems.append("%s: the way goes onto %s's stage at %s" % [walk, hit, str(way[k])])
+					break
+	notes.append("worst way %.2f x (%s)" % [worst_ratio, worst_way])
+	# The trio on the walks keeps off every stage: from the square to each spot and from each spot to the ink spot (the
+	# walk the user saw) and to the next in order.
+	var ink: int = screen._spot_index("diffusion")
+	var walks: Array = []
+	for i in spots.size():
+		walks.append([-1, i])
+		if i != ink:
+			walks.append([i, ink])
+		if i + 1 < spots.size():
+			walks.append([i, i + 1])
+	for pair: Array in walks:
+		screen.rest_spot = pair[0]
+		screen.reset_trio()
+		screen._walk_to_spot(pair[1])
+		var frames := 0
+		var onto := {}
+		while screen._walking and frames < 2000:
+			screen._step_walk(1.0 / 60.0)
+			frames += 1
+			for actor: Node3D in [screen.cat, screen.puppy, screen.dugi]:
+				var p := Vector2(actor.position.x, actor.position.z)
+				for spot: Dictionary in spots:
+					if p.distance_to(Vector2(spot.at.x, spot.at.z)) < float(spot.radius):
+						onto["%s on %s" % [actor.name, spot.id]] = true
+		screen._walking = false
+		if not onto.is_empty():
+			problems.append("walking %s to %s: %s" % ["the square" if pair[0] < 0 else spots[pair[0]].id, spots[pair[1]].id, ", ".join(onto.keys())])
+	# At each spot: the trio's places off the stage and the flag, in the world and in the default view.
+	var nearest_stage := INF
+	var nearest_flag := INF
+	for i in spots.size():
+		var spot: Dictionary = spots[i]
+		var info: Dictionary = screen.map.spot_info[spot.id]
+		var c := Vector2(spot.at.x, spot.at.z)
+		var flag := Vector2(info.flag.x, info.flag.z)
+		var group: Dictionary = screen.group_at(spot)
+		for actor: Node3D in [screen.cat, screen.puppy, screen.dugi]:
+			var p := Vector2(group[actor].x, group[actor].z)
+			nearest_stage = minf(nearest_stage, p.distance_to(c) - float(spot.radius))
+			nearest_flag = minf(nearest_flag, p.distance_to(flag))
+			if p.distance_to(c) < float(spot.radius) + GROUP_STAGE_CLEAR or p.distance_to(flag) < FLAG_CLEAR:
+				problems.append("at %s %s stands %.2f m off its stage's edge, %.2f m from its flag" % [spot.id, actor.name, p.distance_to(c) - float(spot.radius), p.distance_to(flag)])
+		screen.rest_spot = i
+		screen.reset_trio()
+		var top := PackedVector2Array()
+		for k in 24:
+			var q := c + Vector2.from_angle(TAU * k / 24.0) * float(spot.radius)
+			top.append(screen._world_to_screen(Vector3(q.x, spot.at.y, q.y)))
+		var flag_rect := _screen_rect(screen, screen._flags[spot.id])
+		for actor: Node3D in [screen.cat, screen.puppy, screen.dugi]:
+			var r := _screen_rect(screen, actor)
+			var box := PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)])
+			if not Geometry2D.intersect_polygons(box, top).is_empty():
+				problems.append("at %s %s covers the stage in the default view" % [spot.id, actor.name])
+			if r.intersects(flag_rect):
+				problems.append("at %s %s covers the flag in the default view" % [spot.id, actor.name])
+	notes.append("at the spots: %.2f m off the stage, %.2f m from the flag" % [nearest_stage, nearest_flag])
+	screen.rest_spot = -1
+	screen.reset_trio()
+	await _free(screen)
+	expect.call(problems.is_empty(), "curie map: at rest on the square and at every spot the trio is on the paths (cat within %.1f m, Puppy and Dugi %.1f m); every way from the square and from each spot to each of the 12 is within %.1f x the paths' shortest + %.1f m, off every stage, the trio walking too; at a spot the trio %.1f m off the stage, %.1f m from the flag, covering neither in the default view" % [START_PATH_MAX, FOLLOWER_PATH_MAX, WAY_RATIO, WAY_SLACK, GROUP_STAGE_CLEAR, FLAG_CLEAR],
+		"; ".join(problems.slice(0, 8)) if not problems.is_empty() else "; ".join(notes))
+
+
+## The screen rect of everything `node` draws (its meshes' boxes, hidden ones too) in the map's view.
+func _screen_rect(screen: Control, node: Node3D) -> Rect2:
+	var out := Rect2()
+	var first := true
+	var stack: Array = [node]
+	while not stack.is_empty():
+		var n: Node = stack.pop_back()
+		stack.append_array(n.get_children())
+		if not n is VisualInstance3D or n is Light3D:
+			continue
+		var box: AABB = (n as VisualInstance3D).global_transform * (n as VisualInstance3D).get_aabb()
+		for k in 8:
+			var p: Vector2 = screen._world_to_screen(box.get_endpoint(k))
+			if p == Vector2.INF:
+				continue
+			var r := Rect2(p, Vector2.ZERO)
+			out = r if first else out.merge(r)
+			first = false
+	return out
 
 
 func _home(size: Vector2) -> Control:

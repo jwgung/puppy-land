@@ -385,6 +385,9 @@ func build(world: Node3D, spots: Array) -> Dictionary:
 	var land := ArtKit.builder()
 	var water := land
 	var marks := land
+	_stand_stages = []
+	for spot in spots:
+		_stand_stages.append([_v2(spot[1]) if not spot[1] is Vector2 else spot[1], MapLandmarks.stage_radius(spot[0])])
 	for i in spots.size():
 		_add_spot(marks, spots[i], i + 1)
 	for zone in zones:
@@ -702,6 +705,105 @@ func _lift_over_ground(left: Array, right: Array) -> void:
 		right[k].y += raise[k]
 
 
+## The stand on a path (Island.stand_on_path): of the paths that end under the stage (middle `at`, `radius`), the
+## point stand_gap m out from its edge along each one that is clear (dry, STAND_CLEAR m off every other stage), the
+## one the paths bring nearest the square (the walk from the square comes that way: no turn round the stage at the
+## end); Vector2.INF when there is none.
+## The gap keeps the trio's bodies and their height off the stage as the default camera sees it (stand_gap): beside
+## the stage or beyond it STAND_GAP m (the cat's body is 0.33 m round), on its near side (towards the view, +z) up to
+## STAND_GAP + STAND_NEAR_GAP (the camera looks 55 deg down, flatter at the far spots: the cat's 0.98 m reaches up to
+## 1 m back over the ground). The flag stands on the stage's far side.
+const STAND_GAP := 0.8
+const STAND_NEAR_GAP := 0.7
+const STAND_CLEAR := 0.6
+
+
+## The gap between the stage's edge and a stand in the direction `dir` from its middle (unit).
+static func stand_gap(dir: Vector2) -> float:
+	return STAND_GAP + STAND_NEAR_GAP * maxf(dir.y, 0.0)
+
+
+var _stand_stages: Array = []   # [middle (x, z), radius] of every spot's stage (build)
+
+
+func stand_on_path(at: Vector2, radius: float) -> Vector2:
+	var to_square := _path_distances()
+	var best := Vector2.INF
+	var best_cost := INF
+	for line in paths:
+		var samples := path_samples(line, PATH_STEP)
+		for from_end in [false, true]:
+			var k0 := samples.size() - 1 if from_end else 0
+			var dk := -1 if from_end else 1
+			if samples[k0].distance_to(at) >= radius:
+				continue
+			# (the gap by the way the path leaves: its direction where it crosses the stage's edge)
+			var e := k0
+			while e + dk >= 0 and e + dk < samples.size() and samples[e].distance_to(at) < radius:
+				e += dk
+			var reach := radius + stand_gap((samples[e] - at).normalized())
+			var k := k0
+			while k + dk >= 0 and k + dk < samples.size() and samples[k + dk].distance_to(at) < reach:
+				k += dk
+			if k + dk < 0 or k + dk >= samples.size():
+				continue
+			# (the point between samples k and k + dk exactly `reach` out)
+			var a: Vector2 = samples[k]
+			var d: Vector2 = samples[k + dk] - a
+			var lo := 0.0
+			var hi := 1.0
+			for i in 20:
+				var mid := (lo + hi) * 0.5
+				if (a + d * mid).distance_to(at) < reach:
+					lo = mid
+				else:
+					hi = mid
+			var p := a + d * hi
+			if water_at(p.x, p.y) or _stand_stages.any(func(st: Array) -> bool:
+					return st[0].distance_to(at) > 0.01 and p.distance_to(st[0]) < float(st[1]) + STAND_CLEAR):
+				continue
+			# (along the path to its other end, then the paths from there to the square)
+			var along := 0.0
+			var j := k + dk
+			along += p.distance_to(samples[j])
+			while j + dk >= 0 and j + dk < samples.size():
+				along += samples[j].distance_to(samples[j + dk])
+				j += dk
+			var cost: float = along + float(to_square.get(_end_key(samples[j]), samples[j].distance_to(home)))
+			if cost < best_cost:
+				best = p
+				best_cost = cost
+	return best
+
+
+## How far along the paths each path's end is from the square (by the ends' places, _end_key): the ends on the square
+## start at their distance from its middle, the paths join at the ends they share (the curie island's: every one runs
+## from a spot's middle or the square's to another).
+func _path_distances() -> Dictionary:
+	var edges: Array = []   # [key a, key b, length]
+	var dist := {}
+	for line in paths:
+		var samples := path_samples(line, PATH_STEP)
+		var length := 0.0
+		for k in samples.size() - 1:
+			length += samples[k].distance_to(samples[k + 1])
+		edges.append([_end_key(samples[0]), _end_key(samples[samples.size() - 1]), length])
+		for end in [samples[0], samples[samples.size() - 1]]:
+			if end.distance_to(home) < PLAZA_RADIUS:
+				dist[_end_key(end)] = end.distance_to(home)
+	for pass_i in edges.size():   # (Bellman-Ford: a few dozen paths)
+		for e: Array in edges:
+			for dir in [[0, 1], [1, 0]]:
+				var from: String = e[dir[0]]
+				if dist.has(from) and float(dist[from]) + float(e[2]) < float(dist.get(e[dir[1]], INF)):
+					dist[e[dir[1]]] = float(dist[from]) + float(e[2])
+	return dist
+
+
+static func _end_key(p: Vector2) -> String:
+	return "%d,%d" % [roundi(p.x * 10.0), roundi(p.y * 10.0)]
+
+
 ## A path as it is drawn: smoothed and sampled every `step` m (the walk's way follows it).
 static func path_samples(line: Array, step: float) -> PackedVector2Array:
 	return _resample(_smooth(line), step)
@@ -788,7 +890,18 @@ func _add_spot(b: ArtMeshBuilder, spot: Array, tag := 0) -> void:
 	var to_home := (home - at).normalized() if home.distance_to(at) > 0.01 else Vector2(0.0, 1.0)
 	var stand := at + to_home * (radius + 0.4 if radius > 0.0 else 2.0)   # stageless: ashore, past the dock
 	var side := Vector2(-to_home.y, to_home.x)
-	var flag := at + (side * 0.75 - to_home * 0.35).normalized() * maxf(radius - 0.1, 0.5)
+	var flag_out := (side * 0.75 - to_home * 0.35).normalized()
+	if island.stand_on_path and radius > 0.0:
+		var on_path := stand_on_path(at, radius)
+		if on_path != Vector2.INF:
+			stand = on_path
+			to_home = (stand - at).normalized()
+			# (the flag on the stage's side away from the stand, a little towards the far side of the view: clear of the group)
+			side = Vector2(-to_home.y, to_home.x)
+			if side.y > 0.0:
+				side = -side
+			flag_out = (side * 0.5 - to_home * 0.85).normalized()
+	var flag := at + flag_out * maxf(radius - 0.1, 0.5)
 	spot_info[id] = {
 		"at": Vector3(at.x, y, at.y),
 		"top": top,
