@@ -141,7 +141,8 @@
 ##    released island (open after hutton, island_curie); the whole island turned by turn_deg -25
 ##    (2026-11-16: the flask's neck up and to the right, every place the unturned one turned).
 ##    The trio at rest on the paths (the square and every spot's stand, stand_on_path), every way to the 12 spots
-##    near the paths' shortest and off the stages, at a spot off its stage and flag in the world and the default view (2026-12-07).
+##    near the paths' shortest and off the stages, at a spot the cat just at its stage (0.40 to 0.50 m), off the flag in the
+##    world and the default view (2026-12-07); its keeper walks last in the line (tests/hutton_map_checks.gd).
 ## 22c. the hutton island's map (tests/hutton_map_checks.gd, #72 2026-11-06): content/islands/hutton.json
 ##    (11 spots once in the order, the lookout on the square, the features checked), open after the
 ##    first island, now that every spot is a lab (an island in the making never opens; curie is released), its map (one
