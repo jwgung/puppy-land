@@ -69,6 +69,11 @@ var lookout := ""
 var piece := PIECE_STAR
 ## The island's keeper ("" for none): the fox, the hutton island's, and "yaongi", the curie island's (at the voyage's landing #155, in its labs cast.yaongi #156). Either walks with the trio on its map, ahead of them (IslandHomeScreen.keeper, 2026-11-11 user: "실험 간 이동할때도 여우친구가 있어야지. 길잡이니까"; 야옹이 since 2026-12-06), and stands in its labs.
 var keeper := ""
+## Where the trio stands at a spot (MapIsland spot_info.stand; "stand_on_path": true in the island's data): on the
+## path that leaves the spot's stage nearest the square, STAND_GAP m out from the stage's edge (2026-12-07 user: on
+## the curie map they stood on the grass beside a house and walked round from there; the hutton island keeps the
+## older stand, 0.4 m off the stage towards the square, wherever the paths are).
+var stand_on_path := false
 ## The island's own landforms and buildings (#72), each optional: volcano {at [x, z], radius, height}
 ## (a cone, the valley's ground rising to it), river [[x, z], ...] (from its source to past the coast),
 ## lighthouse [x, z], sundial true (on the square). The curie island's (2026-11-13): lighthouse_rainbow
@@ -224,6 +229,7 @@ static func from_data(data: Dictionary) -> Island:
 	island.lookout = str(data.get("lookout", ""))
 	island.piece = str(data.get("piece", PIECE_STAR))
 	island.keeper = str(data.get("keeper", ""))
+	island.stand_on_path = data.get("stand_on_path", false) == true
 	island.features = _dict(data.get("features"))
 	island.order = _array(data.get("order")).filter(func(id: Variant) -> bool: return id is String)
 	island.problem = island._check()
