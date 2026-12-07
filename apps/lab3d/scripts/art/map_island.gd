@@ -706,21 +706,18 @@ func _lift_over_ground(left: Array, right: Array) -> void:
 
 
 ## The stand on a path (Island.stand_on_path): of the paths that end under the stage (middle `at`, `radius`), the
-## point stand_gap m out from its edge along each one that is clear (dry, STAND_CLEAR m off every other stage), the
-## one the paths bring nearest the square (the walk from the square comes that way: no turn round the stage at the
-## end); Vector2.INF when there is none.
-## The gap keeps the trio's bodies and their height off the stage as the default camera sees it (stand_gap): beside
-## the stage or beyond it STAND_GAP m (the cat's body is 0.33 m round), on its near side (towards the view, +z) up to
-## STAND_GAP + STAND_NEAR_GAP (the camera looks 55 deg down, flatter at the far spots: the cat's 0.98 m reaches up to
-## 1 m back over the ground). The flag stands on the stage's far side.
-const STAND_GAP := 0.8
-const STAND_NEAR_GAP := 0.7
+## point STAND_GAP m out from its edge along each one that is clear (dry, STAND_CLEAR m off every other stage); of those
+## one the paths bring nearest the square (the walk from the square comes that way: no turn round the stage at the end),
+## or one not on the stage's near side as the default camera sees it (the path leaves the stage towards the view, +z, more
+## than STAND_VIEW_MAX: there the cat's height covers the stage's top) that is no farther from the square than that by
+## the way round the stage (half its round, STAND_GAP out); Vector2.INF when there is none.
+## The cat stands just at the stage (2026-12-07 user, the tablet: "아니 왜 길을 따라가다가 바깥에 멈춰서냐구"; 0.8 m out,
+## on the near side up to 1.5 m, it stood out on the path between two stages): its middle STAND_GAP m from the edge, its
+## body (0.33 m round) 0.12 m off it. Where every path comes to the stage from the near side it stands so too and covers
+## a little of the stage (curie_map_checks names those spots). The flag stands on the stage's far side.
+const STAND_GAP := 0.45
+const STAND_VIEW_MAX := 0.3
 const STAND_CLEAR := 0.6
-
-
-## The gap between the stage's edge and a stand in the direction `dir` from its middle (unit).
-static func stand_gap(dir: Vector2) -> float:
-	return STAND_GAP + STAND_NEAR_GAP * maxf(dir.y, 0.0)
 
 
 var _stand_stages: Array = []   # [middle (x, z), radius] of every spot's stage (build)
@@ -728,8 +725,7 @@ var _stand_stages: Array = []   # [middle (x, z), radius] of every spot's stage 
 
 func stand_on_path(at: Vector2, radius: float) -> Vector2:
 	var to_square := _path_distances()
-	var best := Vector2.INF
-	var best_cost := INF
+	var found: Array = []   # [stand, m along the paths to the square, off the near side]
 	for line in paths:
 		var samples := path_samples(line, PATH_STEP)
 		for from_end in [false, true]:
@@ -741,7 +737,7 @@ func stand_on_path(at: Vector2, radius: float) -> Vector2:
 			var e := k0
 			while e + dk >= 0 and e + dk < samples.size() and samples[e].distance_to(at) < radius:
 				e += dk
-			var reach := radius + stand_gap((samples[e] - at).normalized())
+			var reach := radius + STAND_GAP
 			var k := k0
 			while k + dk >= 0 and k + dk < samples.size() and samples[k + dk].distance_to(at) < reach:
 				k += dk
@@ -770,9 +766,21 @@ func stand_on_path(at: Vector2, radius: float) -> Vector2:
 				along += samples[j].distance_to(samples[j + dk])
 				j += dk
 			var cost: float = along + float(to_square.get(_end_key(samples[j]), samples[j].distance_to(home)))
-			if cost < best_cost:
-				best = p
-				best_cost = cost
+			found.append([p, cost, (samples[e] - at).normalized().y <= STAND_VIEW_MAX])
+	# (the nearest the square, or one off the near side no farther than the way round the stage to it: the walk from
+	# the square comes up its path, not round the stage)
+	var best := Vector2.INF
+	var best_cost := INF
+	for f: Array in found:
+		if float(f[1]) < best_cost:
+			best = f[0]
+			best_cost = f[1]
+	var round_stage := PI * (radius + STAND_GAP)
+	var away_cost := INF
+	for f: Array in found:
+		if f[2] and float(f[1]) <= best_cost + round_stage and float(f[1]) < away_cost:
+			best = f[0]
+			away_cost = f[1]
 	return best
 
 

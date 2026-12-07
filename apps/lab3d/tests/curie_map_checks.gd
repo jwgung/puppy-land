@@ -45,14 +45,30 @@ const PATH_PROBE := 8          # points along each side of a ribbon triangle the
 ## on a path's ribbon (START_PATH_MAX m from its middle) and Puppy and Dugi within FOLLOWER_PATH_MAX m; every way from
 ## the square or a spot to every spot is at most WAY_RATIO x the shortest way along the paths (the drawn paths' samples,
 ## through the stages) + WAY_SLACK m and keeps out of every stage, as do the trio on the walks; at a spot the trio's
-## places are GROUP_STAGE_CLEAR m off its stage's edge and FLAG_CLEAR m from its flag, and in the default view no one
-## of them covers the stage's top or the flag.
+## places are off its stage's edge (the cat CAT_STAGE_CLEAR m, Puppy and Dugi GROUP_STAGE_CLEAR m) and FLAG_CLEAR m from
+## its flag, the cat at its stage (at most STAND_AT_MAX m off its edge), and in the default view no one of them covers
+## the flag, nor the stage's top but at the spots COVERS_STAGE names.
 const START_PATH_MAX := 0.4    # MapIsland.PATH_WIDTH / 2
 const FOLLOWER_PATH_MAX := 0.8
 const WAY_RATIO := 1.3
 const WAY_SLACK := 2.0         # m: round a stage the way passes (ROUTE_RING out) instead of through its middle
-const GROUP_STAGE_CLEAR := 0.5   # the cat's body 0.33 m round and a margin (before 2026-12-07: 0.40)
+const GROUP_STAGE_CLEAR := 0.5   # Puppy and Dugi: a body 0.33 m round and a margin (before 2026-12-07: 0.40)
+## The cat stands just at its stage (2026-12-07 user, the tablet: "아니 왜 길을 따라가다가 바깥에 멈춰서냐구"; it stood
+## 0.8 m out, on the near side up to 1.5 m, out on the path between two stages): its middle MapIsland.STAND_GAP (0.45 m)
+## off the edge, so CAT_STAGE_CLEAR (its body 0.33 m round and a margin) to STAND_AT_MAX. Before: the cat as Puppy and
+## Dugi, GROUP_STAGE_CLEAR m or more.
+const CAT_STAGE_CLEAR := 0.4
+const STAND_AT_MAX := 0.5
 const FLAG_CLEAR := 1.5
+## The spots where the cat, standing at its stage, overlaps the stage's top in the default view (2026-12-07, the user's
+## pick: at the stage rather than out on the path), and why. It stands on the stage's near side (towards the view, its
+## stand's direction past MapIsland.STAND_VIEW_MAX) and covers a little of the top where "near_only": no path leaves the
+## stage off the near side (fire, flame); "near_round": the one path off it is farther from the square than the way round
+## the stage (MapIsland.stand_on_path), so the walk from the square would go round the stage to a stand there (bubble).
+## "far": it stands on the stage's far half (behind its middle as the camera looks): its box overlaps the top on screen
+## but the stage and its landmark are drawn over it, not it over them (soap, tooth, rust). Checked: each is where its
+## reason says, and only the cat overlaps the top there.
+const COVERS_STAGE := {"bubble": "near_round", "fire": "near_only", "flame": "near_only", "soap": "far", "tooth": "far", "rust": "far"}
 
 var tree: SceneTree
 var expect: Callable
@@ -563,6 +579,7 @@ func check_stands_and_ways() -> void:
 	# At each spot: the trio's places off the stage and the flag, in the world and in the default view.
 	var nearest_stage := INF
 	var nearest_flag := INF
+	var farthest_stand := 0.0
 	for i in spots.size():
 		var spot: Dictionary = spots[i]
 		var info: Dictionary = screen.map.spot_info[spot.id]
@@ -573,8 +590,19 @@ func check_stands_and_ways() -> void:
 			var p := Vector2(group[actor].x, group[actor].z)
 			nearest_stage = minf(nearest_stage, p.distance_to(c) - float(spot.radius))
 			nearest_flag = minf(nearest_flag, p.distance_to(flag))
-			if p.distance_to(c) < float(spot.radius) + GROUP_STAGE_CLEAR or p.distance_to(flag) < FLAG_CLEAR:
+			var clear := CAT_STAGE_CLEAR if actor == screen.cat else GROUP_STAGE_CLEAR
+			if p.distance_to(c) < float(spot.radius) + clear or p.distance_to(flag) < FLAG_CLEAR:
 				problems.append("at %s %s stands %.2f m off its stage's edge, %.2f m from its flag" % [spot.id, actor.name, p.distance_to(c) - float(spot.radius), p.distance_to(flag)])
+		var cat_edge: float = Vector2(group[screen.cat].x, group[screen.cat].z).distance_to(c) - float(spot.radius)
+		farthest_stand = maxf(farthest_stand, cat_edge)
+		if cat_edge > STAND_AT_MAX:
+			problems.append("at %s the cat stands %.2f m off its stage's edge (not at it)" % [spot.id, cat_edge])
+		var stand_dir: Vector2 = (Vector2(spot.stand.x, spot.stand.z) - c).normalized()
+		var why: String = COVERS_STAGE.get(spot.id, "")
+		var off_near := _path_dirs(screen, spot).filter(func(d: Vector2) -> bool: return d.y <= MapIsland.STAND_VIEW_MAX).size()
+		if why.begins_with("near") and stand_dir.y <= MapIsland.STAND_VIEW_MAX or why == "far" and stand_dir.y >= 0.0 \
+				or why == "near_only" and off_near > 0 or why == "near_round" and off_near == 0:   # (each exception's premise)
+			problems.append("%s is in COVERS_STAGE (%s) but its stand is %.2f towards the view, %d paths off the near side" % [spot.id, why, stand_dir.y, off_near])
 		screen.rest_spot = i
 		screen.reset_trio()
 		var top := PackedVector2Array()
@@ -585,16 +613,33 @@ func check_stands_and_ways() -> void:
 		for actor: Node3D in [screen.cat, screen.puppy, screen.dugi]:
 			var r := _screen_rect(screen, actor)
 			var box := PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)])
-			if not Geometry2D.intersect_polygons(box, top).is_empty():
+			if not Geometry2D.intersect_polygons(box, top).is_empty() and not (COVERS_STAGE.has(spot.id) and actor == screen.cat):
 				problems.append("at %s %s covers the stage in the default view" % [spot.id, actor.name])
 			if r.intersects(flag_rect):
 				problems.append("at %s %s covers the flag in the default view" % [spot.id, actor.name])
-	notes.append("at the spots: %.2f m off the stage, %.2f m from the flag" % [nearest_stage, nearest_flag])
+	notes.append("at the spots: %.2f m off the stage, %.2f m from the flag, the cat at most %.2f m off its stage" % [nearest_stage, nearest_flag, farthest_stand])
 	screen.rest_spot = -1
 	screen.reset_trio()
 	await _free(screen)
-	expect.call(problems.is_empty(), "curie map: at rest on the square and at every spot the trio is on the paths (cat within %.1f m, Puppy and Dugi %.1f m); every way from the square and from each spot to each of the 12 is within %.1f x the paths' shortest + %.1f m, off every stage, the trio walking too; at a spot the trio %.1f m off the stage, %.1f m from the flag, covering neither in the default view" % [START_PATH_MAX, FOLLOWER_PATH_MAX, WAY_RATIO, WAY_SLACK, GROUP_STAGE_CLEAR, FLAG_CLEAR],
+	expect.call(problems.is_empty(), "curie map: at rest on the square and at every spot the trio is on the paths (cat within %.1f m, Puppy and Dugi %.1f m); every way from the square and from each spot to each of the 12 is within %.1f x the paths' shortest + %.1f m, off every stage, the trio walking too; at a spot the cat %.2f to %.2f m off the stage, Puppy and Dugi %.1f m, the three %.1f m from the flag, covering neither in the default view (the stage's top: the cat at %s, COVERS_STAGE)" % [START_PATH_MAX, FOLLOWER_PATH_MAX, WAY_RATIO, WAY_SLACK, CAT_STAGE_CLEAR, STAND_AT_MAX, GROUP_STAGE_CLEAR, FLAG_CLEAR, ", ".join(COVERS_STAGE.keys())],
 		"; ".join(problems.slice(0, 8)) if not problems.is_empty() else "; ".join(notes))
+
+
+## The directions (unit, x z) the paths that end under `spot`'s stage leave it by (where they cross its edge).
+func _path_dirs(screen: Control, spot: Dictionary) -> Array:
+	var c := Vector2(spot.at.x, spot.at.z)
+	var out := []
+	for line in screen.island.paths:
+		var samples := MapIsland.path_samples(line, MapIsland.PATH_STEP)
+		for from_end in [false, true]:
+			var k := samples.size() - 1 if from_end else 0
+			var dk := -1 if from_end else 1
+			if samples[k].distance_to(c) >= float(spot.radius):
+				continue
+			while k + dk >= 0 and k + dk < samples.size() and samples[k].distance_to(c) < float(spot.radius):
+				k += dk
+			out.append((samples[k] - c).normalized())
+	return out
 
 
 ## The screen rect of everything `node` draws (its meshes' boxes, hidden ones too) in the map's view.

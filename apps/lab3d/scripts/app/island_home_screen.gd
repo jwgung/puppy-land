@@ -696,13 +696,18 @@ func group_at(spot: Dictionary) -> Dictionary:
 	back = back.normalized() if back.length() > 0.01 else Vector2(0.0, 1.0)
 	var left := Vector2(-back.y, back.x)   # the left of one facing -back (a model faces +z, its left is +x)
 	var out := {"facing": atan2(-back.x, -back.y)}
+	out[cat] = Vector3(stand.x, map.walk_height(stand.x, stand.y), stand.y)
+	if island.stand_on_path:   # (the line: each where the last walk there brought it, _line_point)
+		var placed: Dictionary = _rest_places.get(spot.id, {})
+		if placed.is_empty():
+			placed = _line_places(_ways_to(spot)[-1])
+		for actor: Node3D in placed:
+			var p: Vector2 = placed[actor]
+			out[actor] = Vector3(p.x, map.walk_height(p.x, p.y), p.y)
+		return out
 	var places: Array = []
 	var together := false
-	var come := _arrival_side(spot, left) if island.stand_on_path else 0.0
-	if come != 0.0:   # (the walk from the square comes up round the stage on one side: both there, neither crosses the cat)
-		places = [stand + back * GROUP_ONE_SIDE[0].x + left * GROUP_ONE_SIDE[0].y * come, stand + back * GROUP_ONE_SIDE[1].x + left * GROUP_ONE_SIDE[1].y * come]
-		together = places.all(func(p: Vector2) -> bool: return _clear_ground(p))
-	for shape: Vector2 in GROUP_SHAPES if not together else []:
+	for shape: Vector2 in GROUP_SHAPES:
 		places = [stand + back * shape.x + left * shape.y, stand + back * shape.x - left * shape.y]
 		together = places.all(func(p: Vector2) -> bool: return _clear_ground(p))
 		if together:
@@ -716,7 +721,6 @@ func group_at(spot: Dictionary) -> Dictionary:
 					places[i] = p
 					break
 			places[i] = _dry(places[i])
-	out[cat] = Vector3(stand.x, map.walk_height(stand.x, stand.y), stand.y)
 	for i in 2:
 		var p: Vector2 = places[i]
 		out[[puppy, dugi][i]] = Vector3(p.x, map.walk_height(p.x, p.y), p.y)
@@ -726,10 +730,6 @@ func group_at(spot: Dictionary) -> Dictionary:
 		var ways := _ways_to(spot)
 		var farthest := -1.0
 		var shapes: Array = KEEPER_SHAPES + KEEPER_SHAPES_MORE
-		var away := come if come != 0.0 else (-_exits_side(spot, left) if island.stand_on_path else 0.0)
-		if away != 0.0:   # (on the side away from the walk from the square, else towards the stage's other paths)
-			var first := shapes.filter(func(sh: Vector2) -> bool: return sh.y * away <= 0.0)
-			shapes = first + shapes.filter(func(sh: Vector2) -> bool: return sh.y * away > 0.0)
 		for k in shapes.size() + 24:
 			var p: Vector2 = stand + back * shapes[k].x + left * shapes[k].y if k < shapes.size() \
 				else stand + Vector2.from_angle(TAU * (k - shapes.size()) / 12.0) * (1.3 if k - shapes.size() < 12 else 1.8)
@@ -747,67 +747,312 @@ func group_at(spot: Dictionary) -> Dictionary:
 	return out
 
 
-## Which side of the stand (+1 on `left`, -1 the other, 0 straight behind it) the walk from the square comes up on:
-## its point ARRIVAL_LOOK m before the stand.
-const ARRIVAL_LOOK := 1.5
-const ARRIVAL_SIDE_MIN := 0.8   # m to the side there: it comes round the stage (less: up the path behind the stand)
+## The walk on an island whose stands are on the paths (Island.stand_on_path, the curie map): one line (2026-12-07, the
+## user's pick after the same report again and again: Puppy and Dugi jumped and came close going into places beside the
+## cat, and the guide leading from beside them crossed them where the ways are narrow). The cat walks the way; Puppy and
+## Dugi (the one nearer the cat first) and the guide last walk the same way behind it, each at its slot (LINE_GAP m
+## after the one before, more where the way bends so that they stop KEEP_APART m apart), and stand where their slots
+## end: where the walk brings them, with no way of their own into a place (_rest_places). The way they walk is the
+## cat's, its corners rounded (_set_line_way); those standing behind the cat in a line, as the last walk left them,
+## walk the line they stand in first. One the cat's way passes further on (the walk goes back down a spot's own path)
+## first steps aside over LINE_ASIDE_S, to the nearest point LINE_ASIDE m off the whole way on clear ground, and waits
+## there while the cat and those before it pass. Every one waits where it is until its slot comes level with it, then
+## follows it, stepping in from its side over LINE_MERGE m of it (LINE_MERGE_S of the walk's pace at least); one
+## farther back than its slot catches up over LINE_CATCH_S. They keep LINE_STAGE_CLEAR m off every spot's stage and out
+## of the ponds, and one nearer one before it than LINE_KEEP gives way (_line_all). A function of the walk's time only:
+## no frame step, the same at 20 and 60 fps.
+const LINE_GAP := FOLLOW_LAG
+const LINE_ASIDE := 0.7
+const LINE_ASIDE_S := 0.4
+const LINE_AHEAD := 0.3          # m along the cat's way past its start from which it passes one within LINE_ASIDE m
+const LINE_ASIDE_TRIES := [LINE_ASIDE, 0.85, 1.0, 1.2, 1.5, 1.8]   # m out tried, the first LINE_ASIDE off the whole way and clear
+const LINE_MERGE := 0.6
+const LINE_MERGE_S := 0.3        # s of the walk's pace at least (a long walk is fast: no sidestep in a frame or two); from
+                                 # farther out than LINE_ASIDE (the square's row, a wide step aside) longer by as much
+const LINE_WAIT_APART := 1.0     # m between where two wait aside: the one stepping in from one passes the other clear
+const LINE_PASS_SAMPLES := 60    # instants of the walk one waiting aside is checked clear of those before it at
+const LINE_CATCH_S := 1.0
+const LINE_STAGE_CLEAR := 0.55   # the cat's body (0.33 m round) and a margin: they stand GROUP_STAGE_CLEAR (0.5) off
+const LINE_REACH := 0.8          # m each way the way's direction is averaged over (a corner does not jerk a point beside it)
+const LINE_BACK := 4.0           # m the line's way reaches straight back before those behind the cat
+const LINE_CHAIN := 1.3          # those behind the cat walk the line they stand in when it is at most this x straight
+var _line: Dictionary = {}       # walker -> {rank, gap, a (m along the line's way it waits by), wait, from (its start less that), catch, merge}
+var _line_way := PackedVector2Array()
+var _line_at := PackedFloat32Array()
+var _line_zero := 0.0            # m along _line_way where the walk's way starts
+## The followers' places at a spot, by spot id: where the last walk there brought them ({actor: (x, z)}).
+var _rest_places: Dictionary = {}
 
 
-func _arrival_side(spot: Dictionary, left: Vector2) -> float:
-	if _arrived_by.has(spot.id):
-		return _arrived_by[spot.id]
-	return _way_side(_ways_to(spot)[-1], spot, left)
+## The followers' places at the end of `way` before any walk there: LINE_GAP x their rank back along it (Puppy, Dugi,
+## the guide), kept off the stages and out of the ponds.
+func _line_places(way: PackedVector2Array) -> Dictionary:
+	var at := route_lengths(way)
+	var length := at[at.size() - 1]
+	var first := Vector2(0.0, 1.0)
+	if length > 0.01:
+		first = (along(way, at, minf(length, 0.5))[0] - way[0]).normalized()
+	var out := {}
+	var rank := 1
+	for actor: Node3D in [puppy, dugi, keeper]:
+		if actor == null:
+			continue
+		var s := length - LINE_GAP * rank
+		var p: Vector2 = along(way, at, s)[0] if s >= 0.0 else way[0] + first * s
+		out[actor] = _dry(_off_spot_stages(p))
+		rank += 1
+	return out
 
 
-## The side (as _arrival_side) the last walk to a spot came up on, by spot id (_walk_to_spot): the group stands as
-## that walk brings it (Puppy and Dugi where they come, the guide away from them), and rests so until the next walk.
-var _arrived_by: Dictionary = {}
+## `p` moved straight out of any spot's stage it is within LINE_STAGE_CLEAR m of to that far off its edge.
+func _off_spot_stages(p: Vector2) -> Vector2:
+	for spot in _spots:
+		var c := Vector2(spot.at.x, spot.at.z)
+		var r := float(spot.radius) + LINE_STAGE_CLEAR
+		if float(spot.radius) > 0.0 and p.distance_to(c) < r and p.distance_to(c) > 0.01:
+			p = c + (p - c).normalized() * r
+	return p
 
 
-## The side of `spot`'s stand (+1 on `left`, -1, 0) `way` comes up on: its point ARRIVAL_LOOK m before its end.
-func _way_side(way: PackedVector2Array, spot: Dictionary, left: Vector2) -> float:
-	var stand := Vector2(spot.stand.x, spot.stand.z)
-	var gone := 0.0
-	for k in range(way.size() - 1, 0, -1):
-		gone += way[k].distance_to(way[k - 1])
-		if gone >= ARRIVAL_LOOK:
-			var side := (way[k - 1] - stand).dot(left)
-			return signf(side) if absf(side) > ARRIVAL_SIDE_MIN else 0.0
-	return 0.0
+## The point `v` m along the line's way and `side` m to its left (its direction averaged over LINE_REACH m each way).
+func _line_frame(v: float, side: float) -> Vector2:
+	var here: Array = along(_line_way, _line_at, v)
+	var d: Vector2 = along(_line_way, _line_at, v + LINE_REACH)[0] - along(_line_way, _line_at, v - LINE_REACH)[0]
+	d = d.normalized() if d.length() > 0.01 else here[1]
+	return here[0] + Vector2(d.y, -d.x) * side
 
 
-## Which side of the stand (+1 on `left`, -1 the other, 0 none) the stage's other paths leave it on (Island.stand_on_path:
-## the stand is on one of the paths that end under the stage). A walk from the stand that goes on by one of them rounds
-## the stage towards that side, the stage on the bend's inner side: the guide waiting on that side is ahead of the
-## cat on the bend's outer side as they leave, not behind it on the inner side, where its side point swept over the
-## stage (2026-12-07: leaving the curie fire spot for the rust spot, 0.37 m in a frame).
-func _exits_side(spot: Dictionary, left: Vector2) -> float:
-	var c := Vector2(spot.at.x, spot.at.z)
-	var stand := Vector2(spot.stand.x, spot.stand.z)
-	var sum := 0.0
-	for line in island.paths:
-		var samples := MapIsland.path_samples(line, MapIsland.PATH_STEP)
-		for from_end in [false, true]:
-			var k := samples.size() - 1 if from_end else 0
-			var dk := -1 if from_end else 1
-			if samples[k].distance_to(c) >= float(spot.radius):
-				continue
-			while k + dk >= 0 and k + dk < samples.size() and samples[k].distance_to(c) < float(spot.radius) + 0.3:
-				k += dk
-			var out: Vector2 = samples[k]
-			if (out - c).normalized().dot((stand - c).normalized()) > 0.9:
-				continue   # (the stand's own path)
-			sum += signf((out - c).dot(left))
-	return signf(sum)
+## `p` as (along, side) of the line's way: its nearest point.
+func _line_coords(p: Vector2) -> Vector2:
+	var best := INF
+	var a := 0.0
+	for k in _line_way.size() - 1:
+		var q := Geometry2D.get_closest_point_to_segment(p, _line_way[k], _line_way[k + 1])
+		if q.distance_to(p) < best - 1e-6:
+			best = q.distance_to(p)
+			a = _line_at[k] + _line_way[k].distance_to(q)
+	var on := _line_frame(a, 0.0)
+	return Vector2(a, (p - on).dot(_line_frame(a, 1.0) - on))
+
+
+## The line's way: LINE_BACK m straight back, then `behind` (points from the farthest to the nearest), then the walk's
+## way, its corners rounded (LINE_SMOOTH passes over points LINE_STEP m apart, the ends kept): where two paths meet at a
+## stage the way turns sharply, and two LINE_GAP m apart along it were 0.42 m apart (2026-12-07).
+const LINE_STEP := 0.1
+const LINE_SMOOTH := 30
+var _line_length := 0.0          # m along _line_way from _line_zero to its end (the walk's way, rounded)
+
+
+func _set_line_way(behind: Array) -> void:
+	var start: Vector2 = behind[0] if not behind.is_empty() else _route[0]
+	var next: Vector2 = behind[1] if behind.size() > 1 else (_route[0] if not behind.is_empty() else _along(0.5)[0])
+	var dir := (next - start).normalized() if next.distance_to(start) > 0.01 else Vector2(0.0, 1.0)
+	var raw := PackedVector2Array([start - dir * LINE_BACK])
+	for p: Vector2 in behind + [_route[0]]:
+		if p.distance_to(raw[raw.size() - 1]) > 1e-4:
+			raw.append(p)
+	var zero_at := route_lengths(raw)[raw.size() - 1]
+	for k in range(1, _route.size()):
+		raw.append(_route[k])
+	var raw_at := route_lengths(raw)
+	var n := maxi(2, ceili(raw_at[raw.size() - 1] / LINE_STEP) + 1)
+	var pts := PackedVector2Array()
+	for k in n:
+		pts.append(along(raw, raw_at, raw_at[raw.size() - 1] * k / (n - 1))[0])
+	var zero_k := roundi(zero_at / raw_at[raw.size() - 1] * (n - 1)) if raw_at[raw.size() - 1] > 0.0 else 0
+	for pass_i in LINE_SMOOTH:
+		var was := pts.duplicate()
+		for k in range(1, n - 1):
+			pts[k] = (was[k - 1] + 2.0 * was[k] + was[k + 1]) * 0.25
+	_line_way = pts
+	_line_at = route_lengths(pts)
+	_line_zero = _line_at[zero_k]
+	_line_length = _line_at[n - 1] - _line_zero
+
+
+## Sets the line up as a walk starts (_line): the followers' ranks, their slots' gaps, where each waits (as along, side of
+## the line's way) and where the walk leaves it (_rest_places).
+func _line_start() -> void:
+	_line = {}
+	var followers: Array = [puppy, dugi] + ([keeper] if keeper != null else [])
+	var start := {}
+	for actor: Node3D in followers:
+		start[actor] = Vector2(actor.position.x, actor.position.z)
+	_set_line_way([])
+	var coords := {}
+	for actor: Node3D in followers:
+		coords[actor] = _line_coords(start[actor])
+	var aside := {}   # (the cat's way passes it, further on than its start, nearer than LINE_ASIDE: it steps aside)
+	var key := {}     # (ranks: those behind the cat nearest first, then those it passes in the order it does)
+	for actor: Node3D in followers:
+		var near := _line_near(start[actor])
+		aside[actor] = near[1] < LINE_ASIDE and near[0] > _line_zero + LINE_AHEAD
+		key[actor] = 100.0 + near[0] if aside[actor] else _line_zero - coords[actor].x
+	var pair: Array = [puppy, dugi]   # (the guide last)
+	pair.sort_custom(func(x: Node3D, y: Node3D) -> bool: return key[x] < key[y])
+	var ranked: Array = pair + ([keeper] if keeper != null else [])
+	# (those behind the cat in a line, each nearer than the last: they walk that line, as the last walk left them)
+	var behind: Array = []
+	for actor: Node3D in ranked:
+		if not aside[actor]:
+			behind.push_front(start[actor])
+	var chain := not behind.is_empty()
+	for i in behind.size():
+		var gone := 0.0
+		for k in range(i, behind.size()):
+			var next: Vector2 = behind[k + 1] if k + 1 < behind.size() else _route[0]
+			gone += (behind[k] as Vector2).distance_to(next)
+		if gone > LINE_CHAIN * (behind[i] as Vector2).distance_to(_route[0]) + 0.1:
+			chain = false
+	if chain:
+		_set_line_way(behind)
+		for actor: Node3D in followers:
+			coords[actor] = _line_coords(start[actor])
+	# (where the walk leaves each: LINE_GAP m back along the line from the one before, more where the line bends so
+	# that it stands KEEP_APART m from those before it)
+	var ends: Array = [_line_zero + _line_length]
+	var taken: Array = [_line_frame(ends[0], 0.0)]   # (where the walk leaves them and where those set already wait)
+	var passing: Array = []   # (where those before it walk, LINE_PASS_SAMPLES instants: none waits by their steps)
+	for rank in range(1, ranked.size() + 1):
+		var e: float = ends[rank - 1] - LINE_GAP
+		while e > 0.0 and taken.any(func(o: Vector2) -> bool: return _line_rest(e).distance_to(o) < KEEP_APART):
+			e -= LINE_STEP
+		ends.append(e)
+		taken.append(_line_rest(e))
+	for rank in range(1, ranked.size() + 1):
+		var actor: Node3D = ranked[rank - 1]
+		var wait: Vector2 = start[actor]
+		if aside[actor]:   # (the nearest point LINE_ASIDE off the whole way, on clear ground, clear of the others)
+			var best := -INF
+			for out: float in LINE_ASIDE_TRIES:
+				for k in 16:
+					var q: Vector2 = start[actor] + Vector2.from_angle(TAU * k / 16.0) * out
+					# (the least of its margins: off the way, from the others where they stand, wait and walk by)
+					var margin := _line_off_way(q) - LINE_ASIDE
+					for o: Node3D in followers:
+						if o != actor:
+							margin = minf(margin, q.distance_to(start[o]) - KEEP_APART)
+					for o: Vector2 in taken:
+						margin = minf(margin, q.distance_to(o) - LINE_WAIT_APART)
+					for o: Vector2 in passing:
+						margin = minf(margin, q.distance_to(o) - KEEP_APART)
+					if not (_clear_ground(q) and _line_steps_in_clear(q)):
+						margin -= 10.0
+					var score := minf(margin, 0.0) - 0.01 * out
+					if score > best:
+						best = score
+						wait = q
+				if best >= -0.02 * out:
+					break
+		taken.append(wait)
+		var ab := _line_coords(wait)
+		var gap: float = ends[0] - ends[rank]
+		var slot0 := _line_zero - gap
+		_line[actor] = {"rank": rank, "gap": gap, "a": ab.x, "wait": wait, "from": start[actor] - wait,
+			"catch": maxf(0.0, slot0 - ab.x),
+			"merge": _line_merge(wait, ab.x)}
+		for k in LINE_PASS_SAMPLES + 1:
+			passing.append(_line_point(actor, _walk_total * k / LINE_PASS_SAMPLES))
+	_line[cat] = {"rank": 0, "gap": 0.0, "a": _line_zero, "wait": _route[0], "from": Vector2.ZERO,
+		"catch": 0.0, "merge": LINE_MERGE}
+	var places := _line_all(_walk_total)
+	places.erase(cat)
+	_rest_places[_spots[_walk_spot].id] = places
+
+
+## m of its slot's way one waiting at `wait` (`a` m along the line's way) steps in over: LINE_MERGE, LINE_MERGE_S of the
+## walk's pace at least, longer by as much from farther off its slot than LINE_ASIDE.
+func _line_merge(wait: Vector2, a: float) -> float:
+	var pace := _line_length / maxf(_walk_total, 0.01)
+	return maxf(LINE_MERGE, LINE_MERGE_S * pace) * maxf(1.0, wait.distance_to(_line_frame(a, 0.0)) / LINE_ASIDE)
+
+
+## One waiting at `wait` steps in onto the line (as _line_point: its slot, how far off it waits carried along and
+## gone) off every spot's stage (sampled; a step across a stage was kept off it by a jump round it).
+func _line_steps_in_clear(wait: Vector2) -> bool:
+	var a := _line_coords(wait).x
+	var merge := _line_merge(wait, a)
+	var off := wait - _line_frame(a, 0.0)
+	for k in range(1, 11):
+		var p := _line_frame(a + merge * k / 10.0, 0.0) + off * (1.0 - smoothstep(0.0, 1.0, k / 10.0))
+		for spot in _spots:
+			if float(spot.radius) > 0.0 and p.distance_to(Vector2(spot.at.x, spot.at.z)) < float(spot.radius) + KEEPER_STAGE_CLEAR:
+				return false
+	return true
+
+
+## Where a follower stands `v` m along the line's way, in the line (kept off the stages and out of the ponds).
+func _line_rest(v: float) -> Vector2:
+	return _dry(_off_spot_stages(_line_frame(v, 0.0)))
+
+
+## How far `p` is from the line's way past its start (where the cat walks).
+func _line_off_way(p: Vector2) -> float:
+	return _line_near(p)[1]
+
+
+## The nearest point to `p` of the line's way past its start: [m along the line's way, m from `p`].
+func _line_near(p: Vector2) -> Array:
+	var best := [0.0, INF]
+	for k in _line_way.size() - 1:
+		if _line_at[k + 1] >= _line_zero:
+			var q := Geometry2D.get_closest_point_to_segment(p, _line_way[k], _line_way[k + 1])
+			if q.distance_to(p) < best[1]:
+				best = [_line_at[k] + _line_way[k].distance_to(q), q.distance_to(p)]
+	return best
+
+
+## Where the line walks `t` s into the walk ({walker: (x, z)}): each at its _line_point, then one nearer one before it in
+## the line than LINE_KEEP m steps out of its way to that far (the later in the line gives way; kept off the stages and
+## out of the ponds), LINE_KEEP_PASSES times. A function of the walk's time only.
+const LINE_KEEP := 0.56
+const LINE_KEEP_PASSES := 4
+
+
+func _line_all(t: float) -> Dictionary:
+	var order: Array = _line.keys()
+	order.sort_custom(func(x: Node3D, y: Node3D) -> bool: return int(_line[x].rank) < int(_line[y].rank))
+	var out := {}
+	for actor: Node3D in order:
+		out[actor] = _line_point(actor, t)
+	for pass_i in LINE_KEEP_PASSES:
+		for j in range(1, order.size()):
+			for i in j:
+				var off: Vector2 = out[order[j]] - out[order[i]]
+				if off.length() < LINE_KEEP and off.length() > 1e-4:
+					out[order[j]] = _dry(_off_spot_stages(out[order[i]] + off.normalized() * LINE_KEEP))
+	return out
+
+
+## m along the line's way a walker (its _line entry `f`) is `t` s into the walk: where it waits until its slot comes level,
+## then its slot (one farther back catches up).
+func _line_along(f: Dictionary, t: float) -> float:
+	var slot: float = _line_zero + _line_length * walk_share(t, _walk_total) - float(f.gap)
+	if f.catch > 0.0:   # (farther back than its slot: it catches up)
+		return slot - f.catch * (1.0 - smoothstep(0.0, minf(LINE_CATCH_S, 0.5 * _walk_total), t))
+	return maxf(f.a, slot)
+
+
+## How far (0..1) a walker has stepped in onto the line's way `t` s into the walk (1: in the line; tests).
+func line_share(actor: Node3D, t: float) -> float:
+	var f: Dictionary = _line[actor]
+	return smoothstep(0.0, f.merge, _line_along(f, clampf(t, 0.0, _walk_total)) - f.a)
+
+
+## Where a walker walks `t` s into the walk before the others give way (_line; the cat too, rank 0).
+func _line_point(actor: Node3D, t: float) -> Vector2:
+	var f: Dictionary = _line[actor]
+	t = clampf(t, 0.0, _walk_total)
+	var v := _line_along(f, t)
+	var m := smoothstep(0.0, f.merge, v - f.a)
+	# (its slot, and how far off it waits beside it carried along and gone as it steps in)
+	var p: Vector2 = _line_frame(v, 0.0) + ((f.wait as Vector2) - _line_frame(f.a, 0.0)) * (1.0 - m)
+	p += (f["from"] as Vector2) * (1.0 - smoothstep(0.0, minf(LINE_ASIDE_S, 0.5 * _walk_total), t))   # (the step aside)
+	return p if f.rank == 0 else _dry(_off_spot_stages(p))   # (the cat on its own way: to its stand)
 
 
 ## (back, side) m of Puppy's and Dugi's places from the cat's (Dugi mirrored), in the order tried.
 const GROUP_SHAPES := [Vector2(GROUP_BACK, GROUP_SIDE), Vector2(0.35, 0.72), Vector2(0.0, 0.8), Vector2(-0.3, 0.8)]
-## Puppy's and Dugi's (back, side) m on an island whose stands are on the paths (Island.stand_on_path) when the walk from
-## the square comes up round the stage on one side (_arrival_side): both on that side, Puppy behind and Dugi beside the
-## cat (2026-12-07: at the curie soap spot Dugi crossed in front of the cat between it and the guide, the pond on the
-## other side, and jumped).
-const GROUP_ONE_SIDE := [Vector2(GROUP_BACK, GROUP_SIDE), Vector2(-0.1, 0.75)]
 ## Tried for each side on its own when no shape is clear on both (beside the landmark, farther out).
 const GROUP_SHAPES_MORE := [Vector2(-0.6, 0.8), Vector2(0.0, 1.2), Vector2(-0.6, 1.2), Vector2(0.8, 1.0)]
 const STAGE_CLEAR := 0.3             # m a group place keeps off a stage's edge
@@ -1154,11 +1399,6 @@ func _ways_to(spot: Dictionary) -> Array:
 		for line in island.paths:
 			ways.append(MapIsland.path_samples(line, MapIsland.PATH_STEP))
 		ways.append(route(map.trio_row(), Vector2(spot.stand.x, spot.stand.z)))
-		if island.stand_on_path and float(spot.radius) > 0.0:   # (and the steps round its stage: walks by its other paths come that way)
-			var round_way := PackedVector2Array()
-			for k in 37:
-				round_way.append(Vector2(spot.at.x, spot.at.z) + Vector2.from_angle(TAU * k / 36.0) * (float(spot.radius) + ROUTE_RING))
-			ways.insert(ways.size() - 1, round_way)
 		_ways_to_stand[spot.id] = ways
 	return _ways_to_stand[spot.id]
 
@@ -1259,11 +1499,40 @@ func _step_walk(delta: float) -> void:
 	var spot: Dictionary = _spots[_walk_spot]
 	var group := group_at(spot)
 	var here: Array = _along(s)
-	var cat_at: Vector2 = here[0]
+	var line: Dictionary = _line_all(_walk_t) if island.stand_on_path else {}
+	var cat_at: Vector2 = here[0] if not island.stand_on_path else line[cat]
 	var cat_dir: Vector2 = here[1] if here[1] != Vector2.ZERO else _along(0.0)[1]
 	# (the hops die down over the last ARRIVE_S: they stand on the ground on the last frame, no drop)
 	var landing := smoothstep(0.0, minf(ARRIVE_S, 0.5 * _walk_total), maxf(_walk_total - _walk_t, 0.0))
 	_set_walker(cat, cat_at, HOP_HEIGHT * absf(sin(_walk_t * PI * HOP_HZ)) * landing, delta)
+	var settle := smoothstep(1.0 - SETTLE_SHARE, 1.0, k)
+	var spots := {}
+	if island.stand_on_path:   # (one line: _line_point)
+		for actor: Node3D in line:
+			if actor != cat:
+				spots[actor] = line[actor]
+	else:
+		spots = _follow_spots(delta, s, length, k, cat_at, cat_dir, group)
+	for actor: Node3D in spots:
+		var hop: Array = FOLLOW_HOPS[str(actor.name)]
+		_set_walker(actor, spots[actor], HOP_HEIGHT * float(hop[1]) * absf(sin((_walk_t + float(hop[0]) / HOP_HZ) * PI * HOP_HZ)) * landing, delta)
+	# Stepping into the group's places they turn to the landmark (no snap when they get there).
+	if settle > 0.0:
+		for actor: Node3D in walkers():
+			if actor != null:
+				actor.rotation.y = lerp_angle(actor.rotation.y, group.facing, settle * (1.0 - exp(-TURN_RATE * delta)))
+	if k >= 1.0:
+		_walking = false
+		rest_spot = _walk_spot
+		ProgressStore.set_last_spot(island.id, str(spot.id))
+		for actor: Node3D in walkers():
+			actor.position = group[actor]
+			actor.rotation.y = group.facing
+		experiment_chosen.emit(spot.definition)
+
+
+## Where Puppy, Dugi and the guide walk this frame on an island whose stands are by the stages (not Island.stand_on_path).
+func _follow_spots(delta: float, s: float, length: float, k: float, cat_at: Vector2, cat_dir: Vector2, group: Dictionary) -> Dictionary:
 	# Puppy and Dugi: each heads for its place a step behind the cat on the way (to its left / right),
 	# at a walker's pace; they keep apart. Over the last SETTLE_SHARE their goal becomes the group's place
 	# at the spot. Their positions are continuous (2026-12-07: they jumped 0.7 to 1.9 m in one frame):
@@ -1272,7 +1541,6 @@ func _step_walk(delta: float) -> void:
 	# only as far as it overlaps (a projection: from a frame that kept them, as far as the others moved),
 	# and over the last ARRIVE_S it is interpolated into its place (no snap at the end).
 	var top_speed := maxf(FOLLOW_SPEED, 1.6 * length / maxf(_walk_total, 0.01))
-	var settle := smoothstep(1.0 - SETTLE_SHARE, 1.0, k)
 	# Their goal becomes their place over the last SETTLE_SHARE of the walk (FOLLOW_SETTLE_S at least: a short
 	# walk leaves them the time to go round the cat), all of it by the arrival's start.
 	var left := maxf(_walk_total - _walk_t, 0.0)
@@ -1311,7 +1579,6 @@ func _step_walk(delta: float) -> void:
 					hard.append(fixed[j])
 			var soft: Array[Vector2] = [mate_at, Vector2(mate_place.x, mate_place.z)]
 			step = _steer_round(actor, i, at, step, fixed[i], side, hard, soft)
-		step = _steer_round_stages(actor, at, step)
 		spots[actor] = at + step.limit_length((top_speed + 4.0 * to_place) * delta)
 	# The separation constraints (2026-11-13 user "여우친구 이동할때 막 비벼지고"): a follower nearer the cat or
 	# the guide than KEEP_APART goes straight out to it, the two followers apart half each; again while one
@@ -1331,18 +1598,13 @@ func _step_walk(delta: float) -> void:
 			var apart := pair.normalized() if pair.length() > 0.01 else Vector2(cat_dir.y, -cat_dir.x) * -1.0
 			spots[puppy] -= apart * (KEEP_APART - pair.length()) * 0.5
 			spots[dugi] += apart * (KEEP_APART - pair.length()) * 0.5
-		for actor: Node3D in [puppy, dugi]:   # (and off the stages, where the island keeps them off: _follower_off_stages)
-			var off_stage := _follower_off_stages(spots[actor])
-			if off_stage.distance_to(spots[actor]) > 0.001:
-				pushed = true
-				spots[actor] = off_stage
 		if not pushed:
 			break
 	for actor: Node3D in [puppy, dugi]:
 		var off: Vector2 = spots[actor] - cat_at
 		if off.length() < KEEP_APART and off.length() > 0.01:   # still out of the cat's way
 			spots[actor] = cat_at + off.normalized() * KEEP_APART
-		spots[actor] = _dry(_follower_off_stages(spots[actor]))   # never in a pond (2026-12-06: round the curie spring they stepped into it)
+		spots[actor] = _dry(spots[actor])   # never in a pond (2026-12-06: round the curie spring they stepped into it)
 		_walk_sim[actor] = spots[actor]
 		var place: Vector3 = group[actor]
 		var avoid: Array[Vector2] = fixed.slice(1)
@@ -1375,25 +1637,7 @@ func _step_walk(delta: float) -> void:
 					var off: Vector2 = (spots[actor] as Vector2) - c
 					if off.length() < wide and off.length() > 0.01:
 						spots[actor] += off.normalized() * (wide - off.length()) * smoothstep(0.2, 0.4, off.length())
-	if island.stand_on_path:   # (shown on the way into their places too: off the stages and out of a pond)
-		for actor: Node3D in [puppy, dugi]:
-			spots[actor] = _dry(_follower_off_stages(spots[actor]))
-	for actor: Node3D in spots:
-		var hop: Array = FOLLOW_HOPS[str(actor.name)]
-		_set_walker(actor, spots[actor], HOP_HEIGHT * float(hop[1]) * absf(sin((_walk_t + float(hop[0]) / HOP_HZ) * PI * HOP_HZ)) * landing, delta)
-	# Stepping into the group's places they turn to the landmark (no snap when they get there).
-	if settle > 0.0:
-		for actor: Node3D in walkers():
-			if actor != null:
-				actor.rotation.y = lerp_angle(actor.rotation.y, group.facing, settle * (1.0 - exp(-TURN_RATE * delta)))
-	if k >= 1.0:
-		_walking = false
-		rest_spot = _walk_spot
-		ProgressStore.set_last_spot(island.id, str(spot.id))
-		for actor: Node3D in walkers():
-			actor.position = group[actor]
-			actor.rotation.y = group.facing
-		experiment_chosen.emit(spot.definition)
+	return spots
 
 
 ## A follower shown `w` (0..1) of the way from where it walks (`sim`) into its `place`: interpolated straight, or
@@ -1409,8 +1653,6 @@ func _arrive_shown(actor: Node3D, sim: Vector2, place: Vector2, c: Vector2, w: f
 	var b := place - c
 	if not _walk_arc.has(actor):
 		var cuts := a.length() > 0.01 and b.length() > 0.01 and Geometry2D.get_closest_point_to_segment(c, sim, place).distance_to(c) < KEEP_APART
-		if island.stand_on_path and a.length() > 0.01 and b.length() > 0.01 and _crosses_stage(sim, place, KEEPER_STAGE_CLEAR):
-			cuts = true   # (a stage in the way, Island.stand_on_path: round the cat on the side clear of it, _polar_hits)
 		var turn0 := wrapf(b.angle() - a.angle(), -PI, PI)
 		_walk_arc[actor] = INF
 		if cuts:   # (the short way round the cat; the long way only when it is clear and the short one is not)
@@ -1425,13 +1667,12 @@ func _arrive_shown(actor: Node3D, sim: Vector2, place: Vector2, c: Vector2, w: f
 
 
 ## How many of 11 points on the polar interpolation round `c` from `a` to `b` (offsets from it) turning `turn` rad
-## come nearer one of `avoid` than KEEP_APART, stand in water or (Island.stand_on_path) on a stage.
+## come nearer one of `avoid` than KEEP_APART or stand in water.
 func _polar_hits(c: Vector2, a: Vector2, b: Vector2, turn: float, avoid: Array[Vector2]) -> int:
 	var n := 0
 	for k in range(1, 12):
 		var p := c + Vector2.from_angle(a.angle() + turn * k / 12.0) * lerpf(a.length(), b.length(), k / 12.0)
-		if map.water_at(p.x, p.y) or avoid.any(func(o: Vector2) -> bool: return o.distance_to(p) < KEEP_APART) \
-				or _follower_off_stages(p) != p:
+		if map.water_at(p.x, p.y) or avoid.any(func(o: Vector2) -> bool: return o.distance_to(p) < KEEP_APART):
 			n += 1
 	return n
 
@@ -1460,35 +1701,6 @@ func _steer_round(actor: Node3D, index: int, at: Vector2, step: Vector2, c: Vect
 			turn = -turn
 		_walk_round[key] = turn
 	return to_c.normalized().rotated(turn * asin(minf(KEEP_APART / d, 1.0))) * step.length()
-
-
-## `step` (from `at`) turned along the tangent of a stage it would cut through (KEEPER_STAGE_CLEAR m out), on an island
-## whose followers keep off the stages (_follower_off_stages): round it, on the side the step's end is (kept while the
-## stage is in the way), instead of pushed back to its edge frame after frame (2026-12-07: going into their places at
-## the curie soap spot they stuck on the far side of its stage and jumped round it at the end).
-func _steer_round_stages(actor: Node3D, at: Vector2, step: Vector2) -> Vector2:
-	if not island.stand_on_path or step.length() < 1e-4:
-		return step
-	var goal := at + step
-	for i in _spots.size():
-		var r := float(_spots[i].radius)
-		if r <= 0.0:
-			continue
-		var c := Vector2(_spots[i].at.x, _spots[i].at.z)
-		var key := "%s/stage%d" % [actor.name, i]
-		var R := r + KEEPER_STAGE_CLEAR
-		var to_c := c - at
-		var d := to_c.length()
-		if d < 0.01 or step.dot(to_c) <= 0.0 or goal.distance_to(c) < R \
-				or Geometry2D.get_closest_point_to_segment(c, at, goal).distance_to(c) >= R:
-			_walk_round.erase(key)
-			continue
-		var turn: float = _walk_round.get(key, 0.0)
-		if turn == 0.0:
-			turn = signf(to_c.cross(step)) if absf(to_c.cross(step)) > 1e-6 else 1.0
-			_walk_round[key] = turn
-		step = to_c.normalized().rotated(turn * asin(minf(R / d, 1.0))) * step.length()
-	return step
 
 
 ## How blocked the way round the disc at `c` from `from` to `to` turning `turn` (+1: the tangent's side of
@@ -1543,9 +1755,7 @@ func _keeper_point(t: float, lead_side: float) -> Vector2:
 	side += lead_side * maxf(0.0, KEEPER_WIDE * level - side * lead_side) * minf(1.0, 4.0 * join)
 	var reach := maxf(lerpf(KEEPER_JOIN_REACH, 0.5, join), absf(side) + 0.2)   # (wide out: over a longer stretch, no step back at a tight bend)
 	var on_way := _keeper_frame(along, side, reach)
-	if island.stand_on_path:   # (its side cut short where it would reach over a stage, smoothly: _keeper_side_reach)
-		on_way = _keeper_frame(along, side * _keeper_side_reach(_keeper_frame(along, 0.0, reach), on_way), reach)
-	elif _off_stages(on_way) != on_way:   # (its side would be on a stage the way rounds: closer in to the way)
+	if _off_stages(on_way) != on_way:   # (its side would be on a stage the way rounds: closer in to the way)
 		var keep := 0.0
 		var off := 1.0
 		for i in 10:
@@ -1557,22 +1767,7 @@ func _keeper_point(t: float, lead_side: float) -> Vector2:
 				off = mid
 		on_way = _keeper_frame(along, side * keep, reach)
 	on_way += _keeper_fix * (1.0 - join)
-	return _keeper_into_place(on_way, end, keeper_settle(t))
-
-
-## The guide `w` (0..1) of its step from its line (`from`) into its place (`to`): straight, or on an island whose stands are
-## on the paths (Island.stand_on_path) round the spot's stage (its distance from the stage's middle and its angle round
-## it interpolated, the shorter way): the walk's way ends round that stage and a straight step crossed it (2026-12-07,
-## the curie map: the guide flicked from one side of the dough stage to the other).
-func _keeper_into_place(from: Vector2, to: Vector2, w: float) -> Vector2:
-	if not island.stand_on_path or w <= 0.0:
-		return from.lerp(to, w)
-	var c := Vector2(_spots[_walk_spot].at.x, _spots[_walk_spot].at.z)
-	var a := from - c
-	var b := to - c
-	if a.length() < 0.01 or b.length() < 0.01:
-		return from.lerp(to, w)
-	return c + Vector2.from_angle(a.angle() + wrapf(b.angle() - a.angle(), -PI, PI) * w) * lerpf(a.length(), b.length(), w)
+	return on_way.lerp(end, keeper_settle(t))
 
 
 ## The share (0..1) of the guide's step from its line into its place by the group `t` s into the walk: over
@@ -1634,35 +1829,6 @@ func _keeper_lead_side(standing: float) -> float:
 	return -standing if here > 0 and bad.call(-standing) < here else standing
 
 
-## The share (0..1) of the step from the way's middle `from` out to the guide's side point `to` it takes on an island
-## whose stands are on the paths (Island.stand_on_path): up to where the step enters a stage (KEEPER_STAGE_CLEAR m out),
-## all of it where the step passes KEEPER_SIDE_BLEND m clear of every stage, and in between eased from the first to the
-## second, so it never jumps as the step sweeps round a stage the way rounds (2026-12-07: at the curie fire spot the
-## point closer in to the way, found by halving, jumped 0.6 m in a frame).
-const KEEPER_SIDE_BLEND := 0.3
-
-
-func _keeper_side_reach(from: Vector2, to: Vector2) -> float:
-	var keep := 1.0
-	var d := to - from
-	if d.length() < 1e-4:
-		return keep
-	for stage: Array in _stages():
-		var c: Vector2 = stage[0]
-		var r: float = float(stage[1]) + KEEPER_STAGE_CLEAR
-		if from.distance_to(c) <= r:
-			continue
-		var tc := clampf((c - from).dot(d) / d.length_squared(), 0.0, 1.0)
-		var near := (from + d * tc).distance_to(c)
-		if near >= r + KEEPER_SIDE_BLEND:
-			continue
-		var enter := tc
-		if near < r:   # (where the step first reaches the stage's edge: before its nearest point)
-			enter = maxf(0.0, tc - sqrt(r * r - near * near) / d.length())
-		keep = minf(keep, lerpf(enter, 1.0, smoothstep(r, r + KEEPER_SIDE_BLEND, near)))
-	return keep
-
-
 ## `p` moved straight out of any stage it is on to KEEPER_STAGE_CLEAR m past its edge (the guide's side of a
 ## way that rounds a landmark is never on its stage).
 func _off_stages(p: Vector2) -> Vector2:
@@ -1672,14 +1838,6 @@ func _off_stages(p: Vector2) -> Vector2:
 		if p.distance_to(c) < r:
 			p = c + (p - c).normalized() * r if p.distance_to(c) > 0.01 else p
 	return p
-
-
-## Puppy and Dugi on the walk kept off the stages (KEEPER_STAGE_CLEAR m out, as the guide) on an island whose stands
-## are on the paths (Island.stand_on_path, the curie island: 2026-12-07 user, walking to the ink spot they went over
-## the undo spot's stage and name; pushed out of the cat's and the guide's way on the steps round a stage they went
-## up to 0.86 m onto it). Elsewhere as it is (the hutton island's walks are kept as the user approved them).
-func _follower_off_stages(p: Vector2) -> Vector2:
-	return _off_stages(p) if island.stand_on_path else p
 
 
 ## The point `along` m along the walk's way (before its start: straight back from it) and `side` m to its
@@ -1744,10 +1902,10 @@ func _step_stroll(delta: float) -> void:
 	var way: PackedVector2Array = _stroll.route
 	var length := at[at.size() - 1] + 2.0 * STROLL_LAG
 	var settle := smoothstep(1.0 - STROLL_SETTLE, 1.0, k)
-	for entry in [[cat, 0.0], [puppy, 1.0], [dugi, 2.0], [keeper, -1.0]]:   # (the keeper leads, #120)
+	var order: Array = [[cat, 0.0], [puppy, 1.0], [dugi, 2.0]] + ([[keeper, -1.0]] if keeper != null else [])   # (the keeper leads, #120)
+	var shown: Array = []
+	for entry in order:
 		var actor: Node3D = entry[0]
-		if actor == null:
-			continue
 		var s := length * walk_share(float(_stroll.t), float(_stroll.total)) - STROLL_LAG * float(entry[1])
 		var p: Vector2 = along(way, at, s)[0]
 		var place := trio_spot(actor)
@@ -1756,6 +1914,11 @@ func _step_stroll(delta: float) -> void:
 		var tail := 2.0 * STROLL_LAG   # (the last stretch of the way)
 		var to_place := maxf(settle, clampf((s - (at[at.size() - 1] - tail)) / tail, 0.0, 1.0))
 		p = p.lerp(Vector2(place.x, place.z), to_place)
+		if island.stand_on_path:   # (one nearer one before it than LINE_KEEP gives way, as on the walks: _line_all)
+			for q: Vector2 in shown:
+				if p.distance_to(q) < LINE_KEEP and p.distance_to(q) > 1e-4:
+					p = q + (p - q).normalized() * LINE_KEEP
+		shown.append(p)
 		_set_walker(actor, p, HOP_HEIGHT * absf(sin(float(_stroll.t) * PI * HOP_HZ + float(entry[1]))) * (1.0 - settle), delta)
 		if settle > 0.0:
 			actor.rotation.y = lerp_angle(actor.rotation.y, TRIO_YAW, settle)
@@ -2006,11 +2169,6 @@ func _walk_to_spot(index: int) -> void:
 			DailyLimit.use(Island.current_id(), _spots[index].id)   # the day's new spot goes to it
 	_walk_spot = index
 	_route = route(Vector2(cat.position.x, cat.position.z), Vector2(_spots[index].stand.x, _spots[index].stand.z))
-	if island.stand_on_path:   # (the group stands as this walk comes up: _arrival_side)
-		var to_spot: Dictionary = _spots[index]
-		var back := Vector2(to_spot.stand.x, to_spot.stand.z) - Vector2(to_spot.at.x, to_spot.at.z)
-		back = back.normalized() if back.length() > 0.01 else Vector2(0.0, 1.0)
-		_arrived_by[to_spot.id] = _way_side(_route, to_spot, Vector2(-back.y, back.x))
 	_route_at = PackedFloat32Array([0.0])
 	for i in range(1, _route.size()):
 		_route_at.append(_route_at[i - 1] + _route[i - 1].distance_to(_route[i]))
@@ -2024,7 +2182,9 @@ func _walk_to_spot(index: int) -> void:
 	_walk_sim = {}
 	_walk_arc = {}
 	_keeper_side = 1.0
-	if keeper != null:   # where it stands as (along, side) of the way: it leads on that side, never crossing the group (2026-11-13)
+	if island.stand_on_path:   # (one line, the guide last: _line_start)
+		_line_start()
+	elif keeper != null:   # where it stands as (along, side) of the way: it leads on that side, never crossing the group (2026-11-13)
 		var at := Vector2(keeper.position.x, keeper.position.z)
 		_keeper_from = _way_coords(at, -3.0, 3.0, 0.0, KEEPER_JOIN_REACH)
 		var place: Vector3 = group_at(_spots[index])[keeper]
@@ -2032,11 +2192,6 @@ func _walk_to_spot(index: int) -> void:
 		_keeper_stop = _way_coords(Vector2(place.x, place.z), maxf(0.0, length - 3.0), length, length).x
 		# (what the frame misses where it stands, gone as it joins)
 		_keeper_fix = at - _keeper_frame(minf(_keeper_short_of_stop(_keeper_from.x), length), _keeper_from.y, KEEPER_JOIN_REACH)
-		if island.stand_on_path:   # (as _keeper_point places it at the start: its side cut short by _keeper_side_reach)
-			var a0 := minf(_keeper_short_of_stop(_keeper_from.x), length)
-			var r0 := maxf(KEEPER_JOIN_REACH, absf(_keeper_from.y) + 0.2)
-			var cut := _keeper_side_reach(_keeper_frame(a0, 0.0, r0), _keeper_frame(a0, _keeper_from.y, r0))
-			_keeper_fix = at - _keeper_frame(a0, _keeper_from.y * cut, r0)
 		_keeper_side = _keeper_lead_side(-1.0 if _keeper_from.y < 0.0 else 1.0)
 	_walking = true
 	SoundBoard.play(&"spot")

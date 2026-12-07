@@ -67,12 +67,13 @@ var lab_facing: Dictionary = {}   # experiment id -> map angle deg of the lab's 
 var lookout := ""
 ## The piece each spot gives (PIECES; "star" when the file has none): PieceArt draws it.
 var piece := PIECE_STAR
-## The island's keeper ("" for none): the fox, the hutton island's, and "yaongi", the curie island's (at the voyage's landing #155, in its labs cast.yaongi #156). Either walks with the trio on its map, ahead of them (IslandHomeScreen.keeper, 2026-11-11 user: "실험 간 이동할때도 여우친구가 있어야지. 길잡이니까"; 야옹이 since 2026-12-06), and stands in its labs.
+## The island's keeper ("" for none): the fox, the hutton island's, and "yaongi", the curie island's (at the voyage's landing #155, in its labs cast.yaongi #156). Either walks with the trio on its map (IslandHomeScreen.keeper, 2026-11-11 user: "실험 간 이동할때도 여우친구가 있어야지. 길잡이니까"; 야옹이 since 2026-12-06): the fox ahead of them, 야옹이 last in their line (2026-12-07, IslandHomeScreen._line_point); and stands in its labs.
 var keeper := ""
 ## Where the trio stands at a spot (MapIsland spot_info.stand; "stand_on_path": true in the island's data): on the
-## path that leaves the spot's stage nearest the square, STAND_GAP m out from the stage's edge (2026-12-07 user: on
-## the curie map they stood on the grass beside a house and walked round from there; the hutton island keeps the
-## older stand, 0.4 m off the stage towards the square, wherever the paths are).
+## path that leaves the spot's stage nearest the square, MapIsland.STAND_GAP (0.45 m) out from the stage's edge (2026-12-07
+## user: on the curie map they stood on the grass beside a house and walked round from there); the walk there is one line
+## (IslandHomeScreen._line_point). The hutton island keeps the older stand, 0.4 m off the stage towards the square,
+## wherever the paths are.
 var stand_on_path := false
 ## The island's own landforms and buildings (#72), each optional: volcano {at [x, z], radius, height}
 ## (a cone, the valley's ground rising to it), river [[x, z], ...] (from its source to past the coast),

@@ -370,13 +370,18 @@ func check_hutton_map() -> void:
 ## its map): it stands in their row on the square; walking to every spot in turn it leads, ahead of the cat
 ## along the way most of the walk, on land; at each spot it stands in its place by the group on clear grass,
 ## KEEP_APART from the others. The first island has no keeper.
+## The curie island's keeper walks last instead (_keeper_rear_walk). Changed 2026-12-07 (the user's pick): leading from
+## beside the group it had to pass the cat, Puppy and Dugi where the curie map's ways are narrow (round the stages,
+## back down a spot's own path), and fixing that walk by walk the reports came back again and again (Puppy and Dugi
+## jumped going into places beside the cat, the guide crossed them). The curie map walks one line (IslandHomeScreen
+## _line_point): the cat, Puppy and Dugi, the guide last.
 func check_keeper_walk() -> void:
 	Island.use_for_run(ProgressStore.FIRST_ISLAND)
 	var first := await _home(PHONE)
 	expect.call(first.keeper == null and first.walkers().size() == 3, "first island: no keeper walks its map (the trio only)", str(first.walkers()))
 	await _free(first)
-	for keeper: Array in [["hutton", "Fox"], ["curie", "Yaongi"]]:
-		await _keeper_walk(keeper[0], keeper[1])
+	await _keeper_walk("hutton", "Fox")
+	await _keeper_rear_walk("curie", "Yaongi")
 	Island.use_for_run(ProgressStore.FIRST_ISLAND)
 
 
@@ -474,6 +479,134 @@ func _keeper_walk(island_id: String, keeper_name: String) -> void:
 			problems.append("strolling from the beach two of the four came %.2f m close" % closest)
 	await _free(screen)
 	expect.call(problems.is_empty(), "%s map: its keeper (%s) stands in the row on the square, leads the walk to every spot (on land, the four at least 0.5 m apart every frame, no jerking back, on the way within %.2f m, never over %.1f m from the cat, into its place with no jump; the same at 20 fps) and stands by the group there, clear; the stroll from the beach keeps the four apart (#120)" % [island_id, keeper_name, OFF_WAY_MAX, FOX_GAP_MAX],
+		"; ".join(problems.slice(0, 40)))
+
+
+## The curie island's keeper walks last in the line (check_keeper_walk; IslandHomeScreen._line_point): it stands in the row
+## on the square; walking to every spot in turn (at 60 fps, and every walk at 20 fps too) it is on land, the four at least
+## 0.5 m apart every frame, it never jerks back; past its step aside (LINE_ASIDE_S) it is never on the way (within
+## OFF_WAY_MAX m) ahead of the cat, Puppy or Dugi along it; on the way in the line it is within OFF_WAY_MAX m of the way
+## the line walks (the walk's way, its corners rounded: IslandHomeScreen._line_way); it is never farther from the cat than
+## REAR_GAP_MAX m; it steps into its place with no jump; there it stands on clear grass, KEEP_APART from the others, and
+## at 20 fps it is where it is at 60 fps at the same instants. The stroll from the beach keeps the four apart.
+## REAR_GAP_MAX: three lags behind the cat in the line and the farthest step aside (one waiting aside while the three pass).
+const REAR_GAP_MAX := 3.0 * IslandHomeScreen.LINE_GAP + IslandHomeScreen.LINE_ASIDE_TRIES[-1]
+
+
+func _keeper_rear_walk(island_id: String, keeper_name: String) -> void:
+	var problems := []
+	Island.use_for_run(island_id)
+	var screen := await _home(PHONE)
+	if screen.keeper == null or str(screen.keeper.name) != keeper_name or not screen.keeper in screen.walkers():
+		problems.append("no %s among the walkers %s" % [keeper_name, str(screen.walkers())])
+	else:
+		var row_at: Vector3 = screen.trio_spot(screen.keeper)
+		if screen.keeper.position.distance_to(row_at) > 0.01 or not screen._clear_ground(Vector2(row_at.x, row_at.z)):
+			problems.append("the keeper not in the row on clear ground %s" % str(screen.keeper.position))
+		screen.set_process(false)
+		var farthest := 0.0
+		var off_line := 0.0
+		for fps: float in [60.0, 20.0]:
+			screen.rest_spot = -1
+			screen.reset_trio()
+			for i in screen._spots.size():
+				var walk := "walking to %s at %d fps" % [screen._spots[i].id, int(fps)]
+				screen._walk_to_spot(i)
+				var frames := 0
+				var leading := 0
+				var flips := 0
+				var closest := INF
+				var last_step := Vector2.ZERO
+				var last_p := Vector2(screen.keeper.position.x, screen.keeper.position.z)
+				var track := {}
+				while screen._walking and frames < 2000:
+					screen._step_walk(1.0 / fps)
+					frames += 1
+					var p := Vector2(screen.keeper.position.x, screen.keeper.position.z)
+					if fps > 30.0 and frames % 3 == 0:
+						track[frames / 3] = p
+					var four: Array = [screen.cat, screen.puppy, screen.dugi, screen.keeper]
+					for a in four.size():
+						for b in range(a + 1, four.size()):
+							closest = minf(closest, Vector2(four[a].position.x, four[a].position.z).distance_to(Vector2(four[b].position.x, four[b].position.z)))
+					var step := p - last_p
+					if step.length() > 0.01 and last_step.length() > 0.01 and step.angle_to(last_step) > deg_to_rad(120.0):
+						flips += 1
+					if step.length() > 0.004:
+						last_step = step
+					last_p = p
+					if screen.map.water_at(p.x, p.y) or screen.map.coast_fraction(p.x, p.y) > MapIsland.SHORE_F:
+						problems.append("%s the keeper in the water" % walk)
+						break
+					var cat := Vector2(screen.cat.position.x, screen.cat.position.z)
+					farthest = maxf(farthest, p.distance_to(cat))
+					if p.distance_to(cat) > REAR_GAP_MAX:
+						problems.append("%s the keeper got %.2f m from the cat" % [walk, p.distance_to(cat)])
+					if screen._walk_t > IslandHomeScreen.LINE_ASIDE_S and _off_way(screen._route, p) < OFF_WAY_MAX:
+						for other: Node3D in [screen.cat, screen.puppy, screen.dugi]:
+							if _along_way(screen._route, p) > _along_way(screen._route, Vector2(other.position.x, other.position.z)) + 0.05:
+								leading += 1
+					if screen.line_share(screen.keeper, screen._walk_t) >= 1.0:   # (in the line: on the way it walks)
+						off_line = maxf(off_line, _off_way(screen._line_way, p))
+						if _off_way(screen._line_way, p) > OFF_WAY_MAX:
+							problems.append("%s the keeper strayed %.2f m off the way" % [walk, _off_way(screen._line_way, p)])
+				if screen._walking:
+					problems.append("%s: never ended" % walk)
+					screen._walking = false
+					continue
+				if closest < 0.5:
+					problems.append("%s two of the four came %.2f m close" % [walk, closest])
+				if flips > 0:
+					problems.append("%s the keeper jerked back %d times" % [walk, flips])
+				if leading > 0:
+					problems.append("%s the keeper was on the way ahead of another %d times" % [walk, leading])
+				var place: Vector3 = screen.group_at(screen._spots[i])[screen.keeper]
+				var fp := Vector2(place.x, place.z)
+				var last: Vector3 = screen._walk_last.get(screen.keeper, Vector3.INF)
+				if Vector2(last.x, last.z).distance_to(fp) > SNAP_MAX or screen.keeper.position.distance_to(place) > 0.01:
+					problems.append("%s the keeper jumped %.2f m into its place" % [walk, Vector2(last.x, last.z).distance_to(fp)])
+				if not screen._clear_ground(fp):
+					problems.append("%s the keeper's place not on clear ground" % walk)
+				for other: Node3D in screen.trio():
+					if Vector2(other.position.x, other.position.z).distance_to(fp) < IslandHomeScreen.KEEP_APART * 0.95:
+						problems.append("%s the keeper's place too near %s" % [walk, other.name])
+				if fps > 30.0:   # (the same walk again at 20 fps: the same places at the same instants)
+					screen.rest_spot = i - 1
+					screen.reset_trio()
+					screen._walk_to_spot(i)
+					var n := 0
+					var worst := 0.0
+					while screen._walking and n < 2000:
+						screen._step_walk(1.0 / 20.0)
+						n += 1
+						if track.has(n) and screen._walking:
+							worst = maxf(worst, (track[n] as Vector2).distance_to(Vector2(screen.keeper.position.x, screen.keeper.position.z)))
+					if worst > FPS_SAME_MAX:
+						problems.append("walking to %s the keeper is %.3f m elsewhere at 20 fps than at 60 fps" % [screen._spots[i].id, worst])
+					screen.rest_spot = i
+					screen.reset_trio()
+		screen.set_process(true)
+		screen.rest_spot = -1
+		screen.reset_trio()
+		screen.stroll_home(VoyageScreen.keeper_spot(screen.map), StoryDirector.STROLL_S)
+		var closest := INF
+		var t := 0.0
+		while screen.strolling() and t < StoryDirector.STROLL_S + 1.0:
+			await tree.process_frame
+			t += 1.0 / 60.0
+			if t < 1.0:
+				continue
+			var four: Array = [screen.cat, screen.puppy, screen.dugi, screen.keeper]
+			for a in four.size():
+				for b in range(a + 1, four.size()):
+					closest = minf(closest, Vector2(four[a].position.x, four[a].position.z).distance_to(Vector2(four[b].position.x, four[b].position.z)))
+		if closest < 0.5:
+			problems.append("strolling from the beach two of the four came %.2f m close" % closest)
+		if problems.is_empty():
+			problems.append("at most %.2f m from the cat, %.2f m off the way in the line" % [farthest, off_line])
+	await _free(screen)
+	var ok: bool = problems.size() == 1 and str(problems[0]).begins_with("at most")
+	expect.call(ok, "%s map: its keeper (%s) stands in the row on the square and walks last in the line to every spot (on land, the four at least 0.5 m apart every frame, no jerking back, never on the way ahead of another, on the way within %.2f m in the line, never over %.1f m from the cat, into its place with no jump; the same at 20 fps) and stands behind the group there, clear; the stroll from the beach keeps the four apart" % [island_id, keeper_name, OFF_WAY_MAX, REAR_GAP_MAX],
 		"; ".join(problems.slice(0, 40)))
 
 
